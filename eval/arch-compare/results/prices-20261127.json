@@ -1,0 +1,21 @@
+{
+ "h": {
+  "provider": "z.ai (pay-as-you-go)",
+  "model": "GLM-5.3-Flash",
+  "page": "https://docs.z.ai/guides/overview/pricing",
+  "fetched": "2026-11-27",
+  "page_sha256": "4ee3a3e9eab6eab9d8a06309fe6984d82db7351586786bb8422deee1f16f78bf",
+  "input_per_mtok": 0.15,
+  "cached_input_per_mtok": 0.03,
+  "output_per_mtok": 0.5,
+  "note": "USD per million tokens, as the page's table lists them on the fetch date; cached-input storage 'Limited-time Free'. List price: the experiment's keys are pay-as-you-go, so this is also what is charged."
+ },
+ "q": {
+  "provider": "local (llama.cpp on the owner's laptop)",
+  "model": "Qwen3-4B-Instruct-2507 Q4_K_M",
+  "input_per_mtok": 0.0,
+  "cached_input_per_mtok": 0.0,
+  "output_per_mtok": 0.0,
+  "note": "no price: the laptop's electricity and the owner's time are not counted; tokens are reported instead"
+ }
+}

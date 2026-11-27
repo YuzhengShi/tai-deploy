@@ -1,0 +1,40 @@
+# The scratch gateway of the architecture comparison (eval/arch-compare/README.md). Two models, each behind TWO aliases of the same deployment: the conversation asks for
+# `h` or `q`, the host's two record writers for `h-writer` or `q-writer`, so the log tells a turn's session calls from its writer calls (design 3.4).
+#   h  the hosted model: GLM-5.3-Flash through z.ai's PAY-AS-YOU-GO key (the owner's own, typed into ~/tai-arch/keys.env; never the live gateway's Coding Plan key),
+#      thinking off as the live alias has it (eval/litellm/config.yaml `glm`), at the endpoint ZAI_API_BASE names.
+#   q  Qwen3-4B-Instruct-2507 Q4_K_M on the owner's laptop (llama.cpp b12061, Vulkan), the weak-model experiment's W2: waits of an hour (a cold 24k-token prompt takes ~15 min there).
+# No fallback leads anywhere: a failure is logged as it happened, and nothing is retried here (num_retries 0).
+model_list:
+  - model_name: h
+    litellm_params: &zai
+      model: zai/glm-5.3-flash
+      api_base: os.environ/ZAI_API_BASE
+      api_key: os.environ/ZAI_API_KEY
+      extra_body:
+        thinking:
+          type: disabled
+  - model_name: h-writer
+    litellm_params: *zai
+  - model_name: q
+    litellm_params: &local
+      model: openai/qwen3-4b-instruct-2507
+      api_base: os.environ/LOCAL_LLM_BASE
+      api_key: os.environ/LOCAL_LLM_KEY
+      timeout: 3600
+      stream_timeout: 3600
+  - model_name: q-writer
+    litellm_params: *local
+  # the plumbing pass only (stack/openai_mock.py): a rule-based stand-in with known behaviour, never a cell of the experiment
+  - model_name: mock
+    litellm_params: &mock
+      model: openai/mock-policy
+      api_base: http://tai-arch-oamock:8000/v1
+      api_key: sk-mock
+  - model_name: mock-writer
+    litellm_params: *mock
+litellm_settings:
+  drop_params: true
+  request_timeout: 300
+  callbacks: [arch_canon.handler, arch_callbacks.handler]   # the MCP tools in one fixed order (the weak-model experiment's r2_canon.py), then the log
+router_settings:
+  num_retries: 0

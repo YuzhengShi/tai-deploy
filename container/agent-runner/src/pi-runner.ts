@@ -21,6 +21,7 @@
  * turn (index.ts piped it into the running query, which answered it after the current turn: the same order).
  */
 
+import { execFile } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -39,14 +40,18 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import { Type } from '@earendil-works/pi-ai';
 import { classifyProviderError, type ApiFailureKind } from './api-errors.js';
+// the architecture comparison (arch.ts, prefetch.ts): with no TAI_ARCH and no /workspace/global/ARCH none of it is reached and this runner is what it was
+import { ArchLog, insertBeforeMessage, recordBlock, recordSummary, registersShell, resolveArch, sha256, systemPromptFor, toolsFor, usesMcpExtension, usesPrefetch, usesRecordSummary, type ArchChoice } from './arch.js';
 import { newTurnCounters, secretEnvNames, type TurnCounters } from './guards.js';
 import { buildMcpServers } from './mcp-servers.js';
 import { createPiGuard, type PiGuard } from './pi-guards.js';
+import { PASSAGES_SCRIPT, buildBundle, type PrefetchBundle, type PrefetchDeps } from './prefetch.js';
 import { ProgressReporter } from './progress.js';
 import { EMPTY_REPLY_NUDGE, bashEnv, findSessionFile, llmConfig, mcpEntries, stripEchoedHumanTurn, summarizeRun, type LlmConfig } from './pi-support.js';
-import { piSystemPrompt, runContext, withRunContext } from './prompt.js';
+import { runContext, withRunContext } from './prompt.js';
 import { StdinReader, envWithSecrets, failureOutput, idleOutput, log, sessionLimits, writeOutput, type ContainerInput, type SessionState } from './protocol.js';
 import { appendInteraction, messageTexts, visibleText } from './session-log.js';
+import { McpToolServer, resultText } from './tool-host.js';
 import { fetchPage } from './web-fetch.js';
 
 const WORKSPACE = process.env['TAI_WORKSPACE_ROOT'] || '/workspace';
@@ -57,8 +62,7 @@ const PROVIDER = 'tai';
 const DATE_REFRESH_MS = 5 * 60_000;
 const MAX_INSTRUCTION_BYTES = 40_000;
 
-/** The tools the model is given: pi's own, ours, and the MCP servers' (a pattern: only these MCP tools are kept). */
-const TOOLS = ['read', 'write', 'edit', 'bash', 'grep', 'find', 'web_fetch', 'mcp__nanoclaw__*', 'mcp__leanrag__*'];
+// The tools the model is given (pi's own, ours, and the MCP servers') are arch.ts's toolsFor(): A3, the deployment, has them all, as this constant said.
 
 function readIfPresent(file: string, maxBytes = MAX_INSTRUCTION_BYTES): string | undefined {
   try {
@@ -117,7 +121,7 @@ function webFetchTool(restricted: boolean) {
  * the student's page shows (progress.ts). pi awaits an extension's handler inside its own event loop, so the three below only observe: they
  * return nothing, change nothing and cannot fail (the reporter swallows its own errors).
  */
-function taiExtension(guard: PiGuard, restricted: boolean, reporter: ProgressReporter, stream: boolean) {
+function taiExtension(guard: PiGuard, restricted: boolean, reporter: ProgressReporter, stream: boolean, archLog: ArchLog, shell: boolean) {
   return (pi: ExtensionAPI) => {
     pi.on('tool_call', async (event) => {
       return (await guard(event.toolName, event.input as Record<string, unknown>)) ?? undefined;
@@ -142,20 +146,28 @@ function taiExtension(guard: PiGuard, restricted: boolean, reporter: ProgressRep
     }
     // a call another tool made (pi's codemode, which is off here) is part of the call that made it
     pi.on('tool_execution_start', (event) => {
-      if (!event.parentToolCallId) reporter.toolStart(event.toolCallId, event.toolName, event.args);
+      if (!event.parentToolCallId) {
+        reporter.toolStart(event.toolCallId, event.toolName, event.args);
+        archLog.toolStart(event.toolCallId, event.toolName); // (only when the architecture was chosen on purpose: arch.ts ArchLog)
+      }
     });
     pi.on('tool_execution_end', (event) => {
-      if (!event.parentToolCallId) reporter.toolEnd(event.toolCallId, event.result, event.isError);
+      if (!event.parentToolCallId) {
+        reporter.toolEnd(event.toolCallId, event.result, event.isError);
+        archLog.toolEnd(event.toolCallId, event.isError);
+      }
     });
-    // a tool of the same name replaces the built-in one: bash, without the PI_* variables that name the session file and model, and
-    // without anything that looks like a credential
-    pi.registerTool(
-      createBashToolDefinition(GROUP_DIR, {
-        exposeSessionEnvironment: false,
-        spawnHook: (ctx) => ({ ...ctx, env: bashEnv(ctx.env as Record<string, string | undefined>) }),
-      }) as never,
-    );
-    pi.registerTool(webFetchTool(restricted) as never);
+    // A tool of the same name replaces the built-in one: bash, without the PI_* variables that name the session file and model, and
+    // without anything that looks like a credential. Only A3 (the deployment) has the shell and web_fetch: arch.ts registersShell()
+    if (shell) {
+      pi.registerTool(
+        createBashToolDefinition(GROUP_DIR, {
+          exposeSessionEnvironment: false,
+          spawnHook: (ctx) => ({ ...ctx, env: bashEnv(ctx.env as Record<string, string | undefined>) }),
+        }) as never,
+      );
+      pi.registerTool(webFetchTool(restricted) as never);
+    }
   };
 }
 
@@ -182,6 +194,14 @@ class PiRunner {
   private resourceLoader!: DefaultResourceLoader;
   private settingsManager!: SettingsManager;
   private agentDir!: string;
+  /** The architecture of this container (arch.ts): A3, the deployment, unless the harness chose another one on purpose. */
+  private archChoice: ArchChoice = { arch: 'A3', source: 'default' };
+  private archLog: ArchLog = new ArchLog(null);
+  private systemPrompt = '';
+  private personaSha256 = '';
+  /** A1's own connection to the nanoclaw server, for the prefetch (the model has no tools there, so pi starts no MCP server). */
+  private prefetchServer: McpToolServer | null = null;
+  private prefetchConnect: Promise<string | null> | null = null;
 
   constructor(
     private readonly input: ContainerInput,
@@ -212,11 +232,13 @@ class PiRunner {
     process.env['PI_SKIP_VERSION_CHECK'] = '1';
     process.env['PI_TELEMETRY'] = '0';
 
+    // how long pi waits for the model: 120 s, unless the host says otherwise (TAI_PI_TIMEOUT_MS: a local 4B model takes minutes for a cold 24k-token prompt)
+    const piWaitMs = parseInt(this.env['TAI_PI_TIMEOUT_MS'] || '', 10) || 120_000;
     this.settingsManager = SettingsManager.inMemory(
       {
         compaction: { enabled: false }, // the session cap retires a session long before its window is full
-        retry: { enabled: true, maxRetries: 3, baseDelayMs: 2000, maxAgentDelayMs: 60_000, provider: { timeoutMs: 120_000, maxRetries: 0 } },
-        httpIdleTimeoutMs: 120_000,
+        retry: { enabled: true, maxRetries: 3, baseDelayMs: 2000, maxAgentDelayMs: 60_000, provider: { timeoutMs: piWaitMs, maxRetries: 0 } },
+        httpIdleTimeoutMs: piWaitMs,
         cacheWarming: 'off',
         enableInstallTelemetry: false,
         transport: 'sse',
@@ -264,6 +286,13 @@ class PiRunner {
 
     const persona = this.readPersona();
     const here = path.dirname(fileURLToPath(import.meta.url));
+    this.archChoice = resolveArch(this.env); // throws on a name that is not one of the four: the container then says so and the run is invalid
+    this.archLog = ArchLog.for(this.archChoice, path.join(HOME_DIR, '.claude'));
+    this.systemPrompt = systemPromptFor(this.archChoice.arch, persona);
+    this.personaSha256 = sha256((persona ?? '').trim());
+    if (this.archChoice.source !== 'default') {
+      log(`Architecture ${this.archChoice.arch} (from ${this.archChoice.source}), persona sha256 ${this.personaSha256}, system prompt ${this.systemPrompt.length} chars, sha256 ${sha256(this.systemPrompt)}`);
+    }
     const servers = buildMcpServers(process.env['TAI_MCP_SERVER_PATH'] || path.join(here, 'ipc-mcp-stdio.js'), this.input, this.env);
     const entries = mcpEntries(servers);
     const guard = createPiGuard({ isMain: this.input.isMain, secretNames: this.secretNames, counters: this.counters, cwd: GROUP_DIR });
@@ -277,15 +306,20 @@ class PiRunner {
       noPromptTemplates: true,
       noThemes: true,
       extensionFactories: [
-        createMcpExtension({
-          loadConfig: () => ({ servers: entries as never, errors: [], autoEnableCodemode: false }),
-          logPath: path.join(this.agentDir, 'mcp.log'),
-          updateConfig: () => undefined,
-          startupWaitMs: 30_000, // the first message waits for the servers to connect: the model should see their tools in its first request
-        }),
-        taiExtension(guard, !this.input.isMain, this.reporter, this.stream),
+        // the MCP servers start (and their tools are listed to the model) only where the architecture has tools of theirs: A2 and A3
+        ...(usesMcpExtension(this.archChoice.arch)
+          ? [
+              createMcpExtension({
+                loadConfig: () => ({ servers: entries as never, errors: [], autoEnableCodemode: false }),
+                logPath: path.join(this.agentDir, 'mcp.log'),
+                updateConfig: () => undefined,
+                startupWaitMs: 30_000, // the first message waits for the servers to connect: the model should see their tools in its first request
+              }),
+            ]
+          : []),
+        taiExtension(guard, !this.input.isMain, this.reporter, this.stream, this.archLog, registersShell(this.archChoice.arch)),
       ],
-      systemPromptOverride: () => piSystemPrompt(persona),
+      systemPromptOverride: () => this.systemPrompt,
       appendSystemPromptOverride: () => [],
       agentsFilesOverride: () => ({ agentsFiles: instructionFiles(this.input.isMain) }),
     });
@@ -325,7 +359,7 @@ class PiRunner {
       modelRuntime: this.modelRuntime,
       model,
       thinkingLevel: 'off',
-      tools: TOOLS,
+      tools: toolsFor(this.archChoice.arch),
       resourceLoader: this.resourceLoader,
       sessionManager,
       settingsManager: this.settingsManager,
@@ -381,6 +415,125 @@ class PiRunner {
     return withRunContext(runContext({ now, timeZone: this.timeZone, memory, resumed: this.resumed }), prompt);
   }
 
+  // --- the architecture's part of a message (arch.ts, prefetch.ts) -------------------------------------------------------------------
+
+  /** What the architecture adds in front of the student's message. It never throws: a block that could not be built is a message answered without it, said in the log. */
+  private async archBlock(student: string): Promise<{ block: string; bundle: PrefetchBundle | null; summary: string }> {
+    const arch = this.archChoice.arch;
+    try {
+      if (usesPrefetch(arch)) {
+        const bundle = await buildBundle(student, await this.prefetchDeps());
+        return { block: bundle.text, bundle, summary: '' };
+      }
+      if (usesRecordSummary(arch)) {
+        const summary = recordSummary(readIfPresent(path.join(GROUP_DIR, 'COMPETENCY.md')));
+        return { block: recordBlock(summary), bundle: null, summary };
+      }
+    } catch (err) {
+      log(`The architecture's context could not be built: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    return { block: '', bundle: null, summary: '' };
+  }
+
+  /** The tools of the prefetch: the nanoclaw server by the MCP client the voice call's tool host uses, and the course search's own BM25. */
+  private async prefetchDeps(): Promise<PrefetchDeps> {
+    const connectError = await this.connectPrefetchServer();
+    const server = this.prefetchServer;
+    const leanragDir = ['/workspace/leanrag', '/workspace/project/leanrag'].find((dir) => fs.existsSync(path.join(dir, 'stub_query.py')));
+    return {
+      nanoclaw: async (tool, args) => {
+        if (!server || connectError) return { ok: false, text: `the nanoclaw tools are not available: ${connectError ?? 'not connected'}` };
+        try {
+          const result = await server.callTool(tool, args, new AbortController().signal, 60_000);
+          return { ok: result.isError !== true, text: resultText(result) };
+        } catch (err) {
+          return { ok: false, text: err instanceof Error ? err.message : String(err) };
+        }
+      },
+      passages: (question, count) =>
+        new Promise((resolve) => {
+          if (!leanragDir) {
+            resolve({ ok: false, text: 'the course search is not installed here' });
+            return;
+          }
+          execFile(
+            '/opt/leanrag/bin/python3',
+            ['-c', PASSAGES_SCRIPT, leanragDir, question, String(count)],
+            { timeout: 30_000, maxBuffer: 4 * 1024 * 1024, encoding: 'utf8' },
+            (error, stdout, stderr) => {
+              if (error) resolve({ ok: false, text: `the course search failed: ${String(stderr || error.message).slice(-300)}` });
+              else resolve({ ok: true, text: stdout.trim() });
+            },
+          );
+        }),
+      readRecord: () => readIfPresent(path.join(GROUP_DIR, 'COMPETENCY.md')),
+      now: () => Date.now(),
+    };
+  }
+
+  /** Start the nanoclaw server for the prefetch, once; resolves with null, or with why it could not. Run as the voice call's tool host runs it: TAI_MODE=tool-host, so the server counts no tool limits and keeps no retry guard (the code, not a model, chooses every call). */
+  private connectPrefetchServer(): Promise<string | null> {
+    this.prefetchConnect ??= (async () => {
+      let timer: NodeJS.Timeout | undefined;
+      try {
+        const here = path.dirname(fileURLToPath(import.meta.url));
+        const spec = buildMcpServers(process.env['TAI_MCP_SERVER_PATH'] || path.join(here, 'ipc-mcp-stdio.js'), this.input, this.env)['nanoclaw'];
+        if (!spec) return 'no nanoclaw server is configured';
+        this.prefetchServer = new McpToolServer('nanoclaw', { ...spec, env: { ...spec.env, TAI_MODE: 'tool-host' } }, GROUP_DIR);
+        const started = Date.now();
+        await Promise.race([
+          this.prefetchServer.connect(),
+          new Promise<never>((_resolve, reject) => {
+            timer = setTimeout(() => reject(new Error('the nanoclaw server did not start within 30 s')), 30_000);
+          }),
+        ]);
+        log(`Prefetch: the nanoclaw server is up after ${((Date.now() - started) / 1000).toFixed(1)} s`);
+        return null;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        log(`Prefetch: the nanoclaw server could not be started: ${message}`);
+        return message;
+      } finally {
+        clearTimeout(timer);
+      }
+    })();
+    return this.prefetchConnect;
+  }
+
+  /** One line per answered message for the harness (arch.ts ArchLog): nothing unless the architecture was chosen on purpose. */
+  private logTurn(
+    session: AgentSession,
+    run: ReturnType<typeof summarizeRun>,
+    extra: { block: string; bundle: PrefetchBundle | null; summary: string },
+    startedMs: number,
+    nudged: boolean,
+    failure: string | null,
+  ): void {
+    if (!this.archLog.enabled) return;
+    const tools = session.getActiveToolNames();
+    this.archLog.record({
+      ts: new Date().toISOString(),
+      arch: this.archChoice.arch,
+      arch_source: this.archChoice.source,
+      turn: session.getSessionStats().userMessages,
+      session_id: this.sessionId ?? null,
+      resumed: this.resumed,
+      persona_sha256: this.personaSha256,
+      system_prompt_chars: this.systemPrompt.length,
+      system_prompt_sha256: sha256(this.systemPrompt),
+      tools_active: tools,
+      n_tools: tools.length,
+      prefetch: extra.bundle ? { ms: extra.bundle.ms, items: extra.bundle.items, bytes: Buffer.byteLength(extra.bundle.text, 'utf8'), sha256: sha256(extra.bundle.text), text: extra.bundle.text } : null,
+      record_block: extra.summary ? { chars: extra.summary.length, sha256: sha256(extra.summary), text: extra.summary } : null,
+      calls: run.calls,
+      nudged,
+      tool_timings: this.archLog.drain(),
+      started_ms: startedMs,
+      ended_ms: Date.now(),
+      failure,
+    });
+  }
+
   private recordExchange(student: string, reply: string | null): void {
     if (this.input.isMain || this.input.isScheduledTask || !reply || !student) return;
     const shown = visibleText(reply);
@@ -402,8 +555,10 @@ class PiRunner {
     this.reporter.beginTurn();
 
     const started = Date.now();
+    // what the architecture puts in front of the message besides the host's memory: A1's fetched data, A2's summary of the record, nothing for A0 and A3
+    const extra = await this.archBlock(student);
     try {
-      await session.prompt(this.withContext(prompt), { expandPromptTemplates: false, source: 'rpc' });
+      await session.prompt(insertBeforeMessage(this.withContext(prompt), prompt, extra.block), { expandPromptTemplates: false, source: 'rpc' });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (this.stdin.isClosed) {
@@ -417,6 +572,7 @@ class PiRunner {
       }
       const failure = classifyProviderError(message) ?? { kind: 'other' as const, status: null };
       log(`The run failed (${failure.kind}): ${message.slice(0, 300)}`);
+      this.logTurn(session, summarizeRun(session.messages.slice(before)), extra, started, false, `${failure.kind}: ${message.slice(0, 200)}`);
       await this.tellFailure(failure.kind);
       return true;
     }
@@ -426,8 +582,10 @@ class PiRunner {
     // A turn can end with nothing for the student in it: an empty message, "...", a note like "response already sent above" (qwen writes
     // these when it answered next to a tool call and then thinks it is done). Ask once more for the reply, unless the model spoke through
     // send_message, or this is a scheduled task, which may well end without a word.
+    let nudged = false;
     if (!run.failure && !run.text && !run.sentViaTool && !this.input.isScheduledTask) {
       log('The turn ended with nothing for the student in it: asking once more for the reply');
+      nudged = true;
       try {
         await session.prompt(EMPTY_REPLY_NUDGE, { expandPromptTemplates: false, source: 'rpc' });
       } catch (err) {
@@ -440,6 +598,7 @@ class PiRunner {
       log(`[usage] input=${call.input} cacheRead=${call.cacheRead} cacheWrite=${call.cacheWrite} output=${call.output}`);
     }
     log(`Run done in ${((Date.now() - started) / 1000).toFixed(1)} s, ${run.calls.length} model call(s), context ${run.contextTokens ?? 'unknown'} tokens`);
+    this.logTurn(session, run, extra, started, nudged, run.failure ? `${run.failure.kind}${run.failure.status ? ' ' + run.failure.status : ''}` : null);
 
     // A failed model request (after pi's own retries): tell the student something human. Only an overflow clears the session; a busy
     // provider or a 500 does not (upstream called every 500 "memory too full").
@@ -541,6 +700,11 @@ class PiRunner {
       // exiting anyway
     }
     this.session = null;
+    try {
+      await this.prefetchServer?.close();
+    } catch {
+      // exiting anyway
+    }
     try {
       fs.rmSync(this.agentDir, { recursive: true, force: true });
     } catch {

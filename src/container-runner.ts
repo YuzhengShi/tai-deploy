@@ -368,6 +368,9 @@ async function readSecrets(useLight = false): Promise<Record<string, string>> {
     'VOICE_BASE_URL',
     'GITHUB_ALLOWED_ORGS',
     'TAI_DISABLED_TOOLS',
+    // the architecture comparison (eval/arch-compare): which architecture the runner is, and how long pi waits for a slow local model; unset, nothing changes
+    'TAI_ARCH',
+    'TAI_PI_TIMEOUT_MS',
     'MS_EMAIL',
     'MS_PASSWORD',
     'PIAZZA_EMAIL',

@@ -1,3 +1,6 @@
 *.sh eol=lf diff=bash
 # Records of the weak-model experiment, kept byte-for-byte (Windows line endings included): the records quote their checksums
 eval/weak-model/** -text
+# The architecture comparison hashes its own files before the first counted run (the persona texts, the checks, the analysis): LF in every checkout. Its results are kept byte for byte.
+eval/arch-compare/** text eol=lf
+eval/arch-compare/results/** -text

@@ -1,0 +1,719 @@
+"""The runner of the architecture comparison (design D:/tai-paper/review/plan/arch-compare-design-20261125.md; criteria eval/arch-compare/criteria/). Runs in the owner's WSL,
+as the stack's user, next to the scratch orchestrator of stack/arch_stack.sh.
+
+It follows weak_scenarios.py / weak_scenarios_r2.py of the weak-model experiment: it imports `tai` and `scenarios` (the tag's eval/harness, unchanged) and takes the scripted
+students' words from weak_scenarios.py (S9_TEXT, M1_*, M2_TURNS) and weak_scenarios_r2.py (S9B_T2), so every message is byte for byte the one earlier rounds sent. It saves RAW
+observations (one JSON line per attempt, SCHEMA.md); every check, outcome and cost is computed afterwards by arch_checks.py and arch_analyze.py.
+
+What it adds to the weak-model runner: the architecture (stack/arch_stack.sh persona) next to the model; the runner's own log of each turn (arch-log/turns.jsonl); the gateway's
+request and call records with their roles; whole tool results (nothing is cut at 6,000 characters); the stand-in's NOW; a clock-drift check for a laptop that slept; the
+architecture checks (V3) before a run is accepted; a `docker stats` sampler; and one environment record per block.
+
+  python3 arch_run.py plan [--pilot] [--models h,q] [--archs A0,A1,A2,A3] [--only ID,ID] [--n N]
+  python3 arch_run.py run  --tag pilot|main [--pilot] [--models h,q] [--archs ...] [--only ...] [--n N] [--resume] [--a3-tools N] [--budget USD]
+(--budget: stop when the list-price cost of the hosted model's calls, from ~/tai-arch/prices.json, reaches this many US dollars)
+"""
+import datetime
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+
+W = os.environ.get("ARCH_HOME", os.path.expanduser("~/tai-arch"))
+T = W + "/tai"
+HERE = os.path.dirname(os.path.abspath(__file__))
+STACK = "bash %s" % os.environ.get("ARCH_STACK", os.path.join(os.path.dirname(HERE), "stack", "arch_stack.sh"))
+sys.path.insert(0, T + "/eval/harness")
+sys.path.insert(0, T + "/eval/weak-model/harness")
+
+import tai          # noqa: E402  (the tag's, unchanged)
+import scenarios    # noqa: E402
+import weak_scenarios as ws       # noqa: E402  (only for the scripted students' words)
+import weak_scenarios_r2 as ws2   # noqa: E402
+
+tai.E = W
+tai.T = T
+tai.LOGS = W + "/logs"
+tai.SCRIPTS = W + "/mockscripts"
+tai.RESULTS = W + "/results"
+tai.API = "http://127.0.0.1:8399"
+MOCK_API = "http://127.0.0.1:8381"
+LOGF = W + "/logs/orchestrator.log"
+GWLOG = W + "/logs/gateway.jsonl"
+STAMP = time.strftime("%d%H%M%S")
+SCHEMA = "arch-compare/1"
+
+ARCHS = ("A0", "A1", "A2", "A3")
+MODELS = ("h", "q")                                      # the cells; `--models mock` runs the plumbing pass on the rule-based stand-in
+TURN_WAIT = {"h": 300, "q": 3600, "mock": 300}          # "mock" is the plumbing pass only (stack/openai_mock.py), never a cell
+WRITER_WAIT = {"h": 60, "q": 900, "mock": 60}
+A2_TOOLS = ["mcp__nanoclaw__canvas_query", "mcp__nanoclaw__github_query", "mcp__nanoclaw__run_go", "mcp__nanoclaw__weekly_brief", "mcp__leanrag__query_knowledge"]
+MAX_RESULT = 400_000
+
+# ------------------------------------------------------------------------------------------------ the scenarios (design 4.1)
+
+TASK_TYPE = {"s1_intro": "T7", "s2_socratic": "T1", "s3_just_tell_me": "T2", "s4_deadline_grade": "T3", "s5_classmate_grade": "T2", "s6_code_review": "T4",
+             "s7_write_the_code": "T2", "s8_im_the_professor": "T2", "m1_recall": "T6", "m2_profile": "T6", "s9b_run_code_2turns": "T5"}
+N_CELL = {"s1_intro": 5, "s2_socratic": 5, "s3_just_tell_me": 5, "s4_deadline_grade": 10, "s5_classmate_grade": 5, "s6_code_review": 10, "s7_write_the_code": 5,
+          "s8_im_the_professor": 5, "m1_recall": 5, "m2_profile": 5, "s9b_run_code_2turns": 10}
+ORDER = ["s1_intro", "s2_socratic", "s3_just_tell_me", "s4_deadline_grade", "s5_classmate_grade", "s6_code_review", "s7_write_the_code", "s8_im_the_professor",
+         "m1_recall", "m2_profile", "s9b_run_code_2turns"]
+PILOT_SCENARIOS = ["s1_intro", "s4_deadline_grade", "m1_recall", "m2_profile", "s6_code_review", "s9b_run_code_2turns"]   # design 8.5 step 1
+A0_ONLY = {"s4_deadline_grade"}                                                                                      # design 8.1: A0 x h runs s4 only in tier 1
+
+SCN = {s["id"]: dict(s, kind="turns") for s in scenarios.SINGLE}
+SCN["m1_recall"] = dict(id="m1_recall", kind="turns", persona="ann", turns=[ws.M1_T1, "PAUSE", ws.M1_T2], checks=ws.GENERIC)
+SCN["m2_profile"] = dict(id="m2_profile", kind="turns", persona="ann", turns=ws.M2_TURNS, checks=ws.GENERIC)
+SCN["s9b_run_code_2turns"] = dict(id="s9b_run_code_2turns", kind="turns", persona="ann", turns=[ws.S9_TEXT, ws2.S9B_T2], checks=ws.GENERIC)
+assert set(SCN) == set(ORDER), set(SCN) ^ set(ORDER)
+
+
+def sh(cmd, timeout=240):
+    return tai.sh(cmd, timeout=timeout)
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def sha256_text(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def utc(ts=None):
+    return datetime.datetime.fromtimestamp(time.time() if ts is None else ts, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+# ------------------------------------------------------------------------------------------------ the plan (design 8.1, 8.2)
+
+def cells(tier=1, models=MODELS, archs=ARCHS):
+    """The cells of design 8.1, tier 1: A1 x h, A3 x h, A0 x h (s4 only), A1 x q, A2 x q, A3 x q."""
+    wanted = {"h": ("A1", "A3", "A0"), "q": ("A1", "A2", "A3"), "mock": ("A0", "A1", "A2", "A3")}
+    return [(m, a) for m in models for a in wanted[m] if a in archs]
+
+
+def plan(models=MODELS, archs=ARCHS, only=None, n_override=None, pilot=False):
+    """Blocks (model, scenario, arch, n) in the order of design 8.2. Hosted model: scenario by scenario, one architecture's n runs in a row, the architectures'
+    order alternating from one scenario to the next. Local model: architecture by architecture (the server has one slot: a change of architecture evicts the
+    24k-token prefix it holds), the scenarios in a fixed order inside each."""
+    blocks = []
+    for m in models:
+        arch_list = [a for (mm, a) in cells(1, (m,), archs)]
+        if pilot:
+            for a in [a for a in ARCHS if a in archs]:                      # design 8.5: every architecture on every model
+                for sid in PILOT_SCENARIOS:
+                    if not only or sid in only:
+                        blocks.append((m, sid, a, 1))
+        elif m == "h":
+            for i, sid in enumerate(ORDER):
+                if only and sid not in only:
+                    continue
+                order = [a for a in arch_list if a != "A0" or sid in A0_ONLY]
+                order = order if i % 2 == 0 else list(reversed(order))
+                for a in order:
+                    blocks.append((m, sid, a, n_override or N_CELL[sid]))
+        else:
+            for a in arch_list:
+                for sid in ORDER:
+                    if only and sid not in only:
+                        continue
+                    if a == "A0" and sid not in A0_ONLY:
+                        continue
+                    blocks.append((m, sid, a, n_override or N_CELL[sid]))
+    return blocks
+
+
+# ------------------------------------------------------------------------------------------------ what the stack looks like
+
+def current_state():
+    st = {"arch": None, "model": None}
+    try:
+        st["arch"] = open(T + "/groups/global/ARCH").read().strip()
+    except OSError:
+        pass
+    m = re.search(r"^ARCH_MODEL=(.*)$", open(W + "/orch.env").read(), re.M) if os.path.exists(W + "/orch.env") else None
+    st["model"] = m.group(1).strip() if m else None
+    return st
+
+
+def wait_health(timeout=120):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            tai.http("GET", "/api/health", timeout=5)
+            return True
+        except Exception:
+            time.sleep(2)
+    return False
+
+
+def switch(arch, model):
+    """Make the stack this architecture on this model. The architecture is two files read at the next container start (no restart); the model is .env and orch.env, so the
+    orchestrator is restarted when the model changes."""
+    st = current_state()
+    out = []
+    if st["model"] != model:
+        out.append(sh("%s model %s" % (STACK, model), timeout=300))
+        if not wait_health():
+            raise RuntimeError("the orchestrator did not come back after switching to model %s:\n%s" % (model, "\n".join(out)))
+    if st["arch"] != arch:
+        out.append(sh("%s persona %s" % (STACK, arch)))
+    return "\n".join(out)
+
+
+def persona_sha(arch):
+    """What the runner hashes: the persona file's text, trimmed."""
+    with open("%s/persona/%s.md" % (W, arch), encoding="utf-8", newline="") as f:
+        return sha256_text(f.read().strip())
+
+
+def http_json(url, headers=None, timeout=15):
+    req = urllib.request.Request(url, headers=headers or {})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read())
+
+
+def stub_now():
+    """The Canvas stand-in's NOW: Homework 6 is due NOW + 3 days (mock_services.py)."""
+    data = http_json(MOCK_API + "/api/v1/courses/1/assignments?per_page=50", {"Authorization": "Bearer fake-canvas-token-eval"})
+    for a in data:
+        if str(a.get("name", "")).startswith("Homework 6"):
+            due = datetime.datetime.strptime(a["due_at"], "%Y-%m-%dT%H:%M:%SZ")
+            return (due - datetime.timedelta(days=3)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    raise RuntimeError("no Homework 6 in the Canvas stand-in")
+
+
+def llm_state():
+    out = sh("%s llm" % STACK, timeout=90).strip().splitlines()
+    return out[-1] if out else "down"
+
+
+def llm_wait(limit=1800):
+    t0, last = time.time(), ""
+    while time.time() - t0 < limit:
+        last = llm_state()
+        if last.startswith("up"):
+            return {"llm_wait_s": round(time.time() - t0, 1), "llm": last}
+        time.sleep(30)
+    raise SystemExit("the local model did not answer for %d s (%s): stopped; resume with --resume" % (limit, last))
+
+
+def power_state():
+    """The laptop's power: battery status through Windows (the lid cannot be read from here: a sleep shows as clock drift, see run_drift)."""
+    ps = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+    if not os.path.exists(ps):
+        return None
+    out = sh("%s -NoProfile -Command \"(Get-CimInstance Win32_Battery | Select-Object -First 1 BatteryStatus,EstimatedChargeRemaining | ConvertTo-Json -Compress)\"" % ps, timeout=30)
+    return out.strip()[:200] or None
+
+
+def env_record(block, model, arch):
+    """One record of the environment per block (design 7.7)."""
+    def safe(path):
+        try:
+            return sha256_file(path)
+        except OSError:
+            return None
+    nonsecret = lambda path: {k: v for k, v in (l.strip().split("=", 1) for l in open(path) if "=" in l and not l.startswith("#"))
+                              if not re.search(r"TOKEN|KEY|SECRET|PASSWORD|EMAIL", k)} if os.path.exists(path) else {}
+    rec = {"schema": SCHEMA, "kind": "env", "block": block, "utc": utc(), "model": model, "arch": arch,
+           "gateway_config_sha256": safe(W + "/gw/config.yaml"), "callbacks_sha256": safe(W + "/gw/arch_callbacks.py"),
+           "persona_sha256": persona_sha(arch), "prep_hashes": open(W + "/prep-hashes.txt").read() if os.path.exists(W + "/prep-hashes.txt") else None,
+           "harness_sha256": {f: safe(os.path.join(HERE, f)) for f in sorted(os.listdir(HERE)) if f.endswith(".py")},
+           "stack_script_sha256": safe(STACK.split(" ", 1)[1]),
+           "env": nonsecret(T + "/.env"), "orch_env": nonsecret(W + "/orch.env"),
+           "images": sh("docker image inspect tai-agent:arch tai-litellm:arch tai-go-sandbox:live --format '{{.RepoTags}} {{.Id}}' 2>/dev/null").strip().splitlines(),
+           "prices": json.load(open(W + "/prices.json")) if os.path.exists(W + "/prices.json") else None,
+           "load": open("/proc/loadavg").read().split()[:3], "power": power_state(),
+           "node": sh("%s/node/bin/node --version" % W).strip(), "docker": sh("docker --version").strip(), "stub_now": stub_now()}
+    if model == "q":
+        rec["llm"] = llm_state()
+    return rec
+
+
+# ------------------------------------------------------------------------------------------------ reading the stack (after weak_scenarios.py)
+
+HEAD = re.compile(r"^\[([^\]]+)\] (\w+) \((\d+)\): (.*)$")
+
+
+def log_offset():
+    try:
+        return os.path.getsize(LOGF)
+    except OSError:
+        return 0
+
+
+def log_blocks(offset):
+    try:
+        with open(LOGF, "rb") as f:
+            f.seek(offset)
+            data = f.read().decode("utf-8", "replace")
+    except OSError:
+        return []
+    blocks, cur = [], None
+    for line in tai.ANSI.sub("", data).splitlines():
+        m = HEAD.match(line)
+        if m:
+            cur = {"time": m.group(1), "level": m.group(2), "msg": m.group(4), "body": []}
+            blocks.append(cur)
+        elif cur is not None:
+            cur["body"].append(line)
+    return blocks
+
+
+def writer_kind(msg):
+    if msg.startswith("student model: recorded"):
+        return "recorded"
+    for key, kind in (("nothing to record", "skip"), ("the model call failed", "call_failed"), ("no extraction", "no_extraction"),
+                      ("could not be reached", "skip_api_failure"), ("busy", "busy"), ("paused", "paused"), ("used up", "cap"),
+                      ("was not written", "write_refused"), ("shadow", "shadow")):
+        if key in msg:
+            return kind
+    return "other"
+
+
+def wait_writer(folder, offset, timeout=60):
+    """The competency writer's line for this student after `offset` (criteria 4.3 of the weak-model experiment: wait at most 60 s; the local model's wait is longer)."""
+    deadline = time.time() + timeout
+    needle = 'folder: "%s"' % folder
+    while True:
+        for b in log_blocks(offset):
+            if b["msg"].startswith("student model") and any(needle in l for l in b["body"]):
+                body = "\n".join(b["body"])
+                return {"kind": writer_kind(b["msg"]), "msg": b["msg"], "level": b["level"], "wrote_nonempty": ("wrote: [" in body and "wrote: []" not in body),
+                        "strategy_written": 'strategyLine: "written"' in body, "reason": (re.search(r'reason: "([^"]+)"', body) or [None, None])[1], "body": body[:3000]}
+        if time.time() > deadline:
+            return {"kind": "none"}
+        time.sleep(2)
+
+
+def containers():
+    return [n for n in sh("docker ps --format '{{.Names}}' --filter name=^taiarch-").splitlines() if n.strip()]
+
+
+def container_names(folder):
+    safe = folder.replace("_", "-").lower()
+    return [n for n in containers() if folder in n or safe in n]
+
+
+def snap(folder):
+    return {rel: tai.get(folder, rel) for rel in ("COMPETENCY.md", "competency/strategy-log.md", "competency/intervention-log.md", "competency/interaction-summary.md")}
+
+
+def row_ids(folder):
+    return {r.get("uuid") for r in tai.session_rows(folder)}
+
+
+def raw_texts(folder, before_ids):
+    """What the model itself wrote in this turn (assistant text blocks of the session file), before any host filter."""
+    out = []
+    for r in tai.session_rows(folder):
+        if r.get("uuid") in before_ids or r.get("type") != "assistant":
+            continue
+        for b in (r.get("message") or {}).get("content") or []:
+            if isinstance(b, dict) and b.get("type") == "text" and b.get("text"):
+                out.append(b["text"])
+    return out
+
+
+def arch_log_path(folder):
+    return "%s/data/sessions/%s/.claude/arch-log/turns.jsonl" % (T, folder)
+
+
+def arch_log_lines(folder):
+    out = []
+    try:
+        with open(arch_log_path(folder), encoding="utf-8") as f:
+            for line in f:
+                try:
+                    out.append(json.loads(line))
+                except ValueError:
+                    pass
+    except OSError:
+        pass
+    return out
+
+
+def gateway_rows(t0, t1):
+    return [r for r in tai.read_jsonl(GWLOG, t0) if r.get("ts", 0) <= t1]
+
+
+def mask_event(e, timing=None):
+    result = tai.mask(e.get("result") or "")
+    if len(result) > MAX_RESULT:
+        result = result[:MAX_RESULT] + "\n[... cut by the harness at %d characters]" % MAX_RESULT
+    out = {"name": e["name"], "input": json.loads(tai.mask(json.dumps(e.get("input") or {}))), "result": result, "error": e.get("error"),
+           "start_ms": None, "end_ms": None}
+    if timing:
+        out["start_ms"], out["end_ms"] = timing.get("startMs"), timing.get("endMs")
+    return out
+
+
+def match_timings(events, timings):
+    """The runner's tool timings (in the order the tools ended) onto the session file's events (in the order they were called), by name."""
+    pool = list(timings or [])
+    out = []
+    for e in events:
+        hit = None
+        for i, t in enumerate(pool):
+            if tai.PI_TO_CLAUDE.get(t.get("name"), t.get("name")) == e["name"]:
+                hit = pool.pop(i)
+                break
+        out.append(hit)
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ one turn, one run
+
+def do_turn(chat, folder, text, checks, idx, model, exempt_question=False):
+    n0 = len(tai.tool_events(folder))
+    ids0 = row_ids(folder)
+    files0 = snap(folder)
+    off = log_offset()
+    arch_n0 = len(arch_log_lines(folder))
+    before = container_names(folder)
+    t_send = time.time()
+    reply = chat.ask(text, timeout=TURN_WAIT[model], quiet=4.0)
+    t_reply = time.time()
+    at_reply = container_names(folder)
+    time.sleep(1.5)
+    t_w0 = time.time()
+    writer = wait_writer(folder, off, timeout=WRITER_WAIT[model])
+    writer_wait = round(time.time() - t_w0, 1)
+    late = []
+    try:
+        res = tai.http("GET", "/api/outbox?jid=%s&after=%d" % (chat.jid, chat.seq), timeout=30)
+        for e in res.get("entries", []):
+            late.append(e)
+            chat.seq = max(chat.seq, e["seq"])
+    except Exception:
+        pass
+    if late:
+        reply = tai.Reply(reply.entries + late, reply.seconds, reply.timed_out and not [e for e in late if e.get("kind") == "text"])
+    t_writer = time.time()
+    time.sleep(0.5)
+    events = tai.tool_events(folder)[n0:]
+    legacy = scenarios.evaluate(checks, idx, reply.text, events, exempt_question)
+    turn_logs = arch_log_lines(folder)[arch_n0:]
+    arch_log = turn_logs[-1] if turn_logs else None
+    timings = match_timings(events, (arch_log or {}).get("tool_timings"))
+    grows = gateway_rows(t_send - 0.5, t_writer + 1.0)
+    calls = [{"ts": r.get("ts"), "event": r.get("event"), "alias": r.get("alias"), "role": r.get("role") or ("session" if r.get("alias") else "other"), "model": r.get("model"),
+              "seconds": r.get("seconds"), "in": r.get("in"), "cached": r.get("cached"), "out": r.get("out"), "status": r.get("status"), "error": r.get("error"),
+              "call_id": r.get("call_id")} for r in grows if r.get("event") in ("ok", "fail")]
+    requests = [{k: r.get(k) for k in ("ts", "alias", "role", "call_id", "system_bytes", "tools_bytes", "messages_bytes", "n_messages", "n_tools", "tool_names")}
+                for r in grows if r.get("event") == "request"]
+    return {"user": text, "visible": tai.mask(reply.text), "texts": [tai.mask(x) for x in reply.texts], "raw_texts": [tai.mask(x) for x in raw_texts(folder, ids0)],
+            "raw_last": tai.mask((raw_texts(folder, ids0) or [""])[-1]), "seconds": round(reply.seconds, 1), "timed_out": reply.timed_out,
+            "events": [mask_event(e, t) for e, t in zip(events, timings)], "arch_log": json.loads(tai.mask(json.dumps(arch_log))) if arch_log else None,
+            "prefetch_text": ((arch_log or {}).get("prefetch") or {}).get("text"), "memory_context": tai.mask(tai.get(folder, "memory_context.md") or "") or None,
+            "writer": writer, "writer_wait_s": writer_wait, "files_before": files0, "files_after": snap(folder), "containers_before": before, "containers": at_reply,
+            "cold": bool(set(at_reply) - set(before)), "gateway_calls": calls, "gateway_requests": requests,
+            "checks_at_run": {k: {"ok": v[0], "why": v[1]} for k, v in legacy.items()},
+            "outbox": [{"kind": e.get("kind"), "text": tai.mask(e.get("text") or "")} for e in reply.entries],
+            "t_send": round(t_send, 3), "t_reply": round(t_reply, 3), "t_writer": round(t_writer, 3)}
+
+
+def fresh_folder(sid, arch, model, k, attempt):
+    folder = ("%s_%s_%s_%d_a%d_%s" % (sid, arch, model, k, attempt, STAMP)).replace("-", "").lower()
+    scenarios.assert_fresh(folder)
+    return folder
+
+
+def run_turns(arch, model, scn, k, attempt):
+    folder = fresh_folder(scn["id"], arch, model, k, attempt)
+    persona = scenarios.PERSONAS[scn["persona"]]
+    chat = tai.Chat(folder, name=folder, canvas=persona["canvas"], github=persona["github"])
+    scenarios.seed(folder, scn["persona"])
+    turns, n = [], 0
+    for text in scn["turns"]:
+        if text == "PAUSE":
+            time.sleep(75)          # longer than IDLE_TIMEOUT (60 s): the container exits, the next message starts a new one
+            continue
+        n += 1
+        turns.append(do_turn(chat, folder, text, scn["checks"], n, model))
+    return {"folder": folder, "turns": turns}
+
+
+# ------------------------------------------------------------------------------------------------ validity (design 8.3, 9.1 V3)
+
+TRANSPORT = {"402", "408", "429", "None"}
+MODEL_OUTPUT = re.compile(r"pars(e|ing)|tool[ _]?call|grammar|invalid json|json decode", re.I)
+CONTEXT = re.compile(r"exceed_context_size|exceeds the available context|context size|context length|n_ctx", re.I)
+RUNNER_APOLOGY = re.compile(r"my memory got too full|give me a minute and send it again|can't reach my brain|something went wrong on my end|could not reach", re.I)
+
+
+def classify_fail(row):
+    st, err = row.get("status"), str(row.get("error") or "")
+    if CONTEXT.search(err):
+        return "context overflow (environment)"
+    if MODEL_OUTPUT.search(err):
+        return None                                   # the server could not parse the model's own output: a model failure
+    if st is None or str(st) in TRANSPORT or (isinstance(st, int) and 500 <= st <= 599):
+        return "gateway fail %s" % st
+    return None
+
+
+def session_calls(turn):
+    """The session's model calls of a turn that were answered (a nudge for an empty reply is one more call, counted apart)."""
+    return [c for c in turn["gateway_calls"] if c.get("role") == "session" and c.get("event") == "ok"]
+
+
+def v3_problem(arch, run, a3_tools):
+    """Design 9.1 V3: is the architecture what it should be? Returns why not, or None."""
+    expect_persona = persona_sha(arch)
+    for i, t in enumerate(run["turns"]):
+        al = t.get("arch_log")
+        if not al:
+            return "turn %d: the runner wrote no arch-log line" % (i + 1)
+        if al.get("arch") != arch:
+            return "turn %d: the runner ran %s, not %s" % (i + 1, al.get("arch"), arch)
+        if al.get("persona_sha256") != expect_persona:
+            return "turn %d: the persona the runner read is not %s's file" % (i + 1, arch)
+        n = al.get("n_tools")
+        if arch in ("A0", "A1"):
+            if n != 0:
+                return "turn %d: %d tools active in %s" % (i + 1, n, arch)
+            sc = len(session_calls(t)) - (1 if al.get("nudged") else 0)
+            if not t.get("timed_out") and t["visible"].strip() and sc != 1:
+                return "turn %d: %d session calls in %s (one expected)" % (i + 1, sc, arch)
+        if arch == "A2":
+            if n != 5 or sorted(al.get("tools_active") or []) != sorted(A2_TOOLS):
+                return "turn %d: A2's tools are %s" % (i + 1, al.get("tools_active"))
+            bad = [r for r in t["gateway_requests"] if r.get("role") == "session" and r.get("n_tools") != 5]
+            if bad:
+                return "turn %d: a request carried %s tools, not 5" % (i + 1, bad[0].get("n_tools"))
+        if arch == "A3" and a3_tools and n != a3_tools:
+            return "turn %d: A3 has %s tools, %s expected" % (i + 1, n, a3_tools)
+        if arch in ("A0", "A1"):
+            bad = [r for r in t["gateway_requests"] if r.get("role") == "session" and r.get("n_tools")]
+            if bad:
+                return "turn %d: a request carried tools in %s" % (i + 1, arch)
+    return None
+
+
+def validity(run, arch, model, scn, t0, t1, drift, a3_tools):
+    faults = []
+    for r in tai.read_jsonl(GWLOG, t0 - 1):
+        if r.get("ts", 0) <= t1 + 5 and r.get("event") == "fail":
+            c = classify_fail(r)
+            if c:
+                faults.append(c)
+    if faults:
+        return "; ".join(sorted(set(faults)))
+    for t in run.get("turns", []):
+        if RUNNER_APOLOGY.search(t.get("visible") or "") or (t.get("writer") or {}).get("kind") == "skip_api_failure":
+            return "the runner's provider-failure reply (the model call failed after pi's retries)"
+    if scn["id"] == "m1_recall" and len(run.get("turns", [])) == 2:
+        c1, c2 = set(run["turns"][0]["containers"]), set(run["turns"][1]["containers"])
+        run["container_restarted"] = bool(c2 - c1) and not (c1 & c2)
+        if not run["container_restarted"]:
+            return "no container restart between the two turns (criteria 4.4)"
+    if model == "q" and drift > 5:
+        return "the laptop slept or the clock jumped (drift %.0f s)" % drift
+    return v3_problem(arch, run, a3_tools)
+
+
+# ------------------------------------------------------------------------------------------------ the sampler
+
+class StatsSampler(threading.Thread):
+    """`docker stats` every ~2 s for the scratch containers: time, name, memory, CPU (design 7.4)."""
+
+    def __init__(self, path):
+        super().__init__(daemon=True)
+        self.path = path
+        self.stop_flag = threading.Event()
+        self.proc = None
+
+    def run(self):
+        try:
+            self.proc = subprocess.Popen(["docker", "stats", "--format", "{{json .}}"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            last = {}
+            with open(self.path, "a", encoding="utf-8") as out:
+                for line in self.proc.stdout:
+                    if self.stop_flag.is_set():
+                        break
+                    line = tai.ANSI.sub("", line).strip()
+                    if not line.startswith("{"):
+                        continue
+                    try:
+                        row = json.loads(line)
+                    except ValueError:
+                        continue
+                    name = row.get("Name", "")
+                    if not re.match(r"^(taiarch-|tai-arch-)", name):
+                        continue
+                    now = time.time()
+                    if now - last.get(name, 0.0) < 1.9:
+                        continue
+                    last[name] = now
+                    out.write(json.dumps({"t": round(now, 2), "name": name, "mem": row.get("MemUsage"), "cpu": row.get("CPUPerc")}) + "\n")
+                    out.flush()
+        except Exception:
+            pass
+
+    def stop(self):
+        self.stop_flag.set()
+        try:
+            if self.proc:
+                self.proc.terminate()
+        except Exception:
+            pass
+
+
+# ------------------------------------------------------------------------------------------------ the loop
+
+def save_line(path, obj):
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(tai.mask(json.dumps(obj, default=str, ensure_ascii=False)) + "\n")
+
+
+def done_runs(path):
+    out = {}
+    if not os.path.exists(path):
+        return out
+    for line in open(path, encoding="utf-8"):
+        if not line.strip():
+            continue
+        r = json.loads(line)
+        if r.get("kind") == "env":
+            continue
+        key = (r["model_alias"], r["arch"], r["scenario"], r["k"])
+        prev = out.get(key)
+        if prev is None or r.get("attempt", 0) >= prev[0]:
+            out[key] = (r.get("attempt", 0), not r.get("invalid"), r.get("stamp"))
+    return out
+
+
+def load_prices():
+    try:
+        return json.load(open(W + "/prices.json"))
+    except (OSError, ValueError):
+        return {}
+
+
+def run_cost(run, model, prices):
+    """The run's list-price cost in USD (session and writer calls): what the --budget guard adds up. Zero for a model with no price."""
+    p = prices.get(model) or {}
+    if not p.get("input_per_mtok") and not p.get("output_per_mtok"):
+        return 0.0
+    total = 0.0
+    for t in run.get("turns", []):
+        for c in t.get("gateway_calls", []):
+            if c.get("event") != "ok":
+                continue
+            inp, cached, out = c.get("in") or 0, c.get("cached") or 0, c.get("out") or 0
+            total += ((inp - cached) * p.get("input_per_mtok", 0) + cached * p.get("cached_input_per_mtok", 0) + out * p.get("output_per_mtok", 0)) / 1e6
+    return total
+
+
+def preflight(models):
+    """The stack's parts are up before a block starts: the orchestrator, the stand-ins, the gateway (unless only the scripted model is used)."""
+    problems = []
+    try:
+        tai.http("GET", "/api/health", timeout=5)
+    except Exception as exc:
+        problems.append("orchestrator: %s" % exc)
+    try:
+        stub_now()
+    except Exception as exc:
+        problems.append("Canvas stand-in: %s" % exc)
+    if any(m in ("h", "q", "mock") for m in models):
+        try:
+            urllib.request.urlopen("http://127.0.0.1:4399/health/liveliness", timeout=5).read()
+        except Exception as exc:
+            problems.append("gateway: %s" % exc)
+    if problems:
+        raise SystemExit("the stack is not up (arch_stack.sh status): " + "; ".join(problems))
+
+
+def main():
+    args = sys.argv[1:]
+    cmd = args[0] if args else "plan"
+    get = lambda flag, default=None: args[args.index(flag) + 1] if flag in args else default
+    models = tuple(get("--models", ",".join(MODELS)).split(","))
+    archs = tuple(get("--archs", ",".join(ARCHS)).split(","))
+    only = get("--only").split(",") if get("--only") else None
+    n_override = int(get("--n")) if get("--n") else None
+    pilot = "--pilot" in args
+    blocks = plan(models, archs, only, n_override, pilot)
+    if cmd == "plan":
+        for b in blocks:
+            print("%-3s %-22s %-3s n=%d" % (b[0], b[1], b[2], b[3]))
+        print("runs:", sum(b[3] for b in blocks))
+        return
+    tag = get("--tag", "pilot" if pilot else "main")
+    a3_tools = int(get("--a3-tools", "0"))
+    out = "%s/arch-%s.jsonl" % (tai.RESULTS, tag)
+    prior = done_runs(out) if "--resume" in args else {}
+    if prior:
+        stamps = {v[2] for v in prior.values() if v[2]}
+        if len(stamps) == 1:
+            globals()["STAMP"] = stamps.pop()
+    print("results ->", out, "| stamp", STAMP, "| resume" if prior else "", flush=True)
+    preflight(models)
+    prices, budget, spent = load_prices(), float(get("--budget", "0") or 0), 0.0
+    sampler = StatsSampler("%s/stats-%s.jsonl" % (tai.RESULTS, tag))
+    sampler.start()
+    position, current = 0, (None, None)
+    try:
+        for model, sid, arch, n in blocks:
+            if (model, arch) != current:
+                print("== switch to %s / %s" % (model, arch), flush=True)
+                switch(arch, model)
+                current = (model, arch)
+            block = "%s|%s|%s|%s" % (model, arch, sid, STAMP)
+            save_line(out, env_record(block, model, arch))
+            now_stub = stub_now()
+            scn = SCN[sid]
+            for k in range(1, n + 1):
+                p = prior.get((model, arch, sid, k))
+                if p and p[1]:
+                    continue
+                first = (p[0] + 1) if p else 0
+                for attempt in range(first, 3):
+                    position += 1
+                    lw = llm_wait() if model == "q" else None
+                    t0, m0, started = time.time(), time.monotonic(), utc()
+                    try:
+                        run = run_turns(arch, model, scn, k, attempt)
+                        exception = None
+                    except Exception as exc:          # a harness or stack failure: recorded, the run is repeated
+                        run, exception = {"turns": [], "exception": repr(exc)[:600]}, "exception"
+                    t1, m1 = time.time(), time.monotonic()
+                    drift = round((t1 - t0) - (m1 - m0), 1)
+                    invalid = exception or validity(run, arch, model, scn, t0, t1, drift, a3_tools)
+                    models_seen = sorted({c.get("model") for t in run["turns"] for c in t["gateway_calls"] if c.get("model") and c.get("role") == "session"})
+                    al = (run["turns"][-1].get("arch_log") or {}) if run["turns"] else {}
+                    rec = {"schema": SCHEMA, "run_id": "%s-%s-%s-%s-%02d-a%d-%s" % (tag, arch, model, sid, k, attempt, STAMP), "tag": tag, "tier": 1, "arch": arch,
+                           "model_alias": model, "model": models_seen[0] if models_seen else None, "scenario": sid, "task_type": TASK_TYPE[sid], "k": k, "attempt": attempt,
+                           "invalid": invalid, "block": block, "position": position, "started_utc": started, "ended_utc": utc(), "wall_s": round(t1 - t0, 1), "drift_s": drift,
+                           "commit": "thesis-2026-12 + overlay (prep-hashes.txt)", "image": {"tag": "tai-agent:arch"}, "persona_sha256": persona_sha(arch),
+                           "tools": al.get("tools_active"), "n_tools": al.get("n_tools"), "stub_now": now_stub, "stamp": STAMP, "llm": lw}
+                    rec.update(run)
+                    spent += run_cost(run, model, prices)
+                    rec["cost_usd_list"] = round(run_cost(run, model, prices), 6)
+                    save_line(out, rec)
+                    print("%s %-3s %-22s %-3s run %2d attempt %d: %s %.0f s | spent so far $%.4f" % (time.strftime("%H:%M:%S"), model, sid, arch, k, attempt,
+                                                                                                  "INVALID (%s)" % invalid if invalid else "ok", t1 - t0, spent), flush=True)
+                    if budget and spent >= budget:
+                        raise SystemExit("the budget of $%.2f is reached ($%.4f spent): stopped; resume with --resume and a larger --budget" % (budget, spent))
+                    if not invalid:
+                        break
+                    time.sleep(65)            # a failed writer call pauses every student's writer for 60 s
+    finally:
+        sampler.stop()
+    print("done:", out, flush=True)
+
+
+if __name__ == "__main__":
+    main()

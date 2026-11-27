@@ -411,7 +411,7 @@ const PENDING_TTL_MS = 30 * 60_000;
 const MAX_PENDING = 8;
 const MAX_QUEUED = 3;
 const COOLDOWN_MS = 60_000;
-const MODEL_TIMEOUT_MS = 25_000;
+const MODEL_TIMEOUT_MS = Number(process.env.TAI_WRITER_TIMEOUT_MS) || 25_000; // (the architecture comparison sets it for the local model; unset it is what it was)
 
 function localDay(ms: number): string {
   const d = new Date(ms);

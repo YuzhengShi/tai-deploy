@@ -1,0 +1,10 @@
+# The files of this branch that replace (or add to) the tag's tree (thesis-2026-12) in the scratch stack. Everything else in the scratch tree is the tag's, byte
+# for byte (arch_stack.sh prep checks it). One path per line, relative to the repository root.
+container/agent-runner/src/arch.ts
+container/agent-runner/src/prefetch.ts
+container/agent-runner/src/pi-runner.ts
+container/agent-runner/test/arch.test.ts
+container/agent-runner/test/prefetch.test.ts
+src/container-runner.ts
+src/competency-writer.ts
+src/student-state-writer.ts

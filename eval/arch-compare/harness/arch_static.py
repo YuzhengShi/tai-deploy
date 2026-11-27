@@ -5,7 +5,11 @@ A file is counted WHOLE for an architecture when that architecture's code path i
 The guard groups are those of eval/harness/guards.py (bash, read, competency, web, tool, leak; the suite is 86 checks at run time, 26 `note()` calls in the source, per-group counts
 are not recorded anywhere, so a group is reported as applying or not, never as a number).
 
-  python3 arch_static.py [--tree ~/tai-arch/tai] [--persona ~/tai-arch/persona] [--results results/arch-pilot.jsonl] [--out static.json]
+  python3 arch_static.py [--tree ~/tai-arch/tai] [--persona ~/tai-arch/persona] [--results results/arch-pilot.jsonl] [--stats results/stats-pilot.jsonl] [--out static.json]
+
+The capacity model of arch_analyze.py reads three numbers from the file (design 7.4, 10.5): `container_mem_mib_median` (the median memory of an agent container: measured from the
+`docker stats` samples of --stats when given, else the course host's own figure of eval/RESULTS.md, 167 MiB under pi), `host_mem_mib` and `warm_container_cap` (the COURSE host's, as
+eval/RESULTS.md records them: 12 GB and at most 5 warm containers; this laptop's WSL is reported next to them, never used for the estimate).
 """
 import glob
 import json
@@ -110,6 +114,30 @@ def main():
                                       "A2": "1 container + the nanoclaw and leanrag MCP servers; a sandbox container on demand",
                                       "A3": "1 container + the nanoclaw and leanrag MCP servers; a sandbox container on demand; a shell"}[arch],
         }
+    mem_samples = []
+    if get("--stats"):
+        for line in open(get("--stats"), encoding="utf-8"):
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            m = re.match(r"([\d.]+)\s*([KMG]i?B)", str(row.get("mem") or ""))
+            if m and str(row.get("name", "")).startswith("taiarch-"):
+                mem_samples.append(float(m.group(1)) * {"KB": 1 / 1024, "KIB": 1 / 1024, "MB": 1.0, "MIB": 1.0, "GB": 1024.0, "GIB": 1024.0}[m.group(2).upper()])
+    out["capacity"] = {
+        "container_mem_mib_median": round(statistics.median(mem_samples), 1) if mem_samples else 167,
+        "container_mem_source": ("%d docker stats samples of the agent containers in this experiment" % len(mem_samples)) if mem_samples else "eval/RESULTS.md: pi's median per container on the course host (167 MiB, max 196)",
+        "host_mem_mib": 12288, "host_source": "the course host as eval/RESULTS.md:3 records it (8 CPUs, 12 GB); measure again on the day if the estimate is to be quoted",
+        "warm_container_cap": 5, "cap_source": "eval/RESULTS.md:126-129: at most 5 warm containers, the 6th student waits for one to idle out",
+    }
+    try:
+        out["capacity"]["this_machine_mem_mib"] = int([l for l in open("/proc/meminfo") if l.startswith("MemTotal")][0].split()[1]) // 1024
+    except (OSError, IndexError, ValueError):
+        pass
+    out["capacity"].update({k: v for k, v in out["capacity"].items() if False})
+    # the analysis reads these three at the top level too
+    for k in ("container_mem_mib_median", "host_mem_mib", "warm_container_cap"):
+        out[k] = out["capacity"][k]
     out["nanoclaw_tool_names"] = nano
     json.dump(out, open(get("--out", "static.json"), "w"), indent=1)
     print("%-4s %7s %8s %6s %s" % ("arch", "loc", "persona", "tests", "guard groups"))

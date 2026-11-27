@@ -15,8 +15,9 @@
 #   arch_stack.sh mocks                start the Canvas/GitHub stand-ins and the scripted model
 #   arch_stack.sh gateway              (re)start the scratch gateway (reads keys.env)
 #   arch_stack.sh persona A0|A1|A2|A3  write the persona text and the ARCH file of that architecture (read at the next container start; no restart)
-#   arch_stack.sh model h|q|mock|scripted   write .env and orch.env for that model, restart the orchestrator
+#   arch_stack.sh model h|q|mock|mockdirect|scripted   write .env and orch.env for that model, restart the orchestrator
 #   arch_stack.sh orch start|stop|restart
+#   arch_stack.sh relay start|stop|status   the WSL end of the path to the local model on Windows (stack/winrelay.py)
 #   arch_stack.sh llm [up]             is the local model reachable from the gateway's network (up: only the answer)
 #   arch_stack.sh probe ALIAS          one tiny answer and one tool round trip through the scratch gateway (prints the seconds, never a key)
 #   arch_stack.sh keys | status | hashes | down
@@ -169,8 +170,12 @@ build() {
 }
 
 # The Python packages of the agent image, downloaded here (the host's network, with retries) into a wheelhouse of binary wheels for the image's own Python (Debian bookworm's 3.11),
-# because a download inside `docker build` stalled on this network and failed after 37 minutes. The image's two `pip install` lines are the tag's, unchanged: the wheelhouse is
-# their only index (PIP_NO_INDEX, PIP_FIND_LINKS), so the same packages are installed, at the versions of the day the wheels were downloaded.
+# because a download inside `docker build` stalled on this network and failed after 37 minutes. The image's `pip install` lines are the tag's: the wheelhouse is their only index
+# (PIP_NO_INDEX, PIP_FIND_LINKS), so the same packages are installed, at the versions of the day the wheels were downloaded.
+# ONE DIFFERENCE, said in the criteria (section 9): pymupdf (a 69 MB wheel the mirror here could not deliver), scikit-learn, pdfplumber and tiktoken are left out. They are used by the
+# PDF readers and the knowledge graph's BUILD (convert_office.py, leanrag/build.py, corpus.py), none of which a tier-1 scenario reaches: the Canvas and GitHub scripts, the knowledge
+# server's query side (boto3, networkx, numpy) and the MCP server (mcp) have everything they import. `images agent` drops the same names from the Dockerfile's pip line and from
+# leanrag-requirements.txt in the build context.
 wheels() {
   local WH="$W/wheelhouse"
   mkdir -p "$WH" "$W/pipcache"
@@ -183,15 +188,29 @@ python-dotenv
 mcp[cli]<2
 requests
 python-docx
-pymupdf
 openpyxl
 python-pptx
 piazza-api
 REQ
-  local n=0
-  until docker run --rm --network host -v "$WH:/w" -v "$W/pipcache:/root/.cache/pip" -v "$W/wheelreqs.txt:/r1.txt:ro" -v "$T/container/leanrag-requirements.txt:/r2.txt:ro" python:3.11-slim-bookworm \
-      pip wheel --wheel-dir /w --timeout 120 --retries 20 -i "$PIP_INDEX" -r /r1.txt -r /r2.txt >> "$W/logs/wheels.log" 2>&1; do
-    n=$((n + 1)); echo "wheel download attempt $n failed; retrying (log: $W/logs/wheels.log)"; [ "$n" -ge 40 ] && die "the wheelhouse could not be made"; sleep 10
+  cat > "$W/wheelreqs2.txt" <<'REQ'
+boto3>=1.35.0
+networkx>=3.3
+numpy>=1.26.0
+python-dotenv>=1.0.0
+REQ
+  local n=0 url file
+  # pip does not resume a download, and the mirror stalls on big files now and then: when an attempt fails, the file it was fetching is fetched by curl, which resumes
+  # (-C -), into the wheelhouse, and the next attempt finds it there (--find-links /w) instead of downloading it again
+  until docker run --rm --network host -v "$WH:/w" -v "$W/wheelreqs.txt:/r1.txt:ro" -v "$W/wheelreqs2.txt:/r2.txt:ro" python:3.11-slim-bookworm \
+      pip wheel --wheel-dir /w --find-links /w --timeout 120 --retries 20 -i "$PIP_INDEX" -r /r1.txt -r /r2.txt >> "$W/logs/wheels.log" 2>&1; do
+    n=$((n + 1)); echo "wheel download attempt $n failed; fetching the file it stopped at with curl (log: $W/logs/wheels.log)"
+    [ "$n" -ge 60 ] && die "the wheelhouse could not be made"
+    url="$(grep -o 'https://[^ ]*\.\(whl\|tar\.gz\)' "$W/logs/wheels.log" | tail -n 1)"
+    if [ -n "$url" ]; then
+      file="$WH/$(basename "${url%%#*}")"
+      curl -fL --retry 30 --retry-delay 5 --retry-all-errors --connect-timeout 30 -C - -o "$file" "$url" >> "$W/logs/wheels.log" 2>&1 || echo "  curl could not finish $(basename "$file") either; trying again"
+    fi
+    sleep 5
   done
   echo "wheelhouse: $(ls "$WH" | wc -l) wheels, $(du -sh "$WH" | cut -f1)"
 }
@@ -202,6 +221,7 @@ images() {
     local B="$W/build-agent"
     [ -d "$W/wheelhouse" ] && [ -n "$(ls "$W/wheelhouse" 2>/dev/null)" ] || die "no wheelhouse: arch_stack.sh wheels"
     rm -rf "$B"; mkdir -p "$B"; rsync -a "$T/container/" "$B/"; rsync -a "$W/wheelhouse/" "$B/wheelhouse/"
+    cp "$W/wheelreqs2.txt" "$B/leanrag-requirements.txt"
     python3 - "$B/Dockerfile" "$APT_MIRROR" <<'PY'
 import sys
 p, mirror = sys.argv[1:3]
@@ -211,7 +231,9 @@ assert s.count(marker) == 1
 s = s.replace(marker, marker + "\n# arch-compare: the apt mirror (stack/arch_stack.sh)\nRUN sed -i 's#deb.debian.org#" + mirror + "#g' /etc/apt/sources.list.d/debian.sources\n")
 marker = "# Install Python 3 + venv for LeanRAG MCP server\n"
 assert s.count(marker) == 1
-s = s.replace(marker, "# arch-compare: the Python packages come from the wheelhouse downloaded beforehand (stack/arch_stack.sh wheels)\nCOPY wheelhouse /wheelhouse\nENV PIP_NO_INDEX=1 PIP_FIND_LINKS=/wheelhouse\n" + marker)
+s = s.replace(marker, "# arch-compare: the Python packages come from the wheelhouse downloaded beforehand (stack/arch_stack.sh wheels); pymupdf is left out (see there)\nCOPY wheelhouse /wheelhouse\nENV PIP_NO_INDEX=1 PIP_FIND_LINKS=/wheelhouse\n" + marker)
+assert s.count(" python-docx pymupdf openpyxl") == 1
+s = s.replace(" python-docx pymupdf openpyxl", " python-docx openpyxl")
 open(p, "w").write(s)
 PY
     diff "$T/container/Dockerfile" "$B/Dockerfile" > "$W/logs/Dockerfile.mirror.diff"
@@ -225,7 +247,20 @@ PY
     echo "gateway image $GW_IMAGE $(docker image inspect "$GW_IMAGE" --format '{{.Id}}' | cut -c8-19) $(docker image inspect "$GW_IMAGE" --format '{{index .RepoDigests 0}}')"
   fi
   if [ "$what" = sandbox ] || [ "$what" = all ]; then
-    docker build --network host -t "$SANDBOX_IMAGE" "$T/deploy/cs6650/sandbox" 2>&1 | tail -n 3 | cut -c1-200
+    # The Go sandbox's image of the tag, with ONE difference: the third-party modules it warms (gin, aws, kafka, prometheus, redis: ~hundreds of MB over a slow link, and no tier-1
+    # scenario uses them) are left out; the standard library's compiled cache (warm-std), which every run uses, is built as in the tag. A run that imports a third-party package
+    # compiles it from nothing here, as on any image without the warm cache.
+    local SB="$W/build-sandbox"
+    rm -rf "$SB"; mkdir -p "$SB"; rsync -a "$T/deploy/cs6650/sandbox/" "$SB/"; rm -rf "$SB/warm"; mkdir -p "$SB/warm"; touch "$SB/warm/.keep"
+    python3 - "$SB/Dockerfile" <<'PY'
+import re, sys
+p = sys.argv[1]
+s = open(p).read()
+new, n = re.subn(r'(for d in /opt/warm/\*/; do \\\n)(\s*)(cd "\$d"; \\)', lambda m: m.group(1) + m.group(2) + '[ -d "$d" ] || continue; \\\n' + m.group(2) + m.group(3), s, count=1)
+assert n == 1, "the warm loop was not found in the sandbox Dockerfile"
+open(p, "w").write(new)
+PY
+    docker build --network host -t "$SANDBOX_IMAGE" "$SB" > "$W/logs/docker_build_sandbox.log" 2>&1 || { echo "the sandbox image did not build:"; tail -n 15 "$W/logs/docker_build_sandbox.log" | cut -c1-200; return 1; }
     echo "sandbox image $SANDBOX_IMAGE $(docker image inspect "$SANDBOX_IMAGE" --format '{{.Id}}' | cut -c8-19)"
   fi
 }
@@ -241,7 +276,7 @@ start_mocks() {
   docker run -d --name "$MOCKLLM" --network "$NET" --memory 300m -v "$W/mockscripts:/scripts:ro" -v "$W/logs:/logs" \
     -v "$T/eval/mock_llm.py:/app/mock_llm.py:ro" "$PY_IMAGE" python /app/mock_llm.py >/dev/null && echo "$MOCKLLM started"
   docker rm -f "$OAMOCK" >/dev/null 2>&1
-  docker run -d --name "$OAMOCK" --network "$NET" --network-alias tai-arch-oamock --memory 200m -v "$W/logs:/logs" -v "$W/mock/openai_mock.py:/app/openai_mock.py:ro"     "$PY_IMAGE" python /app/openai_mock.py >/dev/null && echo "$OAMOCK started"
+  docker run -d --name "$OAMOCK" --network "$NET" --network-alias tai-arch-oamock --memory 200m -p 127.0.0.1:8390:8000 -v "$W/logs:/logs" -v "$W/mock/openai_mock.py:/app/openai_mock.py:ro"     "$PY_IMAGE" python /app/openai_mock.py >/dev/null && echo "$OAMOCK started"
 }
 
 start_gateway() {
@@ -271,31 +306,35 @@ persona() {
   echo "architecture $a: persona sha256 $(python3 -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],encoding='utf-8',newline='').read().strip().encode()).hexdigest())" "$T/groups/global/CLAUDE.md")"
 }
 
-alias_ok() { case "$1" in mock|scripted|h|q) return 0 ;; *) return 1 ;; esac; }   # mock: the rule-based OpenAI stand-in behind the gateway; scripted: the tag's Anthropic-format scripted model, direct
+alias_ok() { case "$1" in mock|mockdirect|scripted|h|q) return 0 ;; *) return 1 ;; esac; }   # mock: the rule-based OpenAI stand-in behind the gateway; scripted: the tag's Anthropic-format scripted model, direct
 
 write_model() {   # model NAME: .env (read at every container spawn) and orch.env (read when the orchestrator starts)
-  local m="$1" key url api="" extra="" orch_extra=""
+  local m="$1" key url api="" extra="" orch_extra="" llm_model="$1" voice_url voice_key
   alias_ok "$m" || die "unknown model $m (h, q or mock)"
   key="$(secret_key)"
+  voice_url="http://127.0.0.1:$GW_PORT"; voice_key="$key"
   if [ "$m" = scripted ]; then url="http://$MOCKLLM:8000"; api="TAI_LLM_API=anthropic-messages"; else url="http://$GW:4000"; fi
+  if [ "$m" = mockdirect ]; then      # the plumbing pass without the gateway: pi and the host's writers talk to the rule-based stand-in itself
+    llm_model="mock-policy"; api=$'TAI_LLM_BASE_URL=http://tai-arch-oamock:8000/v1\nTAI_LLM_API_KEY=sk-mock'; voice_url="http://127.0.0.1:8390"; voice_key="sk-mock"
+  fi
   if [ "$m" = q ]; then
     extra=$'TAI_LLM_MAX_TOKENS=1536\nTAI_PI_TIMEOUT_MS=3600000'           # the weak-model experiment's round 2 settings for this model
     orch_extra=$'TAI_WRITER_TIMEOUT_MS=900000\nCONTAINER_TIMEOUT=3600000'
   else
     orch_extra=$'CONTAINER_TIMEOUT=900000'
   fi
-  local writer="$m-writer"; [ "$m" = scripted ] && writer=mock
+  local writer="$m-writer"; [ "$m" = scripted ] && writer=mock; [ "$m" = mockdirect ] && writer=mock-policy
   ( umask 077; cat > "$T/.env.new" <<EOF
 ASSISTANT_NAME=TAi
 ANTHROPIC_BASE_URL=$url
 ANTHROPIC_AUTH_TOKEN=$key
-ANTHROPIC_MODEL=$m
-ANTHROPIC_MODEL_LIGHT=$m
-ANTHROPIC_DEFAULT_SONNET_MODEL=$m
-ANTHROPIC_DEFAULT_HAIKU_MODEL=$m
-ANTHROPIC_DEFAULT_OPUS_MODEL=$m
-ANTHROPIC_SMALL_FAST_MODEL=$m
-TAI_LLM_MODEL=$m
+ANTHROPIC_MODEL=$llm_model
+ANTHROPIC_MODEL_LIGHT=$llm_model
+ANTHROPIC_DEFAULT_SONNET_MODEL=$llm_model
+ANTHROPIC_DEFAULT_HAIKU_MODEL=$llm_model
+ANTHROPIC_DEFAULT_OPUS_MODEL=$llm_model
+ANTHROPIC_SMALL_FAST_MODEL=$llm_model
+TAI_LLM_MODEL=$llm_model
 TAI_HARNESS=pi
 DISABLE_TELEMETRY=1
 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
@@ -333,7 +372,7 @@ TAI_COMPILE_ON_START=0
 TZ=America/Los_Angeles
 LOG_LEVEL=debug
 IDLE_TIMEOUT=60000
-MAX_CONCURRENT_CONTAINERS=2
+MAX_CONCURRENT_CONTAINERS=6
 TAI_MAX_CONCURRENT_TASKS=1
 TAI_SEED_BOOTSTRAP=0
 TAI_SEED_PATROL=0
@@ -343,8 +382,8 @@ TAI_DOCS=0
 TAI_CANVAS_DOCS=0
 TAI_CHOICES_CHECK=0
 TAI_PATROL_GATE=on
-TAI_VOICE_LLM_URL=http://127.0.0.1:$GW_PORT
-TAI_VOICE_LLM_KEY=$key
+TAI_VOICE_LLM_URL=$voice_url
+TAI_VOICE_LLM_KEY=$voice_key
 TAI_COMPETENCY_MODEL=$writer
 TAI_STATE_MODEL=$writer
 ARCH_MODEL=$m
@@ -388,6 +427,23 @@ orch_start() {
 }
 
 # ------------------------------------------------------------------------------------------------ the local model and the probes
+
+relay() {   # relay start|stop|status: the local model's server is on Windows' loopback; winrelay.py (in WSL) has Windows' curl.exe make each request (see its docstring)
+  local gw port=18091 pidf="$W/winrelay.pid"
+  case "${1:-status}" in
+    start)
+      make_network
+      gw="$(docker network inspect "$NET" --format '{{(index .IPAM.Config 0).Gateway}}')"
+      [ -n "$gw" ] || die "no gateway address for $NET"
+      relay stop >/dev/null 2>&1
+      setsid nohup python3 "$EXP/stack/winrelay.py" --listen "$gw" --port "$port" --target-port 18090 --log "$W/logs/winrelay.jsonl" > "$W/logs/winrelay.out" 2>&1 < /dev/null &
+      echo $! > "$pidf"; sleep 1
+      ( umask 077; touch "$W/keys.env"; grep -v '^LOCAL_LLM_BASE=' "$W/keys.env" > "$W/keys.env.new" 2>/dev/null; echo "LOCAL_LLM_BASE=http://$gw:$port/v1" >> "$W/keys.env.new"; mv "$W/keys.env.new" "$W/keys.env"; chmod 600 "$W/keys.env" )
+      echo "relay on $gw:$port (pid $(cat "$pidf")) -> Windows 127.0.0.1:18090; LOCAL_LLM_BASE written" ;;
+    stop) [ -f "$pidf" ] && kill "$(cat "$pidf")" 2>/dev/null; rm -f "$pidf"; echo "relay stopped" ;;
+    *) [ -f "$pidf" ] && kill -0 "$(cat "$pidf")" 2>/dev/null && echo "relay running (pid $(cat "$pidf"))" || echo "relay not running" ;;
+  esac
+}
 
 llm() {   # is the local model reachable from the gateway's network? prints "up <slots> slots" or "down <why>"; never a key
   local K B
@@ -448,6 +504,7 @@ case "${1:-status}" in
   model) write_model "${2:-}" && orch_stop && orch_start ;;
   orch)
     case "${2:-}" in start) orch_start ;; stop) orch_stop ;; restart) orch_stop; orch_start ;; *) echo "orch start|stop|restart" ;; esac ;;
+  relay) relay "${2:-status}" ;;
   llm) out="$(llm)"; [ "${2:-}" = up ] && echo "${out%% *}" || echo "$out" ;;
   probe) probe "${2:-h}" ;;
   keys)

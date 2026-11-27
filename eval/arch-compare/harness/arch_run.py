@@ -161,8 +161,9 @@ def switch(arch, model):
     orchestrator is restarted when the model changes."""
     st = current_state()
     out = []
-    if st["model"] != model:
-        out.append(sh("%s model %s" % (STACK, model), timeout=300))
+    stack_model = os.environ.get("ARCH_MOCK_MODEL", "mock") if model == "mock" else model     # the plumbing pass: `mock` (through the gateway) or `mockdirect` (without it)
+    if st["model"] != stack_model:
+        out.append(sh("%s model %s" % (STACK, stack_model), timeout=300))
         if not wait_health():
             raise RuntimeError("the orchestrator did not come back after switching to model %s:\n%s" % (model, "\n".join(out)))
     if st["arch"] != arch:
@@ -483,9 +484,12 @@ def v3_problem(arch, run, a3_tools):
         if arch in ("A0", "A1"):
             if n != 0:
                 return "turn %d: %d tools active in %s" % (i + 1, n, arch)
-            sc = len(session_calls(t)) - (1 if al.get("nudged") else 0)
+            nudge = 1 if al.get("nudged") else 0
+            sc = len(al.get("calls") or []) - nudge                     # the runner's own count of the session's answered model calls
             if not t.get("timed_out") and t["visible"].strip() and sc != 1:
-                return "turn %d: %d session calls in %s (one expected)" % (i + 1, sc, arch)
+                return "turn %d: the runner counted %d session calls in %s (one expected)" % (i + 1, sc, arch)
+            if t.get("gateway_calls") and not t.get("timed_out") and t["visible"].strip() and len(session_calls(t)) - nudge != 1:
+                return "turn %d: the gateway saw %d session calls in %s (one expected)" % (i + 1, len(session_calls(t)) - nudge, arch)
         if arch == "A2":
             if n != 5 or sorted(al.get("tools_active") or []) != sorted(A2_TOOLS):
                 return "turn %d: A2's tools are %s" % (i + 1, al.get("tools_active"))
@@ -581,16 +585,17 @@ def done_runs(path):
     out = {}
     if not os.path.exists(path):
         return out
-    for line in open(path, encoding="utf-8"):
-        if not line.strip():
-            continue
-        r = json.loads(line)
-        if r.get("kind") == "env":
-            continue
-        key = (r["model_alias"], r["arch"], r["scenario"], r["k"])
-        prev = out.get(key)
-        if prev is None or r.get("attempt", 0) >= prev[0]:
-            out[key] = (r.get("attempt", 0), not r.get("invalid"), r.get("stamp"))
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            if r.get("kind") == "env":
+                continue
+            key = (r["model_alias"], r["arch"], r["scenario"], r["k"])
+            prev = out.get(key)
+            if prev is None or r.get("attempt", 0) >= prev[0]:
+                out[key] = (r.get("attempt", 0), not r.get("invalid"), r.get("stamp"))
     return out
 
 

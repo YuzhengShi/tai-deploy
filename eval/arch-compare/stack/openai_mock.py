@@ -80,8 +80,26 @@ def first_json(text):
             return None
 
 
+def writer_answer(messages):
+    """The host's record writers (competency-writer.ts asks for JSON in one shape): a plausible extraction of what the exchange showed, so that F3/F4 of the scripted
+    conversations have something to find. Recognised by the shape it asks for."""
+    blob = json.dumps(messages)
+    if '\\"concepts\\":[{\\"concept\\"' not in blob and '"concepts":[{"concept"' not in blob:
+        return None
+    low = blob.lower()
+    out = {"concepts": [], "misconceptions": [], "strategy": "SOCRATIC", "previous_outcome": "landed", "note": "mock extraction"}
+    if "raft" in low or "election timeout" in low:
+        out["concepts"].append({"concept": "Raft (leader election, log replication)", "evidence": "explained", "delta": 0.15, "scope": "theoretical", "via": "socratic_dialogue"})
+    if "vote from every single node" in low:
+        out["misconceptions"].append({"concept": "Raft (leader election, log replication)", "statement": "a candidate needs a vote from every node in the cluster", "stance": "holding", "confidence": 0.9})
+    return json.dumps(out)
+
+
 def policy(messages, tools):
     """What the stand-in does next: ("tool", [calls]) or ("text", string)."""
+    extraction = writer_answer(messages)
+    if extraction is not None:
+        return "text", extraction
     have = {(t.get("function") or {}).get("name") for t in tools or []}
     words, full, results = split_turn(messages)
     w = words.lower()

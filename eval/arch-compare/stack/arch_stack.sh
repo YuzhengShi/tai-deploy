@@ -10,6 +10,7 @@
 #
 #   arch_stack.sh prep                 the tag's tree + overlay + personas + corpus + course reference into ~/tai-arch/tai, hashes in prep-hashes.txt
 #   arch_stack.sh build                npm ci and tsc for the orchestrator (dist/)
+#   arch_stack.sh wheels               download the agent image's Python packages into a wheelhouse (retries; the network here stalls inside `docker build`)
 #   arch_stack.sh images [agent|gateway|sandbox|all]   the agent image (tai-agent:arch), the gateway's, the Go sandbox's
 #   arch_stack.sh mocks                start the Canvas/GitHub stand-ins and the scripted model
 #   arch_stack.sh gateway              (re)start the scratch gateway (reads keys.env)
@@ -167,21 +168,50 @@ build() {
   ( cd "$T" && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npx tsc && echo "orchestrator built: $(ls dist | wc -l) entries" ) || die "the orchestrator did not build"
 }
 
+# The Python packages of the agent image, downloaded here (the host's network, with retries) into a wheelhouse of binary wheels for the image's own Python (Debian bookworm's 3.11),
+# because a download inside `docker build` stalled on this network and failed after 37 minutes. The image's two `pip install` lines are the tag's, unchanged: the wheelhouse is
+# their only index (PIP_NO_INDEX, PIP_FIND_LINKS), so the same packages are installed, at the versions of the day the wheels were downloaded.
+wheels() {
+  local WH="$W/wheelhouse"
+  mkdir -p "$WH" "$W/pipcache"
+  docker image inspect python:3.11-slim-bookworm >/dev/null 2>&1 || docker pull python:3.11-slim-bookworm >/dev/null || die "could not pull python:3.11-slim-bookworm"
+  cat > "$W/wheelreqs.txt" <<'REQ'
+boto3
+networkx
+numpy
+python-dotenv
+mcp[cli]<2
+requests
+python-docx
+pymupdf
+openpyxl
+python-pptx
+piazza-api
+REQ
+  local n=0
+  until docker run --rm --network host -v "$WH:/w" -v "$W/pipcache:/root/.cache/pip" -v "$W/wheelreqs.txt:/r1.txt:ro" -v "$T/container/leanrag-requirements.txt:/r2.txt:ro" python:3.11-slim-bookworm \
+      pip wheel --wheel-dir /w --timeout 120 --retries 20 -i "$PIP_INDEX" -r /r1.txt -r /r2.txt >> "$W/logs/wheels.log" 2>&1; do
+    n=$((n + 1)); echo "wheel download attempt $n failed; retrying (log: $W/logs/wheels.log)"; [ "$n" -ge 40 ] && die "the wheelhouse could not be made"; sleep 10
+  done
+  echo "wheelhouse: $(ls "$WH" | wc -l) wheels, $(du -sh "$WH" | cut -f1)"
+}
+
 images() {
   local what="${1:-all}"
   if [ "$what" = agent ] || [ "$what" = all ]; then
     local B="$W/build-agent"
-    rm -rf "$B"; mkdir -p "$B"; rsync -a "$T/container/" "$B/"
-    python3 - "$B/Dockerfile" "$APT_MIRROR" "$PIP_INDEX" <<'PY'
+    [ -d "$W/wheelhouse" ] && [ -n "$(ls "$W/wheelhouse" 2>/dev/null)" ] || die "no wheelhouse: arch_stack.sh wheels"
+    rm -rf "$B"; mkdir -p "$B"; rsync -a "$T/container/" "$B/"; rsync -a "$W/wheelhouse/" "$B/wheelhouse/"
+    python3 - "$B/Dockerfile" "$APT_MIRROR" <<'PY'
 import sys
-p, mirror, pip = sys.argv[1:4]
+p, mirror = sys.argv[1:3]
 s = open(p).read()
 marker = "FROM node:22-slim\n"
 assert s.count(marker) == 1
 s = s.replace(marker, marker + "\n# arch-compare: the apt mirror (stack/arch_stack.sh)\nRUN sed -i 's#deb.debian.org#" + mirror + "#g' /etc/apt/sources.list.d/debian.sources\n")
 marker = "# Install Python 3 + venv for LeanRAG MCP server\n"
 assert s.count(marker) == 1
-s = s.replace(marker, "# arch-compare: the pip index (stack/arch_stack.sh)\nENV PIP_INDEX_URL=" + pip + " PIP_DEFAULT_TIMEOUT=120 PIP_RETRIES=10\n" + marker)
+s = s.replace(marker, "# arch-compare: the Python packages come from the wheelhouse downloaded beforehand (stack/arch_stack.sh wheels)\nCOPY wheelhouse /wheelhouse\nENV PIP_NO_INDEX=1 PIP_FIND_LINKS=/wheelhouse\n" + marker)
 open(p, "w").write(s)
 PY
     diff "$T/container/Dockerfile" "$B/Dockerfile" > "$W/logs/Dockerfile.mirror.diff"
@@ -410,6 +440,7 @@ case "${1:-status}" in
   prep) prep ;;
   hashes) hashes ;;
   build) build ;;
+  wheels) wheels ;;
   images) images "${2:-all}" ;;
   mocks) start_mocks ;;
   gateway) start_gateway ;;

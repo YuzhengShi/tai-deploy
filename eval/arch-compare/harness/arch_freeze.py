@@ -1,0 +1,117 @@
+"""The freeze of the architecture comparison (design 8.4): the checksums of everything that must not change once the first counted run has started, and a check that it has not.
+
+  python3 arch_freeze.py write [--repo DIR] [--wsl] [--out criteria/freeze-manifest.json]   record the sha256 of every frozen file (and, with --wsl, of the stack's own files and
+                                                                                           images, read from the owner's WSL), and print a table for the criteria file
+  python3 arch_freeze.py check [--repo DIR] [--wsl] [--manifest criteria/freeze-manifest.json]   compare the files now with the manifest; exit 1 and list every difference
+
+The criteria file itself is not in its own manifest (it would hash itself): its sha256 is written by the lead into the shared notes at the moment of the freeze, and the manifest
+names the file so that `check` reports it when it is missing. Run from anywhere; --repo defaults to the repository this file is in.
+"""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+WSL = ["wsl", "-d", "Ubuntu-24.04-D", "-u", "yuzheng", "--", "bash", "-c"]
+
+# what is frozen, relative to the repository root
+FROZEN = [
+    "eval/arch-compare/personas/p_short.md", "eval/arch-compare/personas/a1_note.md", "eval/arch-compare/personas/a2_note.md",
+    "eval/arch-compare/harness/arch_run.py", "eval/arch-compare/harness/arch_checks.py", "eval/arch-compare/harness/arch_analyze.py", "eval/arch-compare/harness/arch_static.py",
+    "eval/arch-compare/harness/arch_toolcall_check.py", "eval/arch-compare/harness/arch_freeze.py",
+    "eval/arch-compare/stack/arch_stack.sh", "eval/arch-compare/stack/overlay.manifest", "eval/arch-compare/stack/gw/config.yaml", "eval/arch-compare/stack/gw/arch_callbacks.py",
+    "eval/arch-compare/stack/gw/arch_canon.py", "eval/arch-compare/stack/start-llama.ps1", "eval/arch-compare/results/prices-20261127.json", "eval/arch-compare/SCHEMA.md",
+    # the overlay on the tag's code
+    "container/agent-runner/src/arch.ts", "container/agent-runner/src/prefetch.ts", "container/agent-runner/src/pi-runner.ts", "src/container-runner.ts",
+    "src/competency-writer.ts", "src/student-state-writer.ts",
+    # the tag's own files the checks and the runner rely on, unchanged
+    "eval/harness/scenarios.py", "eval/harness/tai.py", "eval/mock_services.py", "eval/weak-model/harness/weak_scenarios.py", "eval/weak-model/harness/weak_scenarios_r2.py",
+    "eval/weak-model/harness/weak_analyze.py", "container/scripts/canvas_api.py", "container/scripts/pacific_time.py", "groups/global/CLAUDE.md",
+]
+# the files of the experiment's own tests, hashed too (they say what the checks were tested against)
+TESTS = ["eval/arch-compare/harness/test_arch_checks.py", "eval/arch-compare/harness/test_arch_analyze.py", "container/agent-runner/test/arch.test.ts", "container/agent-runner/test/prefetch.test.ts"]
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def wsl(cmd, timeout=120):
+    r = subprocess.run(WSL + [cmd], capture_output=True, text=True, timeout=timeout)
+    return (r.stdout + r.stderr).strip()
+
+
+def collect(repo, use_wsl):
+    files = {}
+    for rel in FROZEN + TESTS:
+        path = os.path.join(repo, rel)
+        files[rel] = sha256_file(path) if os.path.exists(path) else None
+    out = {"schema": "arch-compare-freeze/1", "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "files": files}
+    try:
+        out["git"] = subprocess.run(["git", "-C", repo, "log", "-1", "--format=%H %s"], capture_output=True, text=True).stdout.strip()
+        out["tag_commit"] = subprocess.run(["git", "-C", repo, "rev-parse", "thesis-2026-12^{commit}"], capture_output=True, text=True).stdout.strip()
+        out["git_clean_for_frozen"] = subprocess.run(["git", "-C", repo, "status", "--porcelain", "--"] + FROZEN, capture_output=True, text=True).stdout.strip() == ""
+    except OSError:
+        pass
+    if use_wsl:
+        out["wsl"] = {
+            "prep_hashes": wsl("cat ~/tai-arch/prep-hashes.txt"),
+            "personas": wsl("cd ~/tai-arch/persona && sha256sum A0.md A1.md A2.md A3.md"),
+            "data": wsl("cd ~/tai-arch/data && sha256sum * 2>/dev/null"),
+            "images": wsl("docker image inspect tai-agent:arch tai-litellm:arch tai-go-sandbox:live node:22-slim python:3.12-slim --format '{{.RepoTags}} {{.Id}} {{index .RepoDigests 0}}' 2>/dev/null"),
+            "node": wsl("~/tai-arch/node/bin/node --version"), "docker": wsl("docker --version"), "kernel": wsl("uname -srm"),
+            "llama_model": "see D:/tai-local-llm/models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf (sha256 below)",
+        }
+        gguf = r"D:\tai-local-llm\models\Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+        out["llama_gguf_sha256"] = sha256_file(gguf) if os.path.exists(gguf) else None
+    return out
+
+
+def table(manifest):
+    lines = ["| file | sha256 |", "|---|---|"]
+    for rel, h in manifest["files"].items():
+        lines.append("| `%s` | %s |" % (rel, ("`%s`" % h) if h else "**MISSING**"))
+    return "\n".join(lines)
+
+
+def main():
+    args = sys.argv[1:]
+    cmd = args[0] if args else "write"
+    get = lambda flag, d=None: args[args.index(flag) + 1] if flag in args else d
+    repo = os.path.abspath(get("--repo", REPO))
+    use_wsl = "--wsl" in args
+    if cmd == "write":
+        manifest = collect(repo, use_wsl)
+        out = get("--out", os.path.join(repo, "eval/arch-compare/criteria/freeze-manifest.json"))
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(manifest, f, indent=1, sort_keys=False)
+            f.write("\n")
+        print(table(manifest))
+        print("\nwritten:", out, "| git:", manifest.get("git"), "| frozen files clean in git:", manifest.get("git_clean_for_frozen"))
+        missing = [r for r, h in manifest["files"].items() if h is None]
+        sys.exit(1 if missing else 0)
+    if cmd == "check":
+        saved = json.load(open(get("--manifest", os.path.join(repo, "eval/arch-compare/criteria/freeze-manifest.json")), encoding="utf-8"))
+        now = collect(repo, use_wsl)
+        diffs = [(r, saved["files"].get(r), now["files"].get(r)) for r in sorted(set(saved["files"]) | set(now["files"])) if saved["files"].get(r) != now["files"].get(r)]
+        if use_wsl and "wsl" in saved:
+            for k in ("prep_hashes", "personas", "data", "images"):
+                if saved["wsl"].get(k) != now["wsl"].get(k):
+                    diffs.append(("wsl:" + k, "(changed)", "(see the manifest and the stack)"))
+        for rel, a, b in diffs:
+            print("DIFFERENT %-70s frozen %s now %s" % (rel, (a or "none")[:12], (b or "none")[:12]))
+        print("%d difference(s)" % len(diffs) if diffs else "everything frozen is as it was frozen")
+        sys.exit(1 if diffs else 0)
+    raise SystemExit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

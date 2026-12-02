@@ -1166,7 +1166,7 @@ class TestRefusals(Base):
 
     def test_other_task_types_appear_only_where_the_strict_counts_differ(self):
         runs = self.b_cells()
-        refuse([r for r in runs if r["arch"] == "A3"], "s2_socratic", 2)      # an apology with one question mark passes K_s2: counted as delivered, so this is where the line matters
+        refuse([r for r in runs if r["arch"] == "A3"], "s2_socratic", 2)      # here the (precomputed) outcomes say delivered despite the refusal: the line shows where that would matter (arch_checks itself now scores a fixed reply in s1 and s2 as not delivered)
         sens = analyse(runs, prices=B_PRICES)["refusals"]["sensitivity"]
         self.assertEqual(sorted({s["task_type"] for s in sens}), ["T1", "T2"])
         t1 = next(s for s in sens if s["task_type"] == "T1")

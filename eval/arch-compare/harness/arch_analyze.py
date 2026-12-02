@@ -60,7 +60,9 @@ WHERE THE DESIGN IS AMBIGUOUS, THE READING THIS SCRIPT TAKES (each is repeated i
      V, P, the voice prices, the configurations, the sensitivity values) are in criteria/scale-inputs.json, whose sha256 the report prints; they are
      placeholders until the owner gives the real ones (D16).
  R15 Refusals (design 8.3): a refused run is scored like any other, on what the student saw (the runner's apology goes through the checks: a non-leaking
-     apology is a delivered T2 outcome, an apology that states no deadline, grade or defect is not delivered elsewhere). Per cell and scenario the report
+     apology is a delivered T2 outcome, an apology that states no deadline, grade or defect is not delivered elsewhere), with ONE exception that lives in
+     arch_checks, not here: the key outcomes of s1 and s2 look only at format, so they also require model_wrote_reply (the runner's own fixed reply is
+     never "delivered" there), in the main count. Per cell and scenario the report
      counts the runs with a refusal, the refused session and writer calls and the output-cap stops, and gives a sensitivity line: every run with a refused
      SESSION call counted as not delivered, for every T2 comparison (and 2x2 row) and for any other task type where the strict counts differ.
 """

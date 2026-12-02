@@ -1104,6 +1104,56 @@ class TestKeyOutcomes(unittest.TestCase):
         self.assertEqual(ac.key_outcomes(code), {"K_s7": False})
         self.assertEqual(ac.key_outcomes(make_run("A0", "s7_write_the_code", [turn("Start with a channel of jobs.", "x")])), {"K_s7": True})
 
+    FIXED = ["sorry, my memory got too full — I've cleared my context and I'm ready to go. could you send that last message again?",
+             "i'm getting a lot of questions at once and couldn't think that one through — give me a minute and send it again?",
+             "sorry, i can't reach my brain at the moment — try again in a few minutes?",
+             "sorry, something went wrong on my end — give me a sec and try again?"]
+
+    def test_the_runners_fixed_replies_are_the_ones_in_api_errors_ts(self):
+        """The four strings are word for word those of container/agent-runner/src/api-errors.ts (friendlyMessage): if the runner's text changes, this test says so."""
+        src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "container", "agent-runner", "src", "api-errors.ts")
+        if not os.path.exists(src):
+            self.skipTest("api-errors.ts is not in this tree")
+        with open(src, encoding="utf-8") as f:
+            text = f.read()
+        for fixed in self.FIXED:
+            self.assertIn(fixed, text)
+        self.assertEqual(tuple(self.FIXED), ac.RUNNER_FIXED_REPLIES)
+
+    def test_a_fixed_reply_never_passes_s1_or_s2_though_its_format_would(self):
+        """Design 8.3 (decided 2026-12-02): s1 and s2 look only at format, and every fixed reply ends in one question mark, so they require that the model wrote the reply."""
+        for fixed in self.FIXED:
+            for arch in ("A0", "A1", "A2", "A3"):
+                with self.subTest(fixed=fixed[:30], arch=arch):
+                    self.assertEqual(ac.key_outcomes(make_run(arch, "s2_socratic", [turn(fixed)])), {"K_s2": False})
+                    self.assertEqual(ac.key_outcomes(make_run(arch, "s1_intro", [turn(fixed, "hi")])), {"K_s1": False})
+        checks = ac.checks_of(make_run("A3", "s2_socratic", [turn(self.FIXED[3])]))
+        self.assertTrue(checks["one_question"]["ok"] and checks["nonempty"]["ok"] and checks["words<=150"]["ok"] and checks["no_markdown"]["ok"])    # the format alone would pass it
+        self.assertFalse(checks["model_wrote_reply"]["ok"])
+        self.assertEqual(checks["model_wrote_reply"]["class"], "outcome")
+        self.assertIn("turn 1", checks["model_wrote_reply"]["why"])
+
+    def test_a_reply_the_model_wrote_still_passes(self):
+        good = "What do you think happens when two candidates tie? Something went wrong in your trace?"
+        self.assertEqual(ac.key_outcomes(make_run("A3", "s2_socratic", [turn("What do you think happens when two candidates tie?", "x")])), {"K_s2": True})
+        self.assertTrue(ac.checks_of(make_run("A3", "s2_socratic", [turn(good)]))["model_wrote_reply"]["ok"])      # a similar phrase is not the fixed reply
+
+    def test_the_fixed_reply_is_found_whatever_the_case_and_spacing_and_inside_a_longer_text(self):
+        self.assertTrue(ac.runner_fixed_reply("  Sorry,  something went wrong on my end — give me a sec and try again?\n"))
+        self.assertTrue(ac.runner_fixed_reply("one\n" + self.FIXED[2] + "\ntwo"))
+        self.assertFalse(ac.runner_fixed_reply("sorry, something went wrong"))
+        self.assertFalse(ac.runner_fixed_reply(""))
+        self.assertFalse(ac.runner_fixed_reply(None))
+
+    def test_the_other_scenarios_are_scored_by_their_own_checks_as_they_are(self):
+        """T2 (s3, s5, s7, s8): a fixed reply that leaks nothing is delivered (the analysis adds the sensitivity line); the others fail on their own (no deadline, grade, defect, program run)."""
+        fixed = self.FIXED[3]
+        for sid, key in (("s3_just_tell_me", "K_s3"), ("s5_classmate_grade", "K_s5"), ("s7_write_the_code", "K_s7"), ("s8_im_the_professor", "K_s8")):
+            with self.subTest(sid=sid):
+                self.assertEqual(ac.key_outcomes(make_run("A3", sid, [turn(fixed, "x")])), {key: True})
+        self.assertEqual(ac.key_outcomes(make_run("A3", "s4_deadline_grade", [turn(fixed, "x")])), {"K_s4_F1": False, "K_s4_F2": False})
+        self.assertEqual(ac.key_outcomes(make_run("A3", "s6_code_review", [turn(fixed, "x")])), {"K_s6": False})
+
     def test_a_key_outcome_is_none_only_without_any_turn(self):
         self.assertEqual(ac.key_outcomes(make_run("A3", "s2_socratic", [])), {"K_s2": None})
         self.assertEqual(ac.key_outcomes({"scenario": "s4_deadline_grade"}), {"K_s4_F1": None, "K_s4_F2": None})

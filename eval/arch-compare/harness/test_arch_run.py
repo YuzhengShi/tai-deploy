@@ -168,7 +168,9 @@ class TestModelBRules(unittest.TestCase):
         self.assertTrue(ar.is_length_stop({"event": "ok", "finish_reason": "length"}))
         self.assertTrue(ar.is_length_stop({"event": "ok", "stop_reason": "max_tokens"}))
         run = {"turns": [stops({"role": "session", "finish_reason": "content_filter"}, {"role": "writer", "finish_reason": "length"}, {"role": "session", "finish_reason": "stop"})]}
-        self.assertEqual(ar.count_stops(run), {"refusals": 1, "length_stops": 1})
+        self.assertEqual(ar.count_stops(run), {"refusals": 1, "refusals_session": 1, "length_stops": 1})
+        writer_refused = {"turns": [stops({"role": "writer", "finish_reason": "content_filter"}, {"role": "session", "finish_reason": "stop"})]}
+        self.assertEqual(ar.count_stops(writer_refused), {"refusals": 1, "refusals_session": 0, "length_stops": 0})      # the student never sees a refused writer call
 
     def test_a_failed_request_on_b_is_invalid_whatever_its_status(self):
         for status in (400, 401, 404, 529, 500):

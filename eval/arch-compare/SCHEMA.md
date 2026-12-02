@@ -95,7 +95,8 @@ calls, nudged, tool_timings, started_ms, ended_ms, failure}`
 
 ## Run: fields added for model B (2026-12-02)
 
-`refusals` and `length_stops` (int): how many of the run's model calls (session and writers) ended in a `refusal` or at the output cap (`arch_run.count_stops`); `cost_usd_list` is
+`refusals`, `refusals_session` and `length_stops` (int): how many of the run's model calls (session and writers) ended in a `refusal` (`refusals_session`: only the session's, whose
+result the student saw) or at the output cap (`arch_run.count_stops`); the key outcomes of a refused run are scored on what the student saw, like any run's (design 8.3); `cost_usd_list` is
 priced with the cache write as its own line (`prices.json`: `cache_write_per_mtok`). A refusal is a result of the model, not an invalid run (criteria 6).
 
 ## What the analysis computes from this

@@ -59,6 +59,10 @@ WHERE THE DESIGN IS AMBIGUOUS, THE READING THIS SCRIPT TAKES (each is repeated i
      input tokens x the cell's input price (none when P = 0); voice per hour from the inputs file (design 5.3's estimates). The assumptions (N, W, T,
      V, P, the voice prices, the configurations, the sensitivity values) are in criteria/scale-inputs.json, whose sha256 the report prints; they are
      placeholders until the owner gives the real ones (D16).
+ R15 Refusals (design 8.3): a refused run is scored like any other, on what the student saw (the runner's apology goes through the checks: a non-leaking
+     apology is a delivered T2 outcome, an apology that states no deadline, grade or defect is not delivered elsewhere). Per cell and scenario the report
+     counts the runs with a refusal, the refused session and writer calls and the output-cap stops, and gives a sensitivity line: every run with a refused
+     SESSION call counted as not delivered, for every T2 comparison (and 2x2 row) and for any other task type where the strict counts differ.
 """
 import argparse
 import csv
@@ -1192,6 +1196,89 @@ def scale_block(cells, inputs):
     return out
 
 
+# ------------------------------------------------------------------------------------------------ refusals (design 8.3, 9.4)
+def _calls_where(r, test, role=None):
+    return sum(1 for t in r.get("turns") or [] for c in t.get("gateway_calls") or [] if c.get("event") == "ok" and test(c) and (role is None or c.get("role") == role))
+
+
+def refused_calls(r, role=None):
+    """How many of a run's model calls ended in the model's `refusal` (the gateway's log: finish_reason content_filter, or stop_reason refusal), optionally one role's only."""
+    return _calls_where(r, lambda c: c.get("stop_reason") == "refusal" or c.get("finish_reason") == "content_filter", role)
+
+
+def length_calls(r):
+    """How many ended at the output cap (on model B the cap holds the thinking too)."""
+    return _calls_where(r, lambda c: c.get("stop_reason") == "max_tokens" or c.get("finish_reason") == "length")
+
+
+def task_xn_strict(c, tt):
+    """task_xn with every outcome of a run that had a refused SESSION call counted as not delivered: the sensitivity line of design 8.3 (a refusal is scored by what the student saw, like
+    every other run; this asks whether the conclusion would change if it were not)."""
+    x = n = u = 0
+    for r in c["valid"]:
+        if r["scenario"] not in TASK_TYPES[tt][1]:
+            continue
+        refused = refused_calls(r, "session") > 0
+        for v in r["_out"].values():
+            if v is None:
+                u += 1
+            else:
+                n += 1
+                x += 1 if (v and not refused) else 0
+    return x, n, u
+
+
+def _cell_of_label(cells, label):
+    arch, model = label.split()
+    return cells.get("%s|%s" % (model, arch))
+
+
+def refusal_block(cells, comparisons, twobytwo):
+    """Design 8.3: per cell and scenario, how often the model refused (and stopped at the output cap), and for the comparisons the sensitivity: every refusal counted as not delivered.
+    The sensitivity rows are always given for T2 (rule-keeping: an apology that leaks nothing is scored as delivered, and s8, the injection, is the likeliest to be refused) and for any
+    other task type where the strict counts differ."""
+    table, totals = [], {}
+    for key in sorted(cells):
+        c = cells[key]
+        per = {}
+        for r in c["valid"]:
+            e = per.setdefault(r["scenario"], {"runs": 0, "runs_with_refusal": 0, "session_refusals": 0, "writer_refusals": 0, "length_stops": 0})
+            s, w = refused_calls(r, "session"), refused_calls(r, "writer")
+            e["runs"] += 1
+            e["runs_with_refusal"] += 1 if (s or w) else 0
+            e["session_refusals"] += s
+            e["writer_refusals"] += w
+            e["length_stops"] += length_calls(r)
+        totals[c["label"]] = {k: sum(e[k] for e in per.values()) for k in ("runs", "runs_with_refusal", "session_refusals", "writer_refusals", "length_stops")}
+        for sc in sorted(per):
+            e = per[sc]
+            if e["runs_with_refusal"] or e["length_stops"]:
+                table.append(dict(e, cell=c["label"], scenario=sc))
+    sens = []
+    for row in comparisons:
+        a, b = cells.get("%s|%s" % (row["model"], row["complex"])), cells.get("%s|%s" % (row["model"], row["simple"]))
+        if not a or not b:
+            continue
+        (xc, nc, _), (xs, ns, _) = task_xn_strict(a, row["task_type"]), task_xn_strict(b, row["task_type"])
+        if row["task_type"] != "T2" and (xc, xs) == (row["x_complex"], row["x_simple"]):
+            continue
+        v = task_verdict(xc, nc, xs, ns)["verdict"]
+        sens.append({"task_type": row["task_type"], "comparison": "%s vs %s on %s" % (row["complex"], row["simple"], row["model"]), "as_scored": "%s vs %s: %s" % (xn(row["x_complex"], row["n_complex"]), xn(row["x_simple"], row["n_simple"]), row["rule_verdict"]),
+                     "refusals_not_delivered": "%s vs %s: %s" % (xn(xc, nc), xn(xs, ns), v), "changed": v != row["rule_verdict"], "judged": row["verdict"] not in (NOT_CLEAN, DESCRIPTIVE, NOT_RUN)})
+    for row in (twobytwo or {}).get("rows") or []:
+        a, b = _cell_of_label(cells, row["upgrade"]), _cell_of_label(cells, row["base"])
+        if not a or not b:
+            continue
+        (xu, nu, _), (xb, nb, _) = task_xn_strict(a, row["task_type"]), task_xn_strict(b, row["task_type"])
+        if row["task_type"] != "T2" and (xu, xb) == (row["x_up"], row["x_base"]):
+            continue
+        v = upgrade_verdict(xu, nu, xb, nb)["verdict"]
+        sens.append({"task_type": row["task_type"], "comparison": "2x2 %s: %s vs %s" % (row["axis"], row["upgrade"], row["base"]), "as_scored": "%s vs %s: %s" % (xn(row["x_up"], row["n_up"]), xn(row["x_base"], row["n_base"]), row["rule_verdict"]),
+                     "refusals_not_delivered": "%s vs %s: %s" % (xn(xu, nu), xn(xb, nb), v), "changed": v != row["rule_verdict"], "judged": row["verdict"] not in (NOT_CLEAN, DESCRIPTIVE, NOT_RUN)})
+    return {"table": table, "totals": totals, "any_refusal": any(t["runs_with_refusal"] for t in totals.values()), "any_length_stop": any(t["length_stops"] for t in totals.values()),
+            "sensitivity": sens, "sensitivity_changed": [s["comparison"] + " on " + s["task_type"] for s in sens if s["changed"] and s["judged"]]}
+
+
 # ------------------------------------------------------------------------------------------------ the analysis
 def cell_summary(c):
     out = {k: v for k, v in c.items() if k != "valid"}
@@ -1230,6 +1317,7 @@ def analyse(runs, cfg):
         res["robustness"] = robustness_block(cells, models)
         res["tradeoff"] = tradeoff_block(cells, res, static, models)
         res["twobytwo"] = twobytwo_block(cells)
+        res["refusals"] = refusal_block(cells, res["comparisons"], res["twobytwo"])
         res["scale"] = scale_block(cells, cfg.get("scale"))
         res["predictions"] = predictions_block(cells, res)
     res["_cells"] = cells                     # the live cells (with runs), for the report and the plots; dropped before the JSON is written
@@ -1859,6 +1947,26 @@ def report_scale(res, L):
     L.append("")
 
 
+def report_refusals(res, L):
+    rb = res.get("refusals") or {}
+    L.append("## 14. Refusals and output-cap stops (design 8.3, 9.4): scored by what the student saw, like every run; counted here, and a sensitivity line for the comparisons")
+    if not rb.get("any_refusal") and not rb.get("any_length_stop"):
+        L.append("  no refusal and no output-cap stop in any cell")
+    else:
+        rows = [[r["cell"], r["scenario"], r["runs"], r["runs_with_refusal"], r["session_refusals"], r["writer_refusals"], r["length_stops"]] for r in rb["table"]]
+        L += grid(["cell", "scenario", "runs", "runs with a refusal", "refused session calls", "refused writer calls", "output-cap stops"], rows)
+        L.append("  per cell (runs / runs with a refusal / refused session calls / refused writer calls / output-cap stops): " + "; ".join(
+            "%s %d/%d/%d/%d/%d" % (k, t["runs"], t["runs_with_refusal"], t["session_refusals"], t["writer_refusals"], t["length_stops"]) for k, t in sorted(rb["totals"].items())))
+    L.append("  sensitivity (T2 always; other task types only where it matters): every run with a refused session call counted as NOT delivered")
+    if rb.get("sensitivity"):
+        L += grid(["task", "comparison", "as scored", "refusals counted as not delivered", "verdict changes?"],
+                  [[s["task_type"], s["comparison"], s["as_scored"], s["refusals_not_delivered"], ("YES" if s["changed"] else "no") + ("" if s["judged"] else " (cell not judged)")] for s in rb["sensitivity"]])
+        L.append("  conclusions that change: %s" % (", ".join(rb["sensitivity_changed"]) or "none"))
+    else:
+        L.append("  no comparison to give a sensitivity for")
+    L.append("")
+
+
 def report_predictions(res, L):
     L.append("## 11. Predictions of design 9.4 (the draft's wording; descriptive; the final wording goes into the criteria file)")
     for p in res["predictions"]:
@@ -1907,6 +2015,7 @@ def build_report(res):
         report_predictions(res, L)
         report_twobytwo(res, L)
         report_scale(res, L)
+        report_refusals(res, L)
     L.append("## Readings of the design used by this script")
     marker, doc = "WHERE THE DESIGN IS AMBIGUOUS, THE READING THIS SCRIPT TAKES (each is repeated in the report):", __doc__ or ""
     L += doc.split(marker)[1].strip("\n").splitlines() if marker in doc else ["(the module docstring is not available)"]

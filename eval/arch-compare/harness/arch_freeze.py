@@ -26,6 +26,7 @@ FROZEN = [
     "eval/arch-compare/stack/gw/arch_canon.py", "eval/arch-compare/stack/start-llama.ps1", "eval/arch-compare/results/prices-20261202.json", "eval/arch-compare/SCHEMA.md",
     # model B's wiring (design 11.1): the dry run's stand-in and probe, the key script, the assumptions of the course-scale conversion (D16: placeholders until the owner gives them)
     "eval/arch-compare/stack/anthropic_stub.py", "eval/arch-compare/stack/b_probe.py", "eval/arch-compare/stack/b_refusal_e2e.py", "eval/arch-compare/stack/pilot.sh",
+    "eval/arch-compare/stack/protocol_check.py",
     "eval/arch-compare/stack/setup_keys.sh", "eval/arch-compare/stack/openai_mock.py",
     "eval/arch-compare/criteria/scale-inputs.json",
     # the overlay on the tag's code
@@ -37,7 +38,7 @@ FROZEN = [
 ]
 # the files of the experiment's own tests, hashed too (they say what the checks were tested against)
 TESTS = ["eval/arch-compare/harness/test_arch_checks.py", "eval/arch-compare/harness/test_arch_analyze.py", "eval/arch-compare/harness/test_arch_run.py", "eval/arch-compare/stack/test_anthropic_stub.py",
-         "container/agent-runner/test/arch.test.ts", "container/agent-runner/test/prefetch.test.ts"]
+         "eval/arch-compare/stack/test_protocol_check.py", "container/agent-runner/test/arch.test.ts", "container/agent-runner/test/prefetch.test.ts"]
 
 
 def sha256_file(path):

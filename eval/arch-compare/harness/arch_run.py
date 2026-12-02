@@ -518,9 +518,11 @@ def turn_refused(turn):
 
 
 def count_stops(run):
-    """How many of the run's model calls (session and writers) ended in a refusal or at the output cap."""
+    """How many of the run's model calls (session and writers) ended in a refusal or at the output cap. `refusals_session` counts only the session's calls: those are the ones whose
+    result the student saw (the apology), which the sensitivity line of the analysis (T2: every refusal counted as not delivered) needs; a refused writer call is not seen by the student."""
     calls = [c for t in run.get("turns", []) for c in t.get("gateway_calls", [])]
-    return {"refusals": sum(1 for c in calls if is_refusal(c)), "length_stops": sum(1 for c in calls if is_length_stop(c))}
+    return {"refusals": sum(1 for c in calls if is_refusal(c)), "refusals_session": sum(1 for c in calls if is_refusal(c) and c.get("role") == "session"),
+            "length_stops": sum(1 for c in calls if is_length_stop(c))}
 
 
 def v3_problem(arch, run, a3_tools):

@@ -24,6 +24,7 @@ Three models (design 6): **H** GLM-5.3-Flash (z.ai pay-as-you-go, thinking off, 
 | `stack/openai_mock.py` | a rule-based stand-in model with known behaviour, for the plumbing pass; never a cell |
 | `stack/anthropic_stub.py`, `test_anthropic_stub.py` | the stand-in for Anthropic's Messages API (the dry run of model B's wiring): rejects what Claude Opus 5.5 rejects, binds thinking blocks to their conversation, counts cache tokens the way Anthropic does, answers `refusal` and `max_tokens` on a trigger; never a cell |
 | `stack/b_probe.py`, `b_refusal_e2e.py` | what LiteLLM does with the requests pi and the writers send (dry run, or `--real` against Anthropic: a few cents), and a refusal end to end through the stack |
+| `stack/protocol_check.py`, `test_protocol_check.py` | design 8.5 item 16: the same architecture on H and on B is shown the same system prompt and tool definitions, only the protocol's format differs (compares the gateway's captured requests, text against text) |
 | `stack/pilot.sh` | the real-model pilot of design 8.5 (probe, H, B, report), run after the keys are typed and P-short is approved |
 | `stack/start-llama.ps1`, `setup_keys.sh` | the local model's server (Windows side) and the hosted models' keys (z.ai, Anthropic; typed by the owner into a hidden prompt) |
 | `personas/` | `p_short.md` (the short persona), `a1_note.md`, `a2_note.md`; `prep` composes `A0.md`..`A3.md` from them and the tag's own persona |

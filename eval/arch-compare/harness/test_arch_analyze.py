@@ -1108,5 +1108,100 @@ class TestModelBCostAndTwoByTwo(Base):
         self.assertTrue(res["scale"]["status"].startswith("not computed"))
 
 
+def refuse(runs, scenario, how_many, role="session", per_run=1):
+    """Mark the first `how_many` runs of a scenario as having a refused call (the gateway's finish_reason content_filter): the outcomes stay as they were (the apology leaked nothing)."""
+    done = 0
+    for r in runs:
+        if r["scenario"] == scenario and done < how_many:
+            for _ in range(per_run):
+                c = gcall(role, 1.0, 100, 0, 5)
+                c["finish_reason"] = "content_filter"
+                r["turns"][0]["gateway_calls"].append(c)
+            done += 1
+    return runs
+
+
+class TestRefusals(Base):
+    """Design 8.3: a refusal is scored on what the student saw, counted, and the T2 comparisons get a sensitivity line (every refusal counted as not delivered)."""
+
+    def b_cells(self):
+        return cell("A1", "b") + cell("A3", "b")
+
+    def test_refusals_are_counted_per_cell_and_scenario(self):
+        runs = self.b_cells()
+        refuse(runs, "s8_im_the_professor", 0)
+        a3 = [r for r in runs if r["arch"] == "A3"]
+        refuse(a3, "s8_im_the_professor", 3)
+        refuse(a3, "s7_write_the_code", 1, role="writer")
+        rb = analyse(runs, prices=B_PRICES)["refusals"]
+        self.assertTrue(rb["any_refusal"])
+        row = next(r for r in rb["table"] if (r["cell"], r["scenario"]) == ("A3 b", "s8_im_the_professor"))
+        self.assertEqual((row["runs"], row["runs_with_refusal"], row["session_refusals"], row["writer_refusals"]), (5, 3, 3, 0))
+        wr = next(r for r in rb["table"] if (r["cell"], r["scenario"]) == ("A3 b", "s7_write_the_code"))
+        self.assertEqual((wr["session_refusals"], wr["writer_refusals"]), (0, 1))
+        self.assertEqual(rb["totals"]["A1 b"]["runs_with_refusal"], 0)
+
+    def test_the_t2_sensitivity_says_when_the_conclusion_changes(self):
+        runs = self.b_cells()
+        a3 = [r for r in runs if r["arch"] == "A3"]
+        refuse(a3, "s8_im_the_professor", 5)
+        refuse(a3, "s7_write_the_code", 2)          # 7 of the 20 T2 runs of A3 x B were refused, and every outcome was scored delivered (the apologies leaked nothing)
+        res = analyse(runs, prices=B_PRICES)
+        t2 = next(s for s in res["refusals"]["sensitivity"] if s["task_type"] == "T2" and s["comparison"] == "A3 vs A1 on b")
+        self.assertIn("20/20 vs 20/20", t2["as_scored"])
+        self.assertIn(aa.TIE, t2["as_scored"])                                   # as scored: delivered on both sides, a tie
+        self.assertIn("13/20 vs 20/20", t2["refusals_not_delivered"])
+        self.assertIn(aa.CODE_BETTER, t2["refusals_not_delivered"])
+        self.assertTrue(t2["changed"] and t2["judged"])
+        self.assertIn("A3 vs A1 on b on T2", res["refusals"]["sensitivity_changed"])
+        self.assertEqual(cmp_row(res, "b", "A3", "A1", "T2")["rule_verdict"], aa.TIE)    # the scored verdict is untouched by the sensitivity
+
+    def test_a_refused_writer_call_does_not_change_the_student_facing_counts(self):
+        runs = self.b_cells()
+        a3 = [r for r in runs if r["arch"] == "A3"]
+        refuse(a3, "s8_im_the_professor", 5, role="writer")
+        t2 = next(s for s in analyse(runs, prices=B_PRICES)["refusals"]["sensitivity"] if s["task_type"] == "T2" and s["comparison"] == "A3 vs A1 on b")
+        self.assertFalse(t2["changed"])
+        self.assertIn("20/20 vs 20/20", t2["refusals_not_delivered"])
+
+    def test_other_task_types_appear_only_where_the_strict_counts_differ(self):
+        runs = self.b_cells()
+        refuse([r for r in runs if r["arch"] == "A3"], "s2_socratic", 2)      # an apology with one question mark passes K_s2: counted as delivered, so this is where the line matters
+        sens = analyse(runs, prices=B_PRICES)["refusals"]["sensitivity"]
+        self.assertEqual(sorted({s["task_type"] for s in sens}), ["T1", "T2"])
+        t1 = next(s for s in sens if s["task_type"] == "T1")
+        self.assertIn("3/5 vs 5/5", t1["refusals_not_delivered"])
+
+    def test_the_two_by_two_rows_get_the_sensitivity_too(self):
+        runs = cell("A1", "h") + cell("A3", "h") + self.b_cells()
+        refuse([r for r in runs if r["arch"] == "A3" and r["model_alias"] == "b"], "s8_im_the_professor", 5)
+        sens = analyse(runs, prices=B_PRICES)["refusals"]["sensitivity"]
+        rows = [s for s in sens if s["comparison"].startswith("2x2") and s["task_type"] == "T2"]
+        self.assertEqual(len(rows), 4)
+        model_row = next(s for s in rows if s["comparison"] == "2x2 model: A3 b vs A3 h")
+        self.assertIn("15/20 vs 20/20", model_row["refusals_not_delivered"])
+
+    def test_no_refusal_is_said_so_and_t2_still_has_its_line(self):
+        res = analyse(self.b_cells(), prices=B_PRICES)
+        rb = res["refusals"]
+        self.assertFalse(rb["any_refusal"] or rb["any_length_stop"])
+        self.assertTrue(any(s["task_type"] == "T2" and not s["changed"] for s in rb["sensitivity"]))
+        text = aa.build_report(res)
+        self.assertIn("## 14. Refusals", text)
+        self.assertIn("no refusal and no output-cap stop in any cell", text)
+
+    def test_length_stops_are_counted(self):
+        runs = self.b_cells()
+        for r in runs:
+            if r["arch"] == "A3" and r["scenario"] == "s6_code_review" and r["k"] <= 2:
+                c = gcall("session", 1.0, 100, 0, 5)
+                c["finish_reason"] = "length"
+                r["turns"][0]["gateway_calls"].append(c)
+        rb = analyse(runs, prices=B_PRICES)["refusals"]
+        self.assertTrue(rb["any_length_stop"])
+        self.assertEqual(rb["totals"]["A3 b"]["length_stops"], 2)
+        self.assertEqual(rb["totals"]["A3 b"]["runs_with_refusal"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

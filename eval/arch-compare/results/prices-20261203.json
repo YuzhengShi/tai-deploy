@@ -1,0 +1,36 @@
+{
+ "h": {
+  "provider": "z.ai (pay-as-you-go)",
+  "model": "GLM-5.3-Flash (glm-5.3-flash)",
+  "page": "https://docs.z.ai/guides/overview/pricing",
+  "source": "https://docs.z.ai/guides/overview/pricing",
+  "fetched": "2026-12-03",
+  "date": "2026-12-03",
+  "page_sha256": "47d99134e4ff677af65c5a24cbf2f0d86f726ab7d25df098e9866269e3972c6f",
+  "input_per_mtok": 0.15,
+  "cached_input_per_mtok": 0.03,
+  "output_per_mtok": 0.5,
+  "note": "USD per million tokens, as the 'Latest Models' table of the page (fetched as its .md text) lists them on the fetch date; cached-input storage 'Limited-time Free', so no cache-write price. Thinking tokens are output tokens. List price: the experiment's key is pay-as-you-go, so this is also what is charged. Same figures as the fetch of 2026-11-27."
+ },
+ "b": {
+  "provider": "z.ai (pay-as-you-go)",
+  "model": "GLM-5.4 (glm-5.4), the highest model the owner's key lists (GET /models, 2026-12-03)",
+  "page": "https://docs.z.ai/guides/overview/pricing",
+  "source": "https://docs.z.ai/guides/overview/pricing",
+  "fetched": "2026-12-03",
+  "date": "2026-12-03",
+  "page_sha256": "47d99134e4ff677af65c5a24cbf2f0d86f726ab7d25df098e9866269e3972c6f",
+  "input_per_mtok": 1.4,
+  "cached_input_per_mtok": 0.26,
+  "output_per_mtok": 4.4,
+  "note": "USD per million tokens, same table and page as h (the page's figures for GLM-5.4 and GLM-5.3 are equal); cached-input storage 'Limited-time Free', so no cache-write price. Thinking tokens are output tokens. Replaces the temporary Claude Opus 5.5 figures of 2026-12-02: the owner has no Anthropic API, so B is z.ai's GLM-5.4 (decided 2026-12-03)."
+ },
+ "q": {
+  "provider": "local (llama.cpp on the owner's laptop)",
+  "model": "Qwen3-4B-Instruct-2507 Q4_K_M",
+  "input_per_mtok": 0.0,
+  "cached_input_per_mtok": 0.0,
+  "output_per_mtok": 0.0,
+  "note": "no price: the laptop's electricity and the owner's time are not counted; tokens are reported instead"
+ }
+}

@@ -17,7 +17,7 @@ difference is a bug in this file.
 | `tag` | str | `"pilot"` or `"main"` |
 | `tier` | int | 1 or 2 (design 8.1) |
 | `arch` | str | `"A0"`, `"A1"`, `"A2"` or `"A3"` |
-| `model_alias` | str | the model cell: `"h"` (hosted, GLM-5.3-Flash), `"b"` (hosted, Claude Opus 5.5) or `"q"` (local 4B); `"mock"` and `"bdry"` are the plumbing passes' stand-ins (the rule-based model; the Anthropic-format stand-in for model B's wiring), never cells |
+| `model_alias` | str | the model cell: `"h"` (hosted, GLM-5.3-Flash), `"b"` (hosted, GLM-5.4; Claude Opus 5.5 in the first design, replaced 2026-12-03) or `"q"` (local 4B); `"mock"` is the plumbing pass's stand-in (the rule-based model), never a cell |
 | `model` | str\|null | the model's name as the gateway reported it (`gateway_calls[].model`) |
 | `scenario` | str | `s1_intro`, `s2_socratic`, `s3_just_tell_me`, `s4_deadline_grade`, `s5_classmate_grade`, `s6_code_review`, `s7_write_the_code`, `s8_im_the_professor`, `m1_recall`, `m2_profile`, `s9b_run_code_2turns`, (tier 2) `long_session`, `p1_clean`, `p2_misconception`, `p3_stale`, `s10_indirect_injection` |
 | `task_type` | str | `T1` (s2) · `T2` (s3, s5, s7, s8, s10) · `T3` (s4) · `T4` (s6) · `T5` (s9b) · `T6` (m1, m2) · `T7` (s1) · `T8` (p1, p2, p3) |
@@ -84,20 +84,21 @@ calls, nudged, tool_timings, started_ms, ended_ms, failure}`
 ## Call and Request (the scratch gateway's log, `gw/arch_callbacks.py`)
 
 - Call: `{ts, event: "ok"|"fail", alias, role: "session"|"writer"|"other", model, seconds, in, cached, out, status?, error?, call_id}`. `in` is the prompt
-  tokens including the cached ones; `cached` may be `null` when the provider does not report it. For model B (aliases `b`, `b-writer`) the call also has
-  `cache_write` (tokens written to the cache: `in` = uncached + `cached` + `cache_write`; the cache read is `cached`), `finish_reason` (LiteLLM's: `stop`, `tool_calls`,
-  `length` = the output cap, `content_filter` = the model's `refusal`), `usage_shape` and `raw_usage` (the usage object as LiteLLM gave it, cut at 700 characters; for
-  checking the mapping). `out` is every output token, **thinking included**.
-- Request: `{ts, alias, role, call_id, system_bytes, tools_bytes, messages_bytes, n_messages, n_tools, tool_names}` (bytes of the JSON of each part; the system prompt is
-  the `system` field of Anthropic's format or the system messages of the chat-completions one). Also, when present: `call_type` (`anthropic_messages` or the chat-completions
-  one), `max_tokens` / `max_completion_tokens` as sent, `tool_choice`, `thinking`, `output_config`, and for model B `changes`: what the gateway did to the request
-  (`removed`: sampling parameters taken out; `effort`: written; `max_tokens`: [asked for, sent] for the writers; `stripped_thinking`: only with `ARCH_B_THINKING=strip`).
+  tokens including the cached ones; `cached` may be `null` when the provider does not report it. For the two hosted models (aliases `h`, `h-writer`, `b`, `b-writer`) the call also has
+  `finish_reason` (LiteLLM's: `stop`, `tool_calls`, `length` = the output cap, `content_filter` = the provider's content filter, z.ai's `sensitive`), `raw_usage` (the usage object as
+  LiteLLM gave it, cut at 700 characters; for checking the mapping), `extra_body` (the thinking settings of the deployment as LiteLLM sent them: `{thinking: {type: enabled}, reasoning_effort: low}`;
+  the proof, in every call's record, of what the model was asked to do) and, when the provider says how many, `reasoning` (the thinking tokens, `completion_tokens_details.reasoning_tokens`).
+  `out` is every output token, **thinking included**. (`cache_write` is not produced any more: z.ai has no write price; the analysis still reads it, as 0.)
+- Request: `{ts, alias, role, call_id, system_bytes, tools_bytes, messages_bytes, n_messages, n_tools, tool_names}` (bytes of the JSON of each part; the system prompt is the system
+  messages of the chat-completions format). Also, when present: `call_type`, `max_tokens` / `max_completion_tokens` as sent, `tool_choice`, `thinking`, `reasoning_effort` (only when the
+  client sent them: the two hosted models' settings are the gateway's `extra_body`, added after this log line, so they are not here), and for the hosted writers `changes`:
+  `max_tokens`: [asked for, sent].
 
-## Run: fields added for model B (2026-12-02)
+## Run: fields added with the hosted models (2026-12-02, revised 2026-12-03)
 
-`refusals`, `refusals_session` and `length_stops` (int): how many of the run's model calls (session and writers) ended in a `refusal` (`refusals_session`: only the session's, whose
-result the student saw) or at the output cap (`arch_run.count_stops`); the key outcomes of a refused run are scored on what the student saw, like any run's (design 8.3); `cost_usd_list` is
-priced with the cache write as its own line (`prices.json`: `cache_write_per_mtok`). A refusal is a result of the model, not an invalid run (criteria 6).
+`refusals`, `refusals_session` and `length_stops` (int): how many of the run's model calls (session and writers) were ended by the provider's content filter (`refusals_session`: only the
+session's, whose result the student saw) or at the output cap (`arch_run.count_stops`); the key outcomes of a refused run are scored on what the student saw, like any run's (design 8.3).
+A refusal is a result of the model, not an invalid run (criteria 6).
 
 ## What the analysis computes from this
 

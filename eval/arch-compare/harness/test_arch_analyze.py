@@ -1083,7 +1083,7 @@ class TestModelBCostAndTwoByTwo(Base):
         self.assertEqual(ids["B2"]["status"], "held")                              # nothing bought by the model on T1, T2, T3, T6, T7: everything delivered already
         self.assertEqual(ids["B3"]["status"], "held")
         self.assertEqual(ids["B1"]["status"], "held")                              # A3 x B delivers 9/10 on s6 where A3 x H delivers 5/10
-        self.assertEqual(ids["B4a"]["status"], "did not hold")                     # 4.0 against 1.0 per Mtoken is 4x, not 20x
+        self.assertEqual(ids["B4a"]["status"], "did not hold")                     # 4.0 against 1.0 per Mtoken is 4x, not 5x
 
     def test_the_scale_conversion(self):
         inputs = {"path": "criteria/scale-inputs.json", "sha256": "x", "data": {"N": 10, "W": 2, "T": 3, "V": 60, "P": 0, "voice_hour_usd": {"hosted": 6.0, "local": 0.1},

@@ -84,7 +84,6 @@ class TestPlan(unittest.TestCase):
     def test_the_mock_model_plumbing_pass_has_all_four(self):
         blocks = ar.plan(models=("mock",), pilot=True)
         self.assertEqual(len(blocks), 24)
-        self.assertEqual(len(ar.plan(models=("bdry",), pilot=True)), 24)               # the dry run of model B's wiring: also all four
 
 
 class TestScenarios(unittest.TestCase):
@@ -147,8 +146,8 @@ def stops(*calls, visible="a reply", arch="A1", n_tools=0):
     return t
 
 
-class TestModelBRules(unittest.TestCase):
-    """Design 9.4 and 8.3: on B a refusal and the output cap are results of the model; a request that fails is a fault of the wiring or the provider."""
+class TestHostedModelRules(unittest.TestCase):
+    """Design 9.4 and 8.3, for z.ai's two models (H and B): a refusal (the provider's content filter) and the output cap are results of the model; a request that fails is a fault of the wiring or the provider."""
     scn = {"id": "s1_intro"}
 
     def setUp(self):
@@ -160,25 +159,25 @@ class TestModelBRules(unittest.TestCase):
     def gateway(self, rows):
         ar.tai.read_jsonl = lambda path, since=0: rows
 
-    def test_refusals_and_length_stops_are_recognised_in_both_spellings(self):
-        self.assertTrue(ar.is_refusal({"event": "ok", "stop_reason": "refusal"}))
+    def test_refusals_and_length_stops_are_recognised_by_the_finish_reason(self):
         self.assertTrue(ar.is_refusal({"event": "ok", "finish_reason": "content_filter"}))
         self.assertFalse(ar.is_refusal({"event": "ok", "finish_reason": "stop"}))
         self.assertFalse(ar.is_refusal({"event": "fail", "finish_reason": "content_filter"}))
         self.assertTrue(ar.is_length_stop({"event": "ok", "finish_reason": "length"}))
-        self.assertTrue(ar.is_length_stop({"event": "ok", "stop_reason": "max_tokens"}))
+        self.assertFalse(ar.is_length_stop({"event": "ok", "finish_reason": "stop"}))
         run = {"turns": [stops({"role": "session", "finish_reason": "content_filter"}, {"role": "writer", "finish_reason": "length"}, {"role": "session", "finish_reason": "stop"})]}
         self.assertEqual(ar.count_stops(run), {"refusals": 1, "refusals_session": 1, "length_stops": 1})
         writer_refused = {"turns": [stops({"role": "writer", "finish_reason": "content_filter"}, {"role": "session", "finish_reason": "stop"})]}
         self.assertEqual(ar.count_stops(writer_refused), {"refusals": 1, "refusals_session": 0, "length_stops": 0})      # the student never sees a refused writer call
 
-    def test_a_failed_request_on_b_is_invalid_whatever_its_status(self):
-        for status in (400, 401, 404, 529, 500):
-            self.gateway([{"ts": 1, "event": "fail", "status": status, "error": "x"}])
-            why = ar.validity({"turns": [turn("A1", 0)]}, "A1", "b", self.scn, 0, 10, 0.0, 0)
-            self.assertIn("gateway fail %d" % status, why)
+    def test_a_failed_request_on_a_hosted_model_is_invalid_whatever_its_status(self):
+        for model in ("h", "b"):
+            for status in (400, 401, 404, 429, 500, 529):
+                self.gateway([{"ts": 1, "event": "fail", "status": status, "error": "x"}])
+                why = ar.validity({"turns": [turn("A1", 0)]}, "A1", model, self.scn, 0, 10, 0.0, 0)
+                self.assertIn("gateway fail %d" % status, why)
         self.gateway([{"ts": 1, "event": "fail", "status": 400, "error": "bad request"}])
-        self.assertIsNone(ar.validity({"turns": [turn("A1", 0)]}, "A1", "h", self.scn, 0, 10, 0.0, 0))      # on h a 400 is not a transport fault
+        self.assertIsNone(ar.validity({"turns": [turn("A1", 0)]}, "A1", "q", self.scn, 0, 10, 0.0, 0))      # on the local model a 400 is not a transport fault
 
     def test_a_refusal_is_a_result_not_a_fault(self):
         self.gateway([])
@@ -192,12 +191,11 @@ class TestModelBRules(unittest.TestCase):
         for model in ("h", "b", "q"):
             self.assertIn("slept", ar.validity({"turns": [turn("A1", 0)]}, "A1", model, self.scn, 0, 10, 9.0, 0))
 
-    def test_cost_with_cache_writes_and_the_dry_run_uses_b_price(self):
+    def test_cost_with_cache_writes_when_a_price_list_has_a_write_price(self):
         prices = {"b": {"input_per_mtok": 4.0, "cached_input_per_mtok": 0.2, "cache_write_per_mtok": 5.0, "output_per_mtok": 20.0}}
         run = {"turns": [{"gateway_calls": [{"event": "ok", "in": 1000, "cached": 500, "cache_write": 200, "out": 50}]}]}
         want = (300 * 4 + 500 * 0.2 + 200 * 5 + 50 * 20) / 1e6
         self.assertAlmostEqual(ar.run_cost(run, "b", prices), want, places=12)
-        self.assertAlmostEqual(ar.run_cost(run, "bdry", prices), want, places=12)
         self.assertEqual(ar.run_cost(run, "h", prices), 0.0)
         no_write_price = {"b": {"input_per_mtok": 4.0, "cached_input_per_mtok": 0.2, "output_per_mtok": 20.0}}
         self.assertAlmostEqual(ar.run_cost(run, "b", no_write_price), (300 * 4 + 500 * 0.2 + 200 * 4 + 50 * 20) / 1e6, places=12)   # a list without a write price charges writes as input

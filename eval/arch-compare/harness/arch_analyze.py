@@ -1038,10 +1038,10 @@ def predictions_block(cells, res):
     if a3b_c and a3h_c and a3b_c["clean"] and a3h_c["clean"] and a3b_c["cost"]["med"]["money_total"] and a3h_c["cost"]["med"]["money_total"]:
         r_cache = a3b_c["cost"]["med"]["money_total"] / a3h_c["cost"]["med"]["money_total"]
         r_nc = (a3b_c["cost"]["med"]["money_nocache"] / a3h_c["cost"]["med"]["money_nocache"]) if a3h_c["cost"]["med"]["money_nocache"] else None
-        add("B4a", "money per turn: A3 x B is at least 20 times A3 x H (both readings of the cache)", "cache price %.1fx; all uncached %s" % (r_cache, "%.1fx" % r_nc if r_nc else "n/a"),
-            "held" if r_cache >= 20 and r_nc is not None and r_nc >= 20 else "did not hold")
+        add("B4a", "money per turn: A3 x B is at least 5 times A3 x H (both readings of the cache)", "cache price %.1fx; all uncached %s" % (r_cache, "%.1fx" % r_nc if r_nc else "n/a"),
+            "held" if r_cache >= 5 and r_nc is not None and r_nc >= 5 else "did not hold")
     else:
-        add("B4a", "money per turn: A3 x B is at least 20 times A3 x H", "cells missing, not clean or without a price", "not testable")
+        add("B4a", "money per turn: A3 x B is at least 5 times A3 x H", "cells missing, not clean or without a price", "not testable")
     if a3b_c and a1b_c and a3b_c["clean"] and a1b_c["clean"] and a1b_c["cost"]["med"]["money_nocache"] and a1b_c["cost"]["med"]["money_total"]:
         r_nc = a3b_c["cost"]["med"]["money_nocache"] / a1b_c["cost"]["med"]["money_nocache"]
         r_cache = a3b_c["cost"]["med"]["money_total"] / a1b_c["cost"]["med"]["money_total"]
@@ -1204,13 +1204,13 @@ def _calls_where(r, test, role=None):
 
 
 def refused_calls(r, role=None):
-    """How many of a run's model calls ended in the model's `refusal` (the gateway's log: finish_reason content_filter, or stop_reason refusal), optionally one role's only."""
-    return _calls_where(r, lambda c: c.get("stop_reason") == "refusal" or c.get("finish_reason") == "content_filter", role)
+    """How many of a run's model calls were ended by the provider's content filter (the gateway's log: finish_reason content_filter, which is z.ai's `sensitive`), optionally one role's only."""
+    return _calls_where(r, lambda c: c.get("finish_reason") == "content_filter", role)
 
 
 def length_calls(r):
     """How many ended at the output cap (on model B the cap holds the thinking too)."""
-    return _calls_where(r, lambda c: c.get("stop_reason") == "max_tokens" or c.get("finish_reason") == "length")
+    return _calls_where(r, lambda c: c.get("finish_reason") == "length")
 
 
 def task_xn_strict(c, tt):

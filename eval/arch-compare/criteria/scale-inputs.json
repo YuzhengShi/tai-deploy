@@ -13,7 +13,7 @@
   },
   "voice_hour_note": "the three tiers of design 5.3 (ch5-lessons.tex:106-109): estimates, not bills; the model's share was priced at DeepSeek's off-peak rate of the time and is not re-estimated for model B",
   "configs": [
-    {"label": "A3 x B (Opus 5.5), hosted voice", "cell": "b|A3", "voice": "hosted"},
+    {"label": "A3 x B (GLM-5.4), hosted voice", "cell": "b|A3", "voice": "hosted"},
     {"label": "A3 x H, hosted voice", "cell": "h|A3", "voice": "hosted"},
     {"label": "A1 x B, hosted voice", "cell": "b|A1", "voice": "hosted"},
     {"label": "A1 x H, local ears + hosted voice", "cell": "h|A1", "voice": "local_ears_hosted_voice"},

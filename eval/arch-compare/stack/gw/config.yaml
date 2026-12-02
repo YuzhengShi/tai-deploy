@@ -1,20 +1,36 @@
-# The scratch gateway of the architecture comparison (eval/arch-compare/README.md). Two models, each behind TWO aliases of the same deployment: the conversation asks for
-# `h` or `q`, the host's two record writers for `h-writer` or `q-writer`, so the log tells a turn's session calls from its writer calls (design 3.4).
-#   h  the hosted model: GLM-5.3-Flash through z.ai's PAY-AS-YOU-GO key (the owner's own, typed into ~/tai-arch/keys.env; never the live gateway's Coding Plan key),
-#      thinking off as the live alias has it (eval/litellm/config.yaml `glm`), at the endpoint ZAI_API_BASE names.
+# The scratch gateway of the architecture comparison (eval/arch-compare/README.md). Three models, each behind TWO aliases of the same deployment: the conversation asks for
+# `h`, `b` or `q`, the host's two record writers for `h-writer`, `b-writer` or `q-writer`, so the log tells a turn's session calls from its writer calls (design 3.4).
+#   h  the hosted model: GLM-5.3-Flash through z.ai's PAY-AS-YOU-GO key (the owner's own, typed into ~/tai-arch/keys.env; never the live gateway's Coding Plan key), at the endpoint
+#      ZAI_API_BASE names. Its thinking CANNOT be switched off any more (z.ai's documentation and the API, 2026-12-03: `thinking.type: disabled` is HTTP 400, code 1210, and
+#      reasoning_effort takes low, high or max, max when it is left out), so it runs with thinking enabled at the lowest effort, `low`: the nearest thing to the live alias's "thinking off"
+#      (eval/litellm/config.yaml `glm`), and the same setting as b, so that the two models differ in the model only.
+#   b  the second hosted model, the highest one z.ai offers the owner's key: GLM-5.4 (same key, same endpoint, same protocol, same settings as h; the owner has no Anthropic API, so the
+#      Claude Opus 5.5 of the first design was dropped on 2026-12-03). Its effort is a line below: `low` like h; `max` is the model's own default and z.ai's recommendation.
 #   q  Qwen3-4B-Instruct-2507 Q4_K_M on the owner's laptop (llama.cpp b12061, Vulkan), the weak-model experiment's W2: waits of an hour (a cold 24k-token prompt takes ~15 min there).
 # No fallback leads anywhere: a failure is logged as it happened, and nothing is retried here (num_retries 0).
 model_list:
   - model_name: h
-    litellm_params: &zai
+    litellm_params: &zai_flash
       model: zai/glm-5.3-flash
       api_base: os.environ/ZAI_API_BASE
       api_key: os.environ/ZAI_API_KEY
       extra_body:
         thinking:
-          type: disabled
+          type: enabled
+        reasoning_effort: low
   - model_name: h-writer
-    litellm_params: *zai
+    litellm_params: *zai_flash
+  - model_name: b
+    litellm_params: &zai_top
+      model: zai/glm-5.4
+      api_base: os.environ/ZAI_API_BASE
+      api_key: os.environ/ZAI_API_KEY
+      extra_body:
+        thinking:
+          type: enabled
+        reasoning_effort: low
+  - model_name: b-writer
+    litellm_params: *zai_top
   - model_name: q
     litellm_params: &local
       model: openai/qwen3-4b-instruct-2507
@@ -24,26 +40,6 @@ model_list:
       stream_timeout: 3600
   - model_name: q-writer
     litellm_params: *local
-  # b: the second hosted model, Claude Opus 5.5 at Anthropic's own API (the owner's own key, typed into ~/tai-arch/keys.env as ANTHROPIC_API_KEY; never the live service's). Thinking cannot be
-  # switched off on it, and no thinking field is sent (adaptive is what an omitted field means). The effort is NOT set here: `extra_body` of this version of LiteLLM goes to Anthropic as a
-  # field of that name (HTTP 400) on the chat-completions route and is not sent at all on the Messages route (measured with the stand-in, 2026-12-02). arch_callbacks.py writes
-  # output_config.effort (medium, design D15) into every request of these aliases, and removes the sampling parameters and the forced tool choice that Claude Opus 5.5 answers with HTTP 400.
-  # pi's Anthropic client (TAI_LLM_API=anthropic-messages) puts the cache markers in and sends the thinking blocks back. No fallback (num_retries 0, no fallbacks below).
-  - model_name: b
-    litellm_params: &opus
-      model: anthropic/claude-opus-5-5
-      api_base: https://api.anthropic.com
-      api_key: os.environ/ANTHROPIC_API_KEY
-  - model_name: b-writer
-    litellm_params: *opus
-  # the DRY RUN of b's wiring only (stack/anthropic_stub.py): the same deployment, pointing at the stand-in for Anthropic's API, never a cell of the experiment
-  - model_name: b-dry
-    litellm_params: &opusdry
-      model: anthropic/claude-opus-5-5
-      api_base: http://tai-arch-anstub:8000
-      api_key: sk-ant-stub
-  - model_name: b-dry-writer
-    litellm_params: *opusdry
   # the plumbing pass only (stack/openai_mock.py): a rule-based stand-in with known behaviour, never a cell of the experiment
   - model_name: mock
     litellm_params: &mock

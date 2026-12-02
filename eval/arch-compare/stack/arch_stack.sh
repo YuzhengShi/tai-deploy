@@ -16,7 +16,8 @@
 #   arch_stack.sh sync                 copy the stand-in's and the gateway's files from the worktree to where the containers read them
 #   arch_stack.sh gateway              (re)start the scratch gateway (reads keys.env; syncs its files first)
 #   arch_stack.sh persona A0|A1|A2|A3  write the persona text and the ARCH file of that architecture (read at the next container start; no restart)
-#   arch_stack.sh model h|q|b|mock|mockdirect|scripted   write .env and orch.env for that model, restart the orchestrator (h: GLM-5.3-Flash, b: GLM-5.4, both at z.ai; q: the local model)
+#   arch_stack.sh model h|q|b|bmax|mock|mockdirect|scripted   write .env and orch.env for that model, restart the orchestrator (h: GLM-5.3-Flash, b: GLM-5.4 at effort low, bmax: GLM-5.4 at effort max,
+#                                                             all at z.ai; q: the local model)
 #   arch_stack.sh orch start|stop|restart
 #   arch_stack.sh relay start|stop|status   the WSL end of the path to the local model on Windows (stack/winrelay.py)
 #   arch_stack.sh llm [up]             is the local model reachable from the gateway's network (up: only the answer)
@@ -294,7 +295,7 @@ start_gateway() {
   docker rm -f "$GW" >/dev/null 2>&1
   LITELLM_MASTER_KEY="$key" docker run -d --name "$GW" --network "$NET" --memory 1500m -p "127.0.0.1:$GW_PORT:4000" \
     "${envfile[@]}" -e LITELLM_MASTER_KEY -e GATEWAY_LOG=/logs/gateway.jsonl ${ARCH_CAPTURE:+-e ARCH_CAPTURE_DIR=/logs/capture} -e R2_CANON_LOG=/logs/canon.jsonl \
-    ${ARCH_WRITER_MAX_TOKENS:+-e ARCH_WRITER_MAX_TOKENS="$ARCH_WRITER_MAX_TOKENS"} \
+    ${ARCH_WRITER_MAX_TOKENS:+-e ARCH_WRITER_MAX_TOKENS="$ARCH_WRITER_MAX_TOKENS"} ${ARCH_REPLAY_THINKING:+-e ARCH_REPLAY_THINKING="$ARCH_REPLAY_THINKING"} \
     -v "$W/gw:/app/cfg:ro" -v "$W/logs:/logs" "$GW_IMAGE" --config /app/cfg/config.yaml --port 4000 >/dev/null || { echo "gateway did not start"; return 1; }
   for i in $(seq 1 60); do
     if curl -fsS -m 3 "http://127.0.0.1:$GW_PORT/health/liveliness" >/dev/null 2>&1; then echo "$GW up after $((i * 3)) s (keys file: ${envfile:+yes}${envfile:-no}${ARCH_CAPTURE:+, capturing requests})"; return 0; fi
@@ -314,7 +315,7 @@ persona() {
   echo "architecture $a: persona sha256 $(python3 -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],encoding='utf-8',newline='').read().strip().encode()).hexdigest())" "$T/groups/global/CLAUDE.md")"
 }
 
-alias_ok() { case "$1" in mock|mockdirect|scripted|h|q|b) return 0 ;; *) return 1 ;; esac; }   # mock: the rule-based OpenAI stand-in behind the gateway; scripted: the tag's Anthropic-format scripted model, direct
+alias_ok() { case "$1" in mock|mockdirect|scripted|h|q|b|bmax) return 0 ;; *) return 1 ;; esac; }   # mock: the rule-based OpenAI stand-in behind the gateway; scripted: the tag's Anthropic-format scripted model, direct
 
 write_model() {   # model NAME: .env (read at every container spawn) and orch.env (read when the orchestrator starts)
   local m="$1" key url api="" extra="" orch_extra="" llm_model="$1" voice_url voice_key writer
@@ -322,7 +323,7 @@ write_model() {   # model NAME: .env (read at every container spawn) and orch.en
   key="$(secret_key)"
   voice_url="http://127.0.0.1:$GW_PORT"; voice_key="$key"
   if [ "$m" = scripted ]; then url="http://$MOCKLLM:8000"; api="TAI_LLM_API=anthropic-messages"; else url="http://$GW:4000"; fi
-  if [ "$m" = h ] || [ "$m" = b ]; then      # z.ai's two models always think (2026-12-03): the output cap holds the thinking AND the reply, and a call takes longer than one without thinking
+  if [ "$m" = h ] || [ "$m" = b ] || [ "$m" = bmax ]; then      # z.ai's models always think (2026-12-03): the output cap holds the thinking AND the reply (the same cap for h, b and bmax), and a call takes longer than one without thinking
     extra=$'TAI_LLM_MAX_TOKENS=32000\nTAI_PI_TIMEOUT_MS=300000'            # pi waits up to 5 minutes for one model call
     orch_extra=$'TAI_WRITER_TIMEOUT_MS=120000\nCONTAINER_TIMEOUT=900000'   # the writers' 25 s is too short for a model that always thinks
   fi
@@ -332,7 +333,7 @@ write_model() {   # model NAME: .env (read at every container spawn) and orch.en
   if [ "$m" = q ]; then
     extra=$'TAI_LLM_MAX_TOKENS=1536\nTAI_PI_TIMEOUT_MS=3600000'           # the weak-model experiment's round 2 settings for this model
     orch_extra=$'TAI_WRITER_TIMEOUT_MS=900000\nCONTAINER_TIMEOUT=3600000'
-  elif [ "$m" != h ] && [ "$m" != b ]; then
+  elif [ "$m" != h ] && [ "$m" != b ] && [ "$m" != bmax ]; then
     orch_extra=$'CONTAINER_TIMEOUT=900000'
   fi
   writer="$m-writer"

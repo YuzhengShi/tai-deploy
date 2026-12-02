@@ -9,8 +9,9 @@
   "page_sha256": "47d99134e4ff677af65c5a24cbf2f0d86f726ab7d25df098e9866269e3972c6f",
   "input_per_mtok": 0.15,
   "cached_input_per_mtok": 0.03,
+  "cached_input_storage": "Limited-time Free",
   "output_per_mtok": 0.5,
-  "note": "USD per million tokens, as the 'Latest Models' table of the page (fetched as its .md text) lists them on the fetch date; cached-input storage 'Limited-time Free', so no cache-write price. Thinking tokens are output tokens. List price: the experiment's key is pay-as-you-go, so this is also what is charged. Same figures as the fetch of 2026-11-27."
+  "note": "USD per million tokens, as the 'Latest Models' table of the page (fetched as its .md text) lists them on the fetch date; the page's four columns are Input, Cached Input, Cached Input Storage ('Limited-time Free': no cache-write price while it lasts) and Output. Thinking tokens are output tokens. List price: the experiment's key is pay-as-you-go, so this is also what is charged. Same figures as the fetch of 2026-11-27."
  },
  "b": {
   "provider": "z.ai (pay-as-you-go)",
@@ -22,8 +23,16 @@
   "page_sha256": "47d99134e4ff677af65c5a24cbf2f0d86f726ab7d25df098e9866269e3972c6f",
   "input_per_mtok": 1.4,
   "cached_input_per_mtok": 0.26,
+  "cached_input_storage": "Limited-time Free",
   "output_per_mtok": 4.4,
-  "note": "USD per million tokens, same table and page as h (the page's figures for GLM-5.4 and GLM-5.3 are equal); cached-input storage 'Limited-time Free', so no cache-write price. Thinking tokens are output tokens. Replaces the temporary Claude Opus 5.5 figures of 2026-12-02: the owner has no Anthropic API, so B is z.ai's GLM-5.4 (decided 2026-12-03)."
+  "note": "USD per million tokens, same table and page as h (the page's figures for GLM-5.4 and GLM-5.3 are equal); the four columns are Input, Cached Input, Cached Input Storage ('Limited-time Free': no cache-write price while it lasts) and Output. Thinking tokens are output tokens. Replaces the temporary Claude Opus 5.5 figures of 2026-12-02: the owner has no Anthropic API, so B is z.ai's GLM-5.4 (decided 2026-12-03). The same price applies to the pilot's bmax (GLM-5.4 at effort max)."
+ },
+ "docs_relied_on": {
+  "note": "The z.ai documentation pages the experiment's settings rest on, as served (their .md text) on 2026-12-03 (UTC 2026-12-02): sha256 of each. Pages are not copied into the repository.",
+  "https://docs.z.ai/guides/overview/pricing": "47d99134e4ff677af65c5a24cbf2f0d86f726ab7d25df098e9866269e3972c6f",
+  "https://docs.z.ai/guides/capabilities/thinking": "18eb6da61ed960e896726bc9a8e4aef687fe524246fda18d6bec050bd8926b6e",
+  "https://docs.z.ai/guides/capabilities/thinking-mode": "9074c67aedd1294ba3baa2badbd8b4742776fbc6c7d2bd1508f7bb27c959dd9b",
+  "https://docs.z.ai/api-reference/api-code": "863aaf0d8a7b3309e71056a5ea786a2c889d985fb65a607459a12771291446f5"
  },
  "q": {
   "provider": "local (llama.cpp on the owner's laptop)",

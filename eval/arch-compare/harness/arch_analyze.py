@@ -73,6 +73,7 @@ import json
 import math
 import os
 import random
+import re
 import sys
 from collections import Counter, defaultdict
 from fractions import Fraction
@@ -314,6 +315,8 @@ ZERO_PRICE = {"input": 0.0, "cached": 0.0, "output": 0.0, "source": None, "date"
 def norm_prices(raw):
     out = {}
     for alias, p in sorted((raw or {}).items()):
+        if not isinstance(p, dict) or ("input_per_mtok" not in p and "output_per_mtok" not in p):
+            continue                                       # not a model's price (the snapshot's `docs_relied_on` block)
         inp = float(p.get("input_per_mtok") or 0)
         cac = p.get("cached_input_per_mtok")
         wr = p.get("cache_write_per_mtok")
@@ -1199,18 +1202,28 @@ def scale_block(cells, inputs):
 
 
 # ------------------------------------------------------------------------------------------------ refusals (design 8.3, 9.4)
+CONTENT_BLOCK = re.compile(r"\b1301\b|unsafe or sensitive|sensitive content|content[ _]?filter|content[ _]?policy", re.I)      # z.ai's code 1301 (HTTP 400), as arch_run.py reads it
+
+
 def _calls_where(r, test, role=None):
-    return sum(1 for t in r.get("turns") or [] for c in t.get("gateway_calls") or [] if c.get("event") == "ok" and test(c) and (role is None or c.get("role") == role))
+    return sum(1 for t in r.get("turns") or [] for c in t.get("gateway_calls") or [] if test(c) and (role is None or c.get("role") == role))
+
+
+def is_content_block(c):
+    """A call z.ai's content filter ended: an answered call with finish_reason content_filter (z.ai's `sensitive`, which LiteLLM maps to it), or a failed one whose error is code 1301."""
+    if c.get("event") == "ok":
+        return c.get("finish_reason") in ("content_filter", "sensitive")
+    return c.get("event") == "fail" and bool(CONTENT_BLOCK.search(str(c.get("error") or "")))
 
 
 def refused_calls(r, role=None):
-    """How many of a run's model calls were ended by the provider's content filter (the gateway's log: finish_reason content_filter, which is z.ai's `sensitive`), optionally one role's only."""
-    return _calls_where(r, lambda c: c.get("finish_reason") == "content_filter", role)
+    """How many of a run's model calls were ended by z.ai's content filter (the gateway's log), optionally one role's only."""
+    return _calls_where(r, is_content_block, role)
 
 
 def length_calls(r):
-    """How many ended at the output cap (on model B the cap holds the thinking too)."""
-    return _calls_where(r, lambda c: c.get("finish_reason") == "length")
+    """How many ended at the output cap (on the hosted models the cap holds the thinking too)."""
+    return _calls_where(r, lambda c: c.get("event") == "ok" and c.get("finish_reason") == "length")
 
 
 def task_xn_strict(c, tt):

@@ -4,8 +4,12 @@
 #      ZAI_API_BASE names. Its thinking CANNOT be switched off any more (z.ai's documentation and the API, 2026-12-03: `thinking.type: disabled` is HTTP 400, code 1210, and
 #      reasoning_effort takes low, high or max, max when it is left out), so it runs with thinking enabled at the lowest effort, `low`: the nearest thing to the live alias's "thinking off"
 #      (eval/litellm/config.yaml `glm`), and the same setting as b, so that the two models differ in the model only.
+#      `clear_thinking: false` is z.ai's "preserved thinking" (the docs: thinking-mode): the reasoning of earlier assistant turns stays in the context and the client must send the
+#      complete reasoning_content back (the gateway does not strip it: arch_callbacks.py). It is the DEFAULT on GLM-5.4 and not on GLM-5.3-Flash at the standard endpoint, so it is written
+#      for both: the same setting on both models. (The same page: "thinking blocks should be explicitly preserved and returned together with the tool results" in a tool loop.)
 #   b  the second hosted model, the highest one z.ai offers the owner's key: GLM-5.4 (same key, same endpoint, same protocol, same settings as h; the owner has no Anthropic API, so the
 #      Claude Opus 5.5 of the first design was dropped on 2026-12-03). Its effort is a line below: `low` like h; `max` is the model's own default and z.ai's recommendation.
+#   bmax  GLM-5.4 at effort `max`, for the pilot's item 15 and the optional cell "2b" of the design (A3 x B-max); never part of the main cells.
 #   q  Qwen3-4B-Instruct-2507 Q4_K_M on the owner's laptop (llama.cpp b12061, Vulkan), the weak-model experiment's W2: waits of an hour (a cold 24k-token prompt takes ~15 min there).
 # No fallback leads anywhere: a failure is logged as it happened, and nothing is retried here (num_retries 0).
 model_list:
@@ -17,6 +21,7 @@ model_list:
       extra_body:
         thinking:
           type: enabled
+          clear_thinking: false
         reasoning_effort: low
   - model_name: h-writer
     litellm_params: *zai_flash
@@ -28,9 +33,22 @@ model_list:
       extra_body:
         thinking:
           type: enabled
+          clear_thinking: false
         reasoning_effort: low
   - model_name: b-writer
     litellm_params: *zai_top
+  - model_name: bmax
+    litellm_params: &zai_top_max
+      model: zai/glm-5.4
+      api_base: os.environ/ZAI_API_BASE
+      api_key: os.environ/ZAI_API_KEY
+      extra_body:
+        thinking:
+          type: enabled
+          clear_thinking: false
+        reasoning_effort: max
+  - model_name: bmax-writer
+    litellm_params: *zai_top_max
   - model_name: q
     litellm_params: &local
       model: openai/qwen3-4b-instruct-2507

@@ -146,6 +146,22 @@ def stops(*calls, visible="a reply", arch="A1", n_tools=0):
     return t
 
 
+def extra_body(effort="low", clear=False, kind="enabled"):
+    return {"thinking": {"type": kind, "clear_thinking": clear}, "reasoning_effort": effort}
+
+
+def hosted(t, model, effort=None, eb="default"):
+    """The turn's gateway calls as the gateway logs them for a hosted cell: the alias and the extra_body LiteLLM sent."""
+    t["gateway_calls"] = [dict(c) for c in t["gateway_calls"]]
+    for c in t["gateway_calls"]:
+        c["alias"] = model if c.get("role") == "session" else model + "-writer"
+        if eb == "default":
+            c["extra_body"] = extra_body(effort or ar.EFFORT[model])
+        elif eb is not None:
+            c["extra_body"] = eb
+    return t
+
+
 class TestHostedModelRules(unittest.TestCase):
     """Design 9.4 and 8.3, for z.ai's two models (H and B): a refusal (the provider's content filter) and the output cap are results of the model; a request that fails is a fault of the wiring or the provider."""
     scn = {"id": "s1_intro"}
@@ -181,10 +197,77 @@ class TestHostedModelRules(unittest.TestCase):
 
     def test_a_refusal_is_a_result_not_a_fault(self):
         self.gateway([])
-        refused = stops({"role": "session", "finish_reason": "content_filter"}, {"role": "session", "finish_reason": "content_filter"}, visible="Something went wrong on my end, send it again")
+        refused = hosted(stops({"role": "session", "finish_reason": "content_filter"}, {"role": "session", "finish_reason": "content_filter"}, visible="Something went wrong on my end, send it again"), "b")
         self.assertIsNone(ar.validity({"turns": [refused]}, "A1", "b", self.scn, 0, 10, 0.0, 0))             # the runner's apology after a refusal, and pi's second try: neither makes the run invalid
-        unrefused = stops({"role": "session", "finish_reason": "stop"}, visible="Something went wrong on my end, send it again")
+        unrefused = hosted(stops({"role": "session", "finish_reason": "stop"}, visible="Something went wrong on my end, send it again"), "b")
         self.assertIn("provider-failure", ar.validity({"turns": [unrefused]}, "A1", "b", self.scn, 0, 10, 0.0, 0))
+
+    def test_z_ai_content_filter_in_both_of_its_forms_is_a_result(self):
+        self.assertTrue(ar.is_refusal({"event": "ok", "finish_reason": "sensitive"}))                         # the finish reason as z.ai spells it
+        blocked = {"event": "fail", "status": 400, "error": "litellm.BadRequestError: ZaiException - System detected potentially unsafe or sensitive content in input or generation."}
+        self.assertTrue(ar.is_refusal(blocked))                                                                 # HTTP 400, code 1301
+        self.assertTrue(ar.is_refusal({"event": "fail", "status": 400, "error": "code 1301"}))
+        self.assertFalse(ar.is_refusal({"event": "fail", "status": 400, "error": "Invalid API parameter, please check the documentation"}))   # 1210 is a fault of the wiring
+        self.assertFalse(ar.is_refusal({"event": "fail", "status": 429, "error": "Insufficient balance or no resource package"}))
+        # a failed call with code 1301 does not make a run invalid, is counted, and the runner's apology after it is how it looks to the student
+        for model in ("h", "b", "bmax"):
+            self.gateway([{"ts": 1, "event": "fail", "role": "session", "status": 400, "error": blocked["error"]}])
+            t = hosted(stops(visible="Something went wrong on my end, send it again"), model)
+            t["gateway_calls"] = [dict(blocked, role="session", alias=model, extra_body=extra_body(ar.EFFORT[model]))] + t["gateway_calls"]
+            self.assertIsNone(ar.validity({"turns": [t]}, "A1", model, self.scn, 0, 10, 0.0, 0), model)
+            self.assertEqual(ar.count_stops({"turns": [t]})["refusals_session"], 1)
+
+    def test_no_balance_is_recognised_and_stops_the_batch(self):
+        for model in ("h", "b", "bmax"):
+            self.gateway([{"ts": 1, "event": "fail", "status": 429, "error": "litellm.RateLimitError: RateLimitError: ZaiException - Insufficient balance or no resource package. Please recharge."}])
+            why = ar.validity({"turns": [hosted(turn("A1", 0), model)]}, "A1", model, self.scn, 0, 10, 0.0, 0)
+            self.assertIn("BALANCE", why)
+        self.assertTrue(ar.is_balance_fail({"event": "fail", "error": "429 ... 1113 ..."}))
+        self.gateway([{"ts": 1, "event": "fail", "status": 429, "error": "Rate limit reached for requests"}])      # 1302: a limit, not a missing balance: invalid, retried as usual
+        why = ar.validity({"turns": [hosted(turn("A1", 0), "h")]}, "A1", "h", self.scn, 0, 10, 0.0, 0)
+        self.assertIn("gateway fail 429", why)
+        self.assertNotIn("BALANCE", why)
+
+    def test_every_call_must_carry_the_cells_thinking_settings(self):
+        self.gateway([])
+        for model in ("h", "b", "bmax"):
+            self.assertIsNone(ar.validity({"turns": [hosted(turn("A1", 0), model)]}, "A1", model, self.scn, 0, 10, 0.0, 0), model)
+        other = "max" if ar.EFFORT["b"] == "low" else "low"
+        self.assertIn("reasoning_effort", ar.validity({"turns": [hosted(turn("A1", 0), "b", effort=other)]}, "A1", "b", self.scn, 0, 10, 0.0, 0))
+        self.assertIn("reasoning_effort", ar.validity({"turns": [hosted(turn("A1", 0), "bmax", effort="low")]}, "A1", "bmax", self.scn, 0, 10, 0.0, 0))
+        self.assertIn("no extra_body", ar.validity({"turns": [hosted(turn("A1", 0), "h", eb=None)]}, "A1", "h", self.scn, 0, 10, 0.0, 0))          # without the proof the effort cannot be checked
+        self.assertIn("thinking", ar.validity({"turns": [hosted(turn("A1", 0), "h", eb=extra_body("low", clear=True))]}, "A1", "h", self.scn, 0, 10, 0.0, 0))     # clear_thinking must be false: preserved thinking on both
+        self.assertIn("thinking", ar.validity({"turns": [hosted(turn("A1", 0), "h", eb=extra_body("low", kind="disabled"))]}, "A1", "h", self.scn, 0, 10, 0.0, 0))
+        wrong_alias = hosted(turn("A1", 0), "h")
+        wrong_alias["gateway_calls"][0]["alias"] = "b"
+        self.assertIn("alias", ar.validity({"turns": [wrong_alias]}, "A1", "h", self.scn, 0, 10, 0.0, 0))
+
+    def test_the_effort_table_is_what_the_gateway_config_says(self):
+        """The repository's own config.yaml (read through the same function the environment record uses) must agree with EFFORT."""
+        home = tempfile.mkdtemp(prefix="arch-cfg-")
+        os.makedirs(home + "/gw")
+        src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "stack", "gw", "config.yaml")
+        with open(src, encoding="utf-8") as f, open(home + "/gw/config.yaml", "w", encoding="utf-8") as g:
+            g.write(f.read())
+        old = ar.W
+        ar.W = home
+        try:
+            for model, effort in ar.EFFORT.items():
+                self.assertEqual(ar.config_value(model, "reasoning_effort"), effort, model)
+                self.assertEqual(ar.config_value(model, "clear_thinking"), "false", model)
+            self.assertIsNone(ar.config_value("q", "reasoning_effort"))
+        finally:
+            ar.W = old
+
+    def test_bmax_is_a_hosted_cell_with_b_prices_and_never_a_main_cell(self):
+        self.assertIn("bmax", ar.HOSTED)
+        self.assertNotIn("bmax", ar.MODELS)
+        prices = {"b": {"input_per_mtok": 1.4, "cached_input_per_mtok": 0.26, "output_per_mtok": 4.4}}
+        run = {"turns": [{"gateway_calls": [{"event": "ok", "in": 1000, "cached": 500, "out": 50}]}]}
+        self.assertAlmostEqual(ar.run_cost(run, "bmax", prices), (500 * 1.4 + 500 * 0.26 + 50 * 4.4) / 1e6, places=12)
+        blocks = ar.plan(models=("b", "bmax"), archs=("A3",), only=["s4_deadline_grade", "s6_code_review", "s9b_run_code_2turns"], pilot=True)     # the pilot's item 15
+        self.assertEqual(sorted((m, s) for m, s, a, n in blocks), sorted((m, s) for m in ("b", "bmax") for s in ("s4_deadline_grade", "s6_code_review", "s9b_run_code_2turns")))
+        self.assertEqual(sum(b[3] for b in ar.plan()), 500)                                                      # the main plan does not know bmax
 
     def test_a_laptop_that_slept_invalidates_every_model(self):
         self.gateway([])

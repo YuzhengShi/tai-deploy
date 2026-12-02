@@ -12,11 +12,16 @@ What the comparison needs of the gateway's log, and the tag's callbacks do not g
 One JSON line per event in GATEWAY_LOG (the same file and the same `ok` / `fail` events tai_callbacks writes: its readers still work): `request`, `ok`, `fail`.
 With ARCH_CAPTURE_DIR set (the pilot only) the whole request body is also written to <dir>/<call id>.json, to look at it and to try it on the local server.
 
-What this file does for the two hosted models (aliases h, h-writer, b, b-writer; 2026-12-03), each change written in the request's event as `changes`:
+What this file does for the hosted models (aliases h, h-writer, b, b-writer and the pilot's bmax, bmax-writer; 2026-12-03), each change written in the request's event as `changes`:
   - the writers' max_tokens (900 in the host's code) is raised to ARCH_WRITER_MAX_TOKENS (8000): z.ai counts the thinking in the cap and the thinking cannot be switched off, so 900 could
-    end in the middle of the thinking and the writer would have nothing to read; the value asked for and the value sent are both in the event.
-The thinking itself (type enabled, reasoning_effort) is set in config.yaml (`extra_body`), not here. The tag's rule that strips what a client replays of earlier thinking still applies to every
-alias, as it does on the live gateway.
+    end in the middle of the thinking and the writer would have nothing to read; the value asked for and the value sent are both in the event;
+  - the reasoning a client sends back is KEPT (ARCH_REPLAY_THINKING=keep, the default): z.ai's documentation (thinking-mode) says that with tools "thinking blocks should be explicitly
+    preserved and returned together with the tool results" and that on GLM-5.4 preserved thinking is on by default and the complete, unmodified reasoning_content must come back or "performance
+    may degrade and cache hit rates may be affected". The tag's own rule (strip what a client replays: written for DeepSeek and Cerebras, which reject or ignore it) would handicap exactly
+    the architectures that loop on tools (A2, A3), not A1: ARCH_REPLAY_THINKING=strip applies it again (the fallback if z.ai answers HTTP 400 to a replay). The request's event says which
+    mode it was and how many of its assistant messages carried reasoning (`replay`). The same mode for h and b.
+The thinking settings themselves (type enabled, clear_thinking, reasoning_effort) are in config.yaml (`extra_body`), not here; the `ok` and `fail` events carry what LiteLLM sent. The local
+model's alias (and the stand-in's) still gets the tag's strip rule, as on the live gateway.
 """
 import json
 import os
@@ -29,8 +34,9 @@ import tai_callbacks as base  # noqa: E402
 
 LOG = base.LOG
 CAPTURE = os.environ.get("ARCH_CAPTURE_DIR", "")
-HOSTED_ALIASES = ("h", "h-writer", "b", "b-writer")
+HOSTED_ALIASES = ("h", "h-writer", "b", "b-writer", "bmax", "bmax-writer")
 WRITER_MAX_TOKENS = int(os.environ.get("ARCH_WRITER_MAX_TOKENS", "8000") or 8000)
+REPLAY = os.environ.get("ARCH_REPLAY_THINKING", "keep")            # keep (default) | strip: see the docstring
 
 
 def role_of(alias):
@@ -99,10 +105,28 @@ def usage_detail(response_obj, hosted=False):
     return out
 
 
+def replay_counts(messages):
+    """{assistant: how many assistant messages the request carries, with_reasoning: how many of them carry reasoning (a reasoning field of the chat format or a thinking block)}."""
+    n = r = 0
+    for msg in messages or []:
+        if not isinstance(msg, dict) or msg.get("role") != "assistant":
+            continue
+        n += 1
+        content = msg.get("content")
+        blocks = isinstance(content, list) and any(isinstance(b, dict) and b.get("type") in ("thinking", "redacted_thinking") for b in content)
+        if blocks or any(msg.get(f) for f in base.REPLAYED_REASONING_FIELDS):
+            r += 1
+    return {"assistant": n, "with_reasoning": r}
+
+
 class ArchHandler(base.TaiHandler):
     async def async_pre_call_hook(self, user_api_key_dict, cache, data, call_type):
         alias = data.get("model")
-        data = await super().async_pre_call_hook(user_api_key_dict, cache, data, call_type)   # strips replayed reasoning, as the tag's does
+        replay = None
+        if is_hosted(alias):
+            replay = dict(replay_counts(data.get("messages")), mode="keep" if REPLAY == "keep" else "strip")
+        if replay is None or replay["mode"] == "strip":
+            data = await super().async_pre_call_hook(user_api_key_dict, cache, data, call_type)   # strips replayed reasoning, as the tag's does
         changes = {}
         if is_hosted(alias) and role_of(alias) == "writer":
             try:
@@ -124,6 +148,8 @@ class ArchHandler(base.TaiHandler):
             event = {"event": "request", "alias": alias, "role": role_of(alias), "call_id": call_id, "call_type": str(call_type), **anatomy(data)}
             if changes:
                 event["changes"] = changes
+            if replay is not None:
+                event["replay"] = replay
             for key in ("tool_choice", "thinking", "reasoning_effort"):
                 if data.get(key) is not None:
                     event[key] = data.get(key)

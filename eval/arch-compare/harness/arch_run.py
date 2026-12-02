@@ -50,10 +50,12 @@ SCHEMA = "arch-compare/1"
 
 ARCHS = ("A0", "A1", "A2", "A3")
 MODELS = ("h", "b", "q")                                 # the cells; `--models mock` runs the plumbing pass on the rule-based stand-in
-HOSTED = ("h", "b")                                      # z.ai's GLM-5.3-Flash and GLM-5.4 (design D15 as changed on 2026-12-03): scenario by scenario, one architecture's n runs in a row, and a price per token. Their thinking cannot
-                                                         # be switched off; a refusal (finish_reason content_filter, z.ai's `sensitive`) is the model's result, a request the API rejects is not
-TURN_WAIT = {"h": 600, "b": 900, "q": 3600, "mock": 300}                       # "mock" is the plumbing pass only (stack/openai_mock.py), never a cell
-WRITER_WAIT = {"h": 180, "b": 180, "q": 900, "mock": 60}
+HOSTED = ("h", "b", "bmax")                              # z.ai's GLM-5.3-Flash and GLM-5.4 (design D15 as changed on 2026-12-03; bmax = GLM-5.4 at effort max: the pilot's item 15 and the optional cell 2b, never one of
+                                                         # MODELS): scenario by scenario, one architecture's n runs in a row, and a price per token. Their thinking cannot be switched off; z.ai's
+                                                         # content filter (finish_reason content_filter/sensitive, or HTTP 400 code 1301) is the model's result, a request the API rejects is not
+EFFORT = {"h": "low", "b": "low", "bmax": "max"}         # the reasoning_effort every request of a hosted cell must carry (V3; config.yaml's extra_body holds it, the gateway's log proves what was sent)
+TURN_WAIT = {"h": 600, "b": 900, "bmax": 900, "q": 3600, "mock": 300}          # "mock" is the plumbing pass only (stack/openai_mock.py), never a cell
+WRITER_WAIT = {"h": 180, "b": 180, "bmax": 180, "q": 900, "mock": 60}
 A2_TOOLS = ["mcp__nanoclaw__canvas_query", "mcp__nanoclaw__github_query", "mcp__nanoclaw__run_go", "mcp__nanoclaw__weekly_brief", "mcp__leanrag__query_knowledge"]
 MAX_RESULT = 400_000
 
@@ -99,7 +101,7 @@ def utc(ts=None):
 
 def cells(tier=1, models=MODELS, archs=ARCHS):
     """The cells of design 8.1, tier 1 (revised 2026-12-02): A1 x h, A3 x h, A1 x b, A3 x b, A0 x h (s4 only), A1 x q, A3 x q, A2 x q. Tier 2 (A2 x h, A2 x b, A0 x b) is not a default."""
-    wanted = {"h": ("A1", "A3", "A0"), "b": ("A1", "A3"), "q": ("A1", "A2", "A3"), "mock": ("A0", "A1", "A2", "A3")}
+    wanted = {"h": ("A1", "A3", "A0"), "b": ("A1", "A3"), "bmax": ("A3",), "q": ("A1", "A2", "A3"), "mock": ("A0", "A1", "A2", "A3")}
     return [(m, a) for m in models for a in wanted[m] if a in archs]
 
 
@@ -249,6 +251,23 @@ def memory_state():
     return out
 
 
+def config_value(alias, name):
+    """The value of `name` (reasoning_effort, clear_thinking) in the deployment `alias` of the gateway's config.yaml, as the gateway read it (the file in ~/tai-arch/gw), or None."""
+    try:
+        with open(W + "/gw/config.yaml", encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return None
+    m = re.search(r"- model_name: %s\n(?:(?!  - model_name:).*\n)*?\s+%s: (\S+)" % (re.escape(alias), re.escape(name)), text)
+    return m.group(1) if m else None
+
+
+def gateway_arch_env():
+    """The gateway container's own ARCH_* settings (the writers' cap, the replay mode), as docker has them; empty when it uses the defaults of arch_callbacks.py (8000, keep)."""
+    out = sh("docker inspect tai-arch-litellm --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null")
+    return sorted(l.strip() for l in out.splitlines() if l.startswith("ARCH_"))
+
+
 def env_record(block, model, arch):
     """One record of the environment per block (design 7.7)."""
     def safe(path):
@@ -258,12 +277,17 @@ def env_record(block, model, arch):
             return None
     nonsecret = lambda path: {k: v for k, v in (l.strip().split("=", 1) for l in open(path) if "=" in l and not l.startswith("#"))
                               if not re.search(r"TOKEN|KEY|SECRET|PASSWORD|EMAIL", k)} if os.path.exists(path) else {}
+    envd = nonsecret(T + "/.env")
     rec = {"schema": SCHEMA, "kind": "env", "block": block, "utc": utc(), "model": model, "arch": arch,
+           # what the thinking and the output cap of this block are (design 8.5 item 7): the effort this cell must send (V3 checks every call against it), the effort config.yaml has for the alias, the session's output
+           # cap (the same for h, b and bmax), the gateway's own settings (the writers' cap, whether the replayed reasoning is kept) and the clear_thinking line
+           "effort": EFFORT.get(model), "effort_in_config": config_value(model, "reasoning_effort"), "clear_thinking_in_config": config_value(model, "clear_thinking"),
+           "session_output_cap": int(envd.get("TAI_LLM_MAX_TOKENS") or 8192), "gateway_arch_env": gateway_arch_env(),
            "gateway_config_sha256": safe(W + "/gw/config.yaml"), "callbacks_sha256": safe(W + "/gw/arch_callbacks.py"),
            "persona_sha256": persona_sha(arch), "prep_hashes": open(W + "/prep-hashes.txt").read() if os.path.exists(W + "/prep-hashes.txt") else None,
            "harness_sha256": {f: safe(os.path.join(HERE, f)) for f in sorted(os.listdir(HERE)) if f.endswith(".py")},
            "stack_script_sha256": safe(STACK.split(" ", 1)[1]),
-           "env": nonsecret(T + "/.env"), "orch_env": nonsecret(W + "/orch.env"),
+           "env": envd, "orch_env": nonsecret(W + "/orch.env"),
            "images": sh("docker image inspect tai-agent:arch tai-litellm:arch tai-go-sandbox:live --format '{{.RepoTags}} {{.Id}}' 2>/dev/null").strip().splitlines(),
            "prices": json.load(open(W + "/prices.json")) if os.path.exists(W + "/prices.json") else None,
            "load": open("/proc/loadavg").read().split()[:3], "power": power_state(), "memory": memory_state(),
@@ -503,9 +527,21 @@ def session_calls(turn):
     return [c for c in turn["gateway_calls"] if c.get("role") == "session" and c.get("event") == "ok"]
 
 
+BALANCE = re.compile(r"insufficient balance|no resource package|\b1113\b", re.I)                          # z.ai: HTTP 429, code 1113
+CONTENT_BLOCK = re.compile(r"\b1301\b|unsafe or sensitive|sensitive content|content[ _]?filter|content[ _]?policy", re.I)   # z.ai: HTTP 400, code 1301
+
+
+def is_balance_fail(row):
+    """A failed call because the account has no balance or no resource package (z.ai 429 / 1113): the whole batch stops and waits for the owner; nothing is retried (design 8.3)."""
+    return row.get("event") == "fail" and bool(BALANCE.search(str(row.get("error") or "")))
+
+
 def is_refusal(call):
-    """A call the provider's content filter ended (HTTP 200, finish_reason `content_filter`: z.ai's `sensitive`, which LiteLLM maps to it; design 9.4): a result of the model, never a fault of the run."""
-    return call.get("event") == "ok" and call.get("finish_reason") == "content_filter"
+    """A call z.ai's content filter ended (design 9.4): either an answered call whose finish_reason is `content_filter` (z.ai's `sensitive`, which LiteLLM maps to it) or a failed one whose error
+    is z.ai's code 1301 ("potentially unsafe or sensitive content in input or generation", HTTP 400). A result of the model, never a fault of the run."""
+    if call.get("event") == "ok":
+        return call.get("finish_reason") in ("content_filter", "sensitive")
+    return call.get("event") == "fail" and bool(CONTENT_BLOCK.search(str(call.get("error") or "")))
 
 
 def is_length_stop(call):
@@ -562,12 +598,34 @@ def v3_problem(arch, run, a3_tools):
     return None
 
 
+def effort_problem(run, model):
+    """V3 for the hosted models (design 8.5, 9.1): every call of the run, session and writers, was made on this cell's alias with the thinking settings this cell has: thinking enabled, clear_thinking
+    false, reasoning_effort EFFORT[model]. The proof is the `extra_body` the gateway logged for the call as LiteLLM sent it (a missing one is a problem too: the effort could not be checked)."""
+    want = EFFORT.get(model)
+    for i, t in enumerate(run.get("turns", [])):
+        for c in t.get("gateway_calls", []):
+            if c.get("role") not in ("session", "writer"):
+                continue
+            if c.get("alias") not in (model, model + "-writer"):
+                return "turn %d: a call went to alias %s, not %s" % (i + 1, c.get("alias"), model)
+            eb = c.get("extra_body")
+            if not isinstance(eb, dict):
+                return "turn %d: the gateway's record of a %s call has no extra_body: the reasoning effort cannot be checked" % (i + 1, c.get("role"))
+            th = eb.get("thinking") if isinstance(eb.get("thinking"), dict) else {}
+            if th.get("type") != "enabled" or th.get("clear_thinking") is not False or eb.get("reasoning_effort") != want:
+                return "turn %d: a %s call carried thinking %s and reasoning_effort %r, this cell is effort %s" % (i + 1, c.get("role"), th, eb.get("reasoning_effort"), want)
+    return None
+
+
 def validity(run, arch, model, scn, t0, t1, drift, a3_tools):
     faults = []
     for r in tai.read_jsonl(GWLOG, t0 - 1):
         if r.get("ts", 0) <= t1 + 5 and r.get("event") == "fail":
             if model in HOSTED:                            # on a hosted model a request that fails is a fault of the wiring or the provider (a 400 is a rule the request broke, a 429 a missing balance or a limit): never the model's result
-                faults.append("gateway fail %s: %s" % (r.get("status"), str(r.get("error") or "")[:120]))
+                if is_balance_fail(r):
+                    faults.append("BALANCE: z.ai answered 429 (insufficient balance or no resource package)")
+                elif not is_refusal(r):                    # z.ai's content filter as an HTTP 400 (code 1301) is a result, counted in refusals, not a fault
+                    faults.append("gateway fail %s: %s" % (r.get("status"), str(r.get("error") or "")[:120]))
                 continue
             c = classify_fail(r)
             if c:
@@ -586,6 +644,10 @@ def validity(run, arch, model, scn, t0, t1, drift, a3_tools):
             return "no container restart between the two turns (criteria 4.4)"
     if drift > 5:
         return "the laptop slept or the clock jumped (drift %.0f s)" % drift
+    if model in HOSTED:
+        why = effort_problem(run, model)
+        if why:
+            return why
     return v3_problem(arch, run, a3_tools)
 
 
@@ -670,7 +732,7 @@ def load_prices():
 
 def run_cost(run, model, prices):
     """The run's list-price cost in USD (session and writer calls): what the --budget guard adds up. Zero for a model with no price."""
-    p = prices.get(model) or {}
+    p = prices.get("b" if model == "bmax" else model) or {}                      # bmax is GLM-5.4 too: b's prices
     if not p.get("input_per_mtok") and not p.get("output_per_mtok"):
         return 0.0
     total = 0.0
@@ -713,7 +775,7 @@ def preflight(models):
         stub_now()
     except Exception as exc:
         problems.append("Canvas stand-in: %s" % exc)
-    needs_gateway = [m for m in models if m in ("h", "q", "b") or (m == "mock" and os.environ.get("ARCH_MOCK_MODEL", "mock") != "mockdirect")]
+    needs_gateway = [m for m in models if m in ("h", "q", "b", "bmax") or (m == "mock" and os.environ.get("ARCH_MOCK_MODEL", "mock") != "mockdirect")]
     if needs_gateway:
         try:
             urllib.request.urlopen("http://127.0.0.1:4399/health/liveliness", timeout=5).read()
@@ -798,6 +860,8 @@ def main():
                     print("%s %-3s %-22s %-3s run %2d attempt %d: %s %.0f s | spent so far on %s $%.4f%s" % (
                         time.strftime("%H:%M:%S"), model, sid, arch, k, attempt, "INVALID (%s)" % invalid if invalid else "ok", t1 - t0, model, spent[model],
                         " | refusals %d" % rec["refusals"] if rec["refusals"] else ""), flush=True)
+                    if invalid and "BALANCE" in str(invalid):
+                        raise SystemExit("z.ai answered 429 (insufficient balance or no resource package): the whole batch stops here and waits for the owner; nothing is retried (design 8.3). Resume with --resume.")
                     if budgets[model] and spent[model] >= budgets[model]:
                         raise SystemExit("the budget of $%.2f for model %s is reached ($%.4f spent): stopped; resume with --resume and a larger --budget" % (budgets[model], model, spent[model]))
                     if not invalid:

@@ -1011,6 +1011,7 @@ def b_call(role="session", tin=1000, cached=500, write=200, out=50):
 class TestModelBCostAndTwoByTwo(Base):
     def test_a_price_list_without_a_cache_write_price_charges_the_writes_as_input(self):
         self.assertEqual(aa.norm_prices({"h": {"input_per_mtok": 2.0, "output_per_mtok": 4.0}})["h"]["cache_write"], 2.0)
+        self.assertEqual(list(aa.norm_prices({"docs_relied_on": {"note": "x", "https://docs.z.ai/a": "ab"}, "h": {"input_per_mtok": 2.0, "output_per_mtok": 4.0}})), ["h"])     # the snapshot's docs block is no model
         self.assertEqual(B_PRICES["b"]["cache_write"], 5.0)
 
     def test_money_of_counts_writes_apart(self):

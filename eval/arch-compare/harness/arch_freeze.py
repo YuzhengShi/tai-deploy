@@ -25,7 +25,8 @@ FROZEN = [
     "eval/arch-compare/stack/arch_stack.sh", "eval/arch-compare/stack/overlay.manifest", "eval/arch-compare/stack/gw/config.yaml", "eval/arch-compare/stack/gw/arch_callbacks.py",
     "eval/arch-compare/stack/gw/arch_canon.py", "eval/arch-compare/stack/start-llama.ps1", "eval/arch-compare/results/prices-20261202.json", "eval/arch-compare/SCHEMA.md",
     # model B's wiring (design 11.1): the dry run's stand-in and probe, the key script, the assumptions of the course-scale conversion (D16: placeholders until the owner gives them)
-    "eval/arch-compare/stack/anthropic_stub.py", "eval/arch-compare/stack/b_probe.py", "eval/arch-compare/stack/setup_keys.sh", "eval/arch-compare/stack/openai_mock.py",
+    "eval/arch-compare/stack/anthropic_stub.py", "eval/arch-compare/stack/b_probe.py", "eval/arch-compare/stack/b_refusal_e2e.py", "eval/arch-compare/stack/pilot.sh",
+    "eval/arch-compare/stack/setup_keys.sh", "eval/arch-compare/stack/openai_mock.py",
     "eval/arch-compare/criteria/scale-inputs.json",
     # the overlay on the tag's code
     "container/agent-runner/src/arch.ts", "container/agent-runner/src/prefetch.ts", "container/agent-runner/src/pi-runner.ts", "src/container-runner.ts",

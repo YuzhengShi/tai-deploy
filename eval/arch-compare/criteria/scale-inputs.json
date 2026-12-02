@@ -1,0 +1,27 @@
+{
+  "note": "The assumptions of the course-scale conversion (design 10.9, D16). PLACEHOLDERS until the owner gives the real ones: N students, W weeks, T text turns per student per week, V voice minutes per student per week, P patrols per student per week that really call the model. They are not measured and not from the course; the thesis must say so. Kept next to the analysis script and frozen with it (sha256).",
+  "N": 100,
+  "W": 14,
+  "T": 20,
+  "V": 30,
+  "P": 0,
+  "patrol_input_tokens": [165000, 202000],
+  "voice_hour_usd": {
+    "hosted": 4.03,
+    "local_ears_hosted_voice": 1.93,
+    "local": 0.13
+  },
+  "voice_hour_note": "the three tiers of design 5.3 (ch5-lessons.tex:106-109): estimates, not bills; the model's share was priced at DeepSeek's off-peak rate of the time and is not re-estimated for model B",
+  "configs": [
+    {"label": "A3 x B (Opus 5.5), hosted voice", "cell": "b|A3", "voice": "hosted"},
+    {"label": "A3 x H, hosted voice", "cell": "h|A3", "voice": "hosted"},
+    {"label": "A1 x B, hosted voice", "cell": "b|A1", "voice": "hosted"},
+    {"label": "A1 x H, local ears + hosted voice", "cell": "h|A1", "voice": "local_ears_hosted_voice"},
+    {"label": "A1 x Q, local voice", "cell": "q|A1", "voice": "local"}
+  ],
+  "sensitivity": {
+    "T": [5, 20, 60],
+    "V": [0, 30, 90],
+    "h_price_multiplier": [1, 2, 4]
+  }
+}

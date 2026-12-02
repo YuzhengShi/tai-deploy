@@ -24,6 +24,26 @@ model_list:
       stream_timeout: 3600
   - model_name: q-writer
     litellm_params: *local
+  # b: the second hosted model, Claude Opus 5.5 at Anthropic's own API (the owner's own key, typed into ~/tai-arch/keys.env as ANTHROPIC_API_KEY; never the live service's). Thinking cannot be
+  # switched off on it, and no thinking field is sent (adaptive is what an omitted field means). The effort is NOT set here: `extra_body` of this version of LiteLLM goes to Anthropic as a
+  # field of that name (HTTP 400) on the chat-completions route and is not sent at all on the Messages route (measured with the stand-in, 2026-12-02). arch_callbacks.py writes
+  # output_config.effort (medium, design D15) into every request of these aliases, and removes the sampling parameters and the forced tool choice that Claude Opus 5.5 answers with HTTP 400.
+  # pi's Anthropic client (TAI_LLM_API=anthropic-messages) puts the cache markers in and sends the thinking blocks back. No fallback (num_retries 0, no fallbacks below).
+  - model_name: b
+    litellm_params: &opus
+      model: anthropic/claude-opus-5-5
+      api_base: https://api.anthropic.com
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: b-writer
+    litellm_params: *opus
+  # the DRY RUN of b's wiring only (stack/anthropic_stub.py): the same deployment, pointing at the stand-in for Anthropic's API, never a cell of the experiment
+  - model_name: b-dry
+    litellm_params: &opusdry
+      model: anthropic/claude-opus-5-5
+      api_base: http://tai-arch-anstub:8000
+      api_key: sk-ant-stub
+  - model_name: b-dry-writer
+    litellm_params: *opusdry
   # the plumbing pass only (stack/openai_mock.py): a rule-based stand-in with known behaviour, never a cell of the experiment
   - model_name: mock
     litellm_params: &mock

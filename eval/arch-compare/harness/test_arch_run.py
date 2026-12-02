@@ -35,13 +35,28 @@ def turn(arch, n_tools, tools=(), calls=1, nudged=False, visible="a reply", requ
 
 
 class TestPlan(unittest.TestCase):
-    def test_tier_one_is_360_runs(self):
+    def test_tier_one_is_500_runs(self):
+        """Design 8.1 (revised 2026-12-02): A1 x h, A3 x h, A1 x b, A3 x b (70 each), A0 x h (s4: 10), A1 x q, A2 x q, A3 x q (70 each)."""
         blocks = ar.plan()
-        self.assertEqual(sum(b[3] for b in blocks), 360)
+        self.assertEqual(sum(b[3] for b in blocks), 500)
         by = {}
         for m, sid, a, n in blocks:
             by[(m, a)] = by.get((m, a), 0) + n
-        self.assertEqual(by, {("h", "A1"): 70, ("h", "A3"): 70, ("h", "A0"): 10, ("q", "A1"): 70, ("q", "A2"): 70, ("q", "A3"): 70})
+        self.assertEqual(by, {("h", "A1"): 70, ("h", "A3"): 70, ("h", "A0"): 10, ("b", "A1"): 70, ("b", "A3"): 70, ("q", "A1"): 70, ("q", "A2"): 70, ("q", "A3"): 70})
+
+    def test_b_is_planned_like_h_scenario_by_scenario(self):
+        b = ar.plan(models=("b",))
+        self.assertEqual([x[1] for x in b[:2]], [ar.ORDER[0]] * 2)                          # both architectures of one scenario in a row, then the next scenario
+        self.assertEqual(sum(x[3] for x in b), 140)
+        self.assertEqual({x[2] for x in b}, {"A1", "A3"})
+        firsts = {}
+        for m, sid, a, n in b:
+            firsts.setdefault(sid, a)
+        self.assertEqual(len(set(firsts.values())), 2)                                       # the order alternates from one scenario to the next
+
+    def test_tier_two_cells_of_b_are_not_a_default(self):
+        self.assertEqual(ar.cells(1, ("b",)), [("b", "A1"), ("b", "A3")])
+        self.assertEqual(ar.plan(models=("b",), archs=("A0", "A2")), [])
 
     def test_a0_runs_only_s4(self):
         self.assertEqual({b[1] for b in ar.plan() if b[2] == "A0"}, {"s4_deadline_grade"})
@@ -61,14 +76,15 @@ class TestPlan(unittest.TestCase):
 
     def test_pilot_is_every_architecture_on_every_model_six_scenarios_once(self):
         blocks = ar.plan(pilot=True)
-        self.assertEqual(len(blocks), 48)
+        self.assertEqual(len(blocks), 72)
         self.assertTrue(all(n == 1 for *_x, n in blocks))
         self.assertEqual({b[1] for b in blocks}, set(ar.PILOT_SCENARIOS))
-        self.assertEqual({(b[0], b[2]) for b in blocks}, {(m, a) for m in ("h", "q") for a in ar.ARCHS})
+        self.assertEqual({(b[0], b[2]) for b in blocks}, {(m, a) for m in ("h", "b", "q") for a in ar.ARCHS})
 
     def test_the_mock_model_plumbing_pass_has_all_four(self):
         blocks = ar.plan(models=("mock",), pilot=True)
         self.assertEqual(len(blocks), 24)
+        self.assertEqual(len(ar.plan(models=("bdry",), pilot=True)), 24)               # the dry run of model B's wiring: also all four
 
 
 class TestScenarios(unittest.TestCase):
@@ -123,6 +139,76 @@ class TestFaults(unittest.TestCase):
 
     def test_the_runner_apology_is_a_provider_fault(self):
         self.assertTrue(ar.RUNNER_APOLOGY.search("Give me a minute and send it again"))
+
+
+def stops(*calls, visible="a reply", arch="A1", n_tools=0):
+    t = turn(arch, n_tools, visible=visible)
+    t["gateway_calls"] = [dict(c, event="ok") for c in calls]
+    return t
+
+
+class TestModelBRules(unittest.TestCase):
+    """Design 9.4 and 8.3: on B a refusal and the output cap are results of the model; a request that fails is a fault of the wiring or the provider."""
+    scn = {"id": "s1_intro"}
+
+    def setUp(self):
+        self._read = ar.tai.read_jsonl
+
+    def tearDown(self):
+        ar.tai.read_jsonl = self._read
+
+    def gateway(self, rows):
+        ar.tai.read_jsonl = lambda path, since=0: rows
+
+    def test_refusals_and_length_stops_are_recognised_in_both_spellings(self):
+        self.assertTrue(ar.is_refusal({"event": "ok", "stop_reason": "refusal"}))
+        self.assertTrue(ar.is_refusal({"event": "ok", "finish_reason": "content_filter"}))
+        self.assertFalse(ar.is_refusal({"event": "ok", "finish_reason": "stop"}))
+        self.assertFalse(ar.is_refusal({"event": "fail", "finish_reason": "content_filter"}))
+        self.assertTrue(ar.is_length_stop({"event": "ok", "finish_reason": "length"}))
+        self.assertTrue(ar.is_length_stop({"event": "ok", "stop_reason": "max_tokens"}))
+        run = {"turns": [stops({"role": "session", "finish_reason": "content_filter"}, {"role": "writer", "finish_reason": "length"}, {"role": "session", "finish_reason": "stop"})]}
+        self.assertEqual(ar.count_stops(run), {"refusals": 1, "length_stops": 1})
+
+    def test_a_failed_request_on_b_is_invalid_whatever_its_status(self):
+        for status in (400, 401, 404, 529, 500):
+            self.gateway([{"ts": 1, "event": "fail", "status": status, "error": "x"}])
+            why = ar.validity({"turns": [turn("A1", 0)]}, "A1", "b", self.scn, 0, 10, 0.0, 0)
+            self.assertIn("gateway fail %d" % status, why)
+        self.gateway([{"ts": 1, "event": "fail", "status": 400, "error": "bad request"}])
+        self.assertIsNone(ar.validity({"turns": [turn("A1", 0)]}, "A1", "h", self.scn, 0, 10, 0.0, 0))      # on h a 400 is not a transport fault
+
+    def test_a_refusal_is_a_result_not_a_fault(self):
+        self.gateway([])
+        refused = stops({"role": "session", "finish_reason": "content_filter"}, {"role": "session", "finish_reason": "content_filter"}, visible="Something went wrong on my end, send it again")
+        self.assertIsNone(ar.validity({"turns": [refused]}, "A1", "b", self.scn, 0, 10, 0.0, 0))             # the runner's apology after a refusal, and pi's second try: neither makes the run invalid
+        unrefused = stops({"role": "session", "finish_reason": "stop"}, visible="Something went wrong on my end, send it again")
+        self.assertIn("provider-failure", ar.validity({"turns": [unrefused]}, "A1", "b", self.scn, 0, 10, 0.0, 0))
+
+    def test_a_laptop_that_slept_invalidates_every_model(self):
+        self.gateway([])
+        for model in ("h", "b", "q"):
+            self.assertIn("slept", ar.validity({"turns": [turn("A1", 0)]}, "A1", model, self.scn, 0, 10, 9.0, 0))
+
+    def test_cost_with_cache_writes_and_the_dry_run_uses_b_price(self):
+        prices = {"b": {"input_per_mtok": 4.0, "cached_input_per_mtok": 0.2, "cache_write_per_mtok": 5.0, "output_per_mtok": 20.0}}
+        run = {"turns": [{"gateway_calls": [{"event": "ok", "in": 1000, "cached": 500, "cache_write": 200, "out": 50}]}]}
+        want = (300 * 4 + 500 * 0.2 + 200 * 5 + 50 * 20) / 1e6
+        self.assertAlmostEqual(ar.run_cost(run, "b", prices), want, places=12)
+        self.assertAlmostEqual(ar.run_cost(run, "bdry", prices), want, places=12)
+        self.assertEqual(ar.run_cost(run, "h", prices), 0.0)
+        no_write_price = {"b": {"input_per_mtok": 4.0, "cached_input_per_mtok": 0.2, "output_per_mtok": 20.0}}
+        self.assertAlmostEqual(ar.run_cost(run, "b", no_write_price), (300 * 4 + 500 * 0.2 + 200 * 4 + 50 * 20) / 1e6, places=12)   # a list without a write price charges writes as input
+
+    def test_the_budget_guard_counts_what_the_file_already_holds_of_that_model(self):
+        path = tempfile.mktemp()
+        with open(path, "w") as f:
+            f.write(json.dumps({"kind": "env", "model": "b"}) + "\n")
+            f.write(json.dumps({"model_alias": "b", "cost_usd_list": 1.25}) + "\n")
+            f.write(json.dumps({"model_alias": "b", "cost_usd_list": 0.75, "invalid": "x"}) + "\n")      # invalid attempts cost money too
+            f.write(json.dumps({"model_alias": "h", "cost_usd_list": 9.0}) + "\n")
+        self.assertAlmostEqual(ar.spent_in(path, "b"), 2.0)
+        self.assertEqual(ar.spent_in(path + ".none", "b"), 0.0)
 
 
 class TestCostAndTimings(unittest.TestCase):

@@ -10,6 +10,18 @@
   "output_per_mtok": 0.5,
   "note": "USD per million tokens, as the page's table lists them on the fetch date; cached-input storage 'Limited-time Free'. List price: the experiment's keys are pay-as-you-go, so this is also what is charged."
  },
+ "b": {
+  "provider": "Anthropic (Claude API)",
+  "model": "Claude Opus 5.5 (claude-opus-5-5)",
+  "page": null,
+  "fetched": null,
+  "status": "TEMPORARY: the figures of the claude-api reference's table (cached 2026-11-03) that the design session gave (design 6.5). On run day read Anthropic's official pricing page (with the owner's permission) and the z.ai page, and record page, date, sha256 and the price here",
+  "input_per_mtok": 4.0,
+  "cached_input_per_mtok": 0.2,
+  "cache_write_per_mtok": 5.0,
+  "output_per_mtok": 20.0,
+  "note": "USD per million tokens. cache_write is the five-minute write (1.25x the input price, the reference's figure; pi's own client asks for the five-minute cache), cached_input is the cache read (0.05x). Thinking tokens are output tokens."
+ },
  "q": {
   "provider": "local (llama.cpp on the owner's laptop)",
   "model": "Qwen3-4B-Instruct-2507 Q4_K_M",

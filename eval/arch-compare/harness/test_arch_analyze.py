@@ -997,5 +997,116 @@ class TestEdgeCases(Base):
         self.assertEqual(a, b)
 
 
+# ----------------------------------------------------------------------------------------------- model B: cache writes, the 2x2 (9.6), the course-scale conversion (10.9)
+B_PRICES = aa.norm_prices({"h": {"input_per_mtok": 1.0, "cached_input_per_mtok": 0.1, "output_per_mtok": 4.0, "source": "unit test", "date": "2026-12-02"},
+                           "b": {"input_per_mtok": 4.0, "cached_input_per_mtok": 0.2, "cache_write_per_mtok": 5.0, "output_per_mtok": 20.0, "source": "unit test", "date": "2026-12-02"}})
+
+
+def b_call(role="session", tin=1000, cached=500, write=200, out=50):
+    c = gcall(role, 2.0, tin, cached, out)
+    c["cache_write"] = write
+    return c
+
+
+class TestModelBCostAndTwoByTwo(Base):
+    def test_a_price_list_without_a_cache_write_price_charges_the_writes_as_input(self):
+        self.assertEqual(aa.norm_prices({"h": {"input_per_mtok": 2.0, "output_per_mtok": 4.0}})["h"]["cache_write"], 2.0)
+        self.assertEqual(B_PRICES["b"]["cache_write"], 5.0)
+
+    def test_money_of_counts_writes_apart(self):
+        p = B_PRICES["b"]
+        self.assertAlmostEqual(aa.money_of(300, 500, 50, p, True, 200), (300 * 4 + 500 * 0.2 + 200 * 5 + 50 * 20) / 1e6)
+        self.assertAlmostEqual(aa.money_of(300, 500, 50, p, False, 200), (1000 * 4 + 50 * 20) / 1e6)       # all uncached: reads and writes both at the input price
+
+    def test_a_turn_with_cache_writes_is_priced_three_ways(self):
+        t = turn("A3", writer=False)
+        t["gateway_calls"] = [b_call()]
+        m = aa.turn_metrics(t, B_PRICES["b"])
+        self.assertAlmostEqual(m["money_total"], (300 * 4 + 500 * 0.2 + 200 * 5 + 50 * 20) / 1e6)
+        self.assertAlmostEqual(m["money_nocache_total"], (1000 * 4 + 50 * 20) / 1e6)
+        self.assertEqual((m["in"], m["cached"], m["cache_write"], m["uncached"]), (1000, 500, 200, 500))     # writes are not cache hits: they stay in the uncached tokens
+
+    def test_upgrade_verdicts(self):
+        self.assertEqual(aa.upgrade_verdict(9, 10, 5, 10)["verdict"], aa.UP_BOUGHT)
+        self.assertEqual(aa.upgrade_verdict(7, 10, 5, 10)["verdict"], aa.UP_NOT)
+        self.assertEqual(aa.upgrade_verdict(1, 10, 0, 10)["verdict"], aa.NEITHER)
+        self.assertEqual(aa.upgrade_verdict(2, 10, 8, 10)["verdict"], aa.UP_WORSE)
+        self.assertEqual(aa.upgrade_verdict(0, 0, 0, 0)["verdict"], aa.NOT_RUN)
+
+    def four_cells(self, **tk):
+        """h A1 reads no code, h A3 half the time, b A1 never, b A3 nearly always; everything else delivered."""
+        return (cell("A1", "h", {"s6_code_review": 0}, **tk) + cell("A3", "h", {"s6_code_review": 5}, **tk) + cell("A1", "b", {"s6_code_review": 0}, **tk) + cell("A3", "b", {"s6_code_review": 9}, **tk))
+
+    def test_the_four_differences_and_where_the_money_goes(self):
+        res = analyse(self.four_cells(), prices=B_PRICES)
+        tb = res["twobytwo"]
+        self.assertEqual(tb["status"], "ok")
+        t4 = {(r["axis"], r["upgrade"]): r for r in tb["rows"] if r["task_type"] == "T4"}
+        self.assertEqual(t4[("model", "A1 b")]["verdict"], aa.NEITHER)          # 0 against 0: neither delivers
+        self.assertEqual(t4[("model", "A3 b")]["verdict"], aa.UP_BOUGHT)        # 9 against 5
+        self.assertEqual(t4[("architecture", "A3 h")]["verdict"], aa.UP_BOUGHT)  # 5 against 0
+        self.assertEqual(t4[("architecture", "A3 b")]["verdict"], aa.UP_BOUGHT)
+        s4 = next(s for s in tb["summary"] if s["task_type"] == "T4")
+        self.assertIn("both", s4["where"])
+        self.assertTrue(any(i.startswith("model:") for i in s4["interactions"]))   # the two model swaps point different ways: reported, not merged
+        t1 = next(s for s in tb["summary"] if s["task_type"] == "T1")
+        self.assertIn("neither", t1["where"])                                       # everything delivered everywhere: the cheapest cell does as well
+
+    def test_the_money_beside_each_upgrade(self):
+        res = analyse(self.four_cells(), prices=B_PRICES)
+        r = next(r for r in res["twobytwo"]["rows"] if (r["task_type"], r["axis"], r["upgrade"]) == ("T4", "model", "A3 b"))
+        # per turn: session call tin 1000, cached 800, out 50 and a writer call 500/0/100 (turn(): no cache writes); h: (200*1 + 800*.1 + 50*4 + 500*1 + 100*4)/1e6; b: (200*4 + 800*.2 + 50*20 + 500*4 + 100*20)/1e6
+        h = (200 + 80 + 200 + 500 + 400) / 1e6
+        b = (800 + 160 + 1000 + 2000 + 2000) / 1e6
+        self.assertAlmostEqual(r["extra_money_per_turn"], b - h)
+        nc_h, nc_b = (1000 * 1 + 50 * 4 + 500 * 1 + 100 * 4) / 1e6, (1000 * 4 + 50 * 20 + 500 * 4 + 100 * 20) / 1e6
+        self.assertAlmostEqual(r["extra_money_per_turn_nocache"], nc_b - nc_h)
+
+    def test_a_missing_cell_leaves_the_block_out_and_says_why(self):
+        res = analyse(cell("A1", "h") + cell("A3", "h") + cell("A1", "b"), prices=B_PRICES)
+        self.assertTrue(res["twobytwo"]["status"].startswith("not computed"))
+        self.assertIn("b A3", res["twobytwo"]["status"].replace("|", " ").replace("b A3", "b A3"))
+
+    def test_an_unclean_cell_is_not_judged(self):
+        runs = self.four_cells()
+        for r in runs:
+            if r["arch"] == "A3" and r["model_alias"] == "b" and r["k"] <= 2:
+                r["invalid"] = "provider 5xx"
+        res = analyse(runs, prices=B_PRICES)
+        self.assertTrue(all(r["verdict"] == aa.NOT_CLEAN for r in res["twobytwo"]["rows"] if "A3 b" in (r["upgrade"], r["base"]) and r["task_type"] in ("T3", "T4")))
+
+    def test_the_b_predictions_are_computed(self):
+        res = analyse(self.four_cells(), prices=B_PRICES)
+        ids = {p["id"]: p for p in res["predictions"]}
+        for k in ("B1", "B2", "B3", "B4a", "B4b"):
+            self.assertIn(k, ids)
+        self.assertEqual(ids["B2"]["status"], "held")                              # nothing bought by the model on T1, T2, T3, T6, T7: everything delivered already
+        self.assertEqual(ids["B3"]["status"], "held")
+        self.assertEqual(ids["B1"]["status"], "held")                              # A3 x B delivers 9/10 on s6 where A3 x H delivers 5/10
+        self.assertEqual(ids["B4a"]["status"], "did not hold")                     # 4.0 against 1.0 per Mtoken is 4x, not 20x
+
+    def test_the_scale_conversion(self):
+        inputs = {"path": "criteria/scale-inputs.json", "sha256": "x", "data": {"N": 10, "W": 2, "T": 3, "V": 60, "P": 0, "voice_hour_usd": {"hosted": 6.0, "local": 0.1},
+                                                                                  "configs": [{"label": "L", "cell": "h|A3", "voice": "hosted"}, {"label": "M", "cell": "b|A3", "voice": "hosted"}, {"label": "Z", "cell": "q|A1", "voice": "local"}],
+                                                                                  "sensitivity": {"T": [1, 2], "V": [0], "h_price_multiplier": [2]}}}
+        res = analyse(cell("A3", "h") + cell("A3", "b"), prices=B_PRICES, scale=inputs)
+        sc = res["scale"]
+        self.assertEqual(sc["status"], "ok")
+        h = next(r for r in sc["configs"] if r["cell"] == "h|A3")
+        per_turn = (200 + 80 + 200 + 500 + 400) / 1e6
+        self.assertAlmostEqual(h["money_per_turn_mean"]["cache_price"], per_turn)
+        self.assertAlmostEqual(h["term"]["cache_price"]["per_student_term"], 2 * (3 * per_turn + 60 / 60 * 6.0))     # W x (T x money + V/60 x voice per hour)
+        self.assertAlmostEqual(h["term"]["cache_price"]["n_students_term"], 10 * 2 * (3 * per_turn + 6.0))
+        self.assertEqual([x["T"] for x in h["sensitivity"]], [1, 2])
+        self.assertAlmostEqual(h["price_rise"][0]["per_student_term"]["cache_price"], 2 * (3 * 2 * per_turn + 6.0))      # the price rise multiplies the text money, not the voice estimate
+        self.assertEqual(next(r for r in sc["configs"] if r["cell"] == "q|A1")["status"], "not run")
+        self.assertIn("## 13. Course scale", aa.build_report(res))
+        self.assertIn("## 12. The 2x2", aa.build_report(res))
+
+    def test_without_an_inputs_file_the_scale_block_says_so(self):
+        res = analyse(cell("A3", "h"), prices=B_PRICES)
+        self.assertTrue(res["scale"]["status"].startswith("not computed"))
+
+
 if __name__ == "__main__":
     unittest.main()

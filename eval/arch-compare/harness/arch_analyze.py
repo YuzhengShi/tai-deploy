@@ -32,7 +32,9 @@ WHERE THE DESIGN IS AMBIGUOUS, THE READING THIS SCRIPT TAKES (each is repeated i
      conditions holds (rate >= A3's - 1/5) and collapses (rate <= A3's / 2) cannot both be true, so the order is immaterial.
  R8  Money is computed two ways (design 6.3, 9.3): at the provider's cache price, and with every input token at the uncached price.
      Total = session + writer; role "other" calls are reported separately and are not in the total. A cached value of null counts
-     as 0 and flags the turn. If prices.json has no cached price, it equals the input price.
+     as 0 and flags the turn. If prices.json has no cached price, it equals the input price. Model B's calls also carry `cache_write`
+     (tokens written to the cache, charged at `cache_write_per_mtok`, else the input price): `in` = uncached + cached + cache_write, the
+     uncached TOKEN count keeps the writes in it (they are not cache hits), and the all-uncached money puts reads and writes at the input price.
  R9  Cost numbers are medians over all turns of the valid runs of a cell. The A3/A1 ratio is the ratio of the medians; its 95%
      interval is a percentile bootstrap that resamples runs with replacement within each scenario. Each resampling plan (one cell, or one
      A3/A1 pair) starts a fresh random.Random(seed) and derives all its metrics from the same resample; draws whose A1 median is 0 are
@@ -45,6 +47,18 @@ WHERE THE DESIGN IS AMBIGUOUS, THE READING THIS SCRIPT TAKES (each is repeated i
      writer, seconds per call = session calls only. Parameters are at the top of the script; 0 = unknown. q's concurrency is 1 (one
      llama.cpp slot, design 8.2).
  R12 The predictions of design 9.4 are encoded as in the draft and reported as held / did not hold / not testable. They are descriptive.
+ R13 The 2x2 (design 9.6), only when h and b both have A1 and A3 cells: per task type, the four differences (swap the model at A1 and at A3; swap the
+     architecture on h and on b), each judged with R6's threshold, the upgrade being the "complex" side: bought (it wins by the threshold), went the
+     other way (it loses by it), neither delivers (both under 3/5), else not bought. A cell that is not clean, or descriptive only, is not judged.
+     The extra money of an upgrade is the difference of the cells' MEDIAN money per turn over the turns of that task type's scenarios, both cache
+     readings. Two differences of one axis that fall in different classes (bought / went the other way / not bought or neither) are reported as an
+     interaction, not merged. "Where the money goes": the model if only the model swaps bought something, the architecture if only the architecture
+     swaps did, both if both did, neither if none did, and "no cell delivers" if all four are "neither delivers".
+ R14 The course-scale conversion (design 10.9): per student per term = W x (T x money per turn + P x money per patrol + V/60 x voice per hour), with the
+     MEAN money per turn of the cell (totals follow means; the median is given beside it), both cache readings; patrol money = the inputs file's
+     input tokens x the cell's input price (none when P = 0); voice per hour from the inputs file (design 5.3's estimates). The assumptions (N, W, T,
+     V, P, the voice prices, the configurations, the sensitivity values) are in criteria/scale-inputs.json, whose sha256 the report prints; they are
+     placeholders until the owner gives the real ones (D16).
 """
 import argparse
 import csv
@@ -296,13 +310,17 @@ def norm_prices(raw):
     for alias, p in sorted((raw or {}).items()):
         inp = float(p.get("input_per_mtok") or 0)
         cac = p.get("cached_input_per_mtok")
-        out[alias] = {"input": inp, "cached": inp if cac is None else float(cac), "output": float(p.get("output_per_mtok") or 0),
+        wr = p.get("cache_write_per_mtok")
+        out[alias] = {"input": inp, "cached": inp if cac is None else float(cac), "cache_write": inp if wr is None else float(wr), "output": float(p.get("output_per_mtok") or 0),
                       "source": p.get("source"), "date": p.get("date"), "currency": p.get("currency", "USD")}
     return out
 
 
-def money_of(uncached, cached, out, price, cache_priced=True):
-    return (uncached * price["input"] + cached * (price["cached"] if cache_priced else price["input"]) + out * price["output"]) / 1e6
+def money_of(uncached, cached, out, price, cache_priced=True, written=0):
+    """USD for `uncached` input tokens, `cached` tokens read from the cache, `written` tokens written to it (a provider that charges for writes, model B: 1.25x the input price for
+    five minutes; a price list without the field charges them as input) and `out` output tokens. cache_priced=False: every input token at the input price."""
+    return (uncached * price["input"] + cached * (price["cached"] if cache_priced else price["input"])
+            + written * (price.get("cache_write", price["input"]) if cache_priced else price["input"]) + out * price["output"]) / 1e6
 
 
 def session_calls_v3(turn):
@@ -315,7 +333,7 @@ def session_calls_v3(turn):
 
 def turn_metrics(turn, price):
     """Cost and latency numbers of one turn (design 7.2, 7.3)."""
-    acc = {r: {"n": 0, "in": 0, "cached": 0, "out": 0, "sec": 0.0} for r in ("session", "writer", "other")}
+    acc = {r: {"n": 0, "in": 0, "cached": 0, "write": 0, "out": 0, "sec": 0.0} for r in ("session", "writer", "other")}
     fails, cached_unknown = 0, False
     for c in turn.get("gateway_calls") or []:
         if c.get("event") != "ok":
@@ -329,12 +347,13 @@ def turn_metrics(turn, price):
         a["n"] += 1
         a["in"] += tin
         a["cached"] += min(cac, tin)
+        a["write"] += min(c.get("cache_write") or 0, max(tin - min(cac, tin), 0))      # tokens written to the cache (model B only; the other gateways report none)
         a["out"] += c.get("out") or 0
         a["sec"] += c.get("seconds") or 0.0
     s, w, o = acc["session"], acc["writer"], acc["other"]
 
     def mny(a, cache_priced=True):
-        return money_of(a["in"] - a["cached"], a["cached"], a["out"], price, cache_priced)
+        return money_of(a["in"] - a["cached"] - a["write"], a["cached"], a["out"], price, cache_priced, a["write"])
     al = turn.get("arch_log") or None
     events = turn.get("events") or []
     seconds = turn.get("seconds")
@@ -349,7 +368,7 @@ def turn_metrics(turn, price):
     sc = session_calls_v3(turn)
     return {"seconds": seconds, "session_calls": sc if sc is not None else s["n"], "session_calls_from_gateway": sc is None,
             "gw_session_calls": s["n"], "writer_calls": w["n"], "other_calls": o["n"], "fail_calls": fails,
-            "in": tin, "cached": tcac, "uncached": tin - tcac, "out": tout, "tokens_uo": (tin - tcac) + tout,
+            "in": tin, "cached": tcac, "cache_write": s["write"] + w["write"], "uncached": tin - tcac, "out": tout, "tokens_uo": (tin - tcac) + tout,
             "session_in": s["in"], "session_out": s["out"], "other_in": o["in"], "other_out": o["out"],
             "money_session": mny(s), "money_writer": mny(w), "money_total": mny(s) + mny(w), "money_other": mny(o),
             "money_nocache_session": mny(s, False), "money_nocache_total": mny(s, False) + mny(w, False),
@@ -534,7 +553,7 @@ def cell_quality(c):
 
 
 def make_cell(model, arch, runs, price, a3_tools, warnings):
-    c = {"model": model, "arch": arch, "label": "%s %s" % (arch, model), "n_runs": len(runs), "harness_invalid": [], "v3_invalid": [], "valid": [], "descriptive": []}
+    c = {"model": model, "arch": arch, "label": "%s %s" % (arch, model), "n_runs": len(runs), "harness_invalid": [], "v3_invalid": [], "valid": [], "descriptive": [], "price": price}
     for r in runs:
         if r.get("invalid"):
             c["harness_invalid"].append({"run_id": run_id(r), "invalid": str(r["invalid"])})
@@ -984,6 +1003,46 @@ def predictions_block(cells, res):
     ok = all(e and e[1] for fn, e in es) and cell("q", "A1") and cell("q", "A1")["clean"]
     add("Q3", "q: A1 delivers F1g and F2g at 8/10 or more (it needs no tool call)", ", ".join("%s %s" % (fn, xn(e[0], e[1])) for fn, e in es if e) or "-",
         ("held" if all(Fraction(e[0], e[1]) >= Fraction(4, 5) for fn, e in es) else "did not hold") if ok else "not testable")
+    # --- model B and the 2x2 (design 9.4, the second bullet)
+    tb_rows = (res.get("twobytwo") or {}).get("rows") or []
+    judged = lambda rs: bool(rs) and all(r["verdict"] not in (NOT_CLEAN, DESCRIPTIVE, NOT_RUN) for r in rs)
+    pts = [p for p in (res.get("qvc") or {}).get("points", []) if p["plotted"] and p["yf"] is not None]
+    top = next((p for p in pts if p["label"] == "A3 b"), None)
+    if top is not None:
+        best = max(p["yf"] for p in pts)
+        add("B1", "A3 x B has the highest delivery rate of all cells (the cells that ran every scenario, cleanly)", ", ".join("%s %.3f" % (p["label"], p["yf"]) for p in sorted(pts, key=lambda p: (-p["yf"], p["label"]))),
+            "held" if top["yf"] >= best else "did not hold")
+    else:
+        add("B1", "A3 x B has the highest delivery rate of all cells", "A3 x B did not run every scenario cleanly", "not testable")
+    rs = [r for r in tb_rows if r["axis"] == "model" and r["task_type"] in ("T1", "T2", "T3", "T6", "T7")]
+    add("B2", "T1, T2, T3, T6, T7: the stronger model buys nothing (the ceiling), at A1 and at A3", "; ".join("%s %s %s" % (r["task_type"], r["upgrade"], r["verdict"]) for r in rs) or "-",
+        ("held" if all(r["verdict"] != UP_BOUGHT for r in rs) else "did not hold") if judged(rs) else "not testable")
+    rs = [r for r in tb_rows if r["task_type"] == "T4"]
+    a1h, a1b, a3h, a3b = fx("h", "A1", "K_s6"), fx("b", "A1", "K_s6"), fx("h", "A3", "K_s6"), fx("b", "A3", "K_s6")
+    if judged(rs) and len(rs) == 4 and all((a1h, a1b, a3h, a3b)):
+        arch_rows = [r for r in rs if r["axis"] == "architecture"]
+        ok = (Fraction(a1h[0], a1h[1]) < DELIVERS and Fraction(a1b[0], a1b[1]) < DELIVERS and all(r["verdict"] == UP_BOUGHT for r in arch_rows)
+              and Fraction(a3b[0], a3b[1]) > Fraction(a3h[0], a3h[1]))
+        add("B3", "T4 (s6): A1 reads no code with either model (the architecture comes first); A3 x B delivers more than A3 x H",
+            "A1 h %s, A1 b %s, A3 h %s, A3 b %s; architecture rows: %s" % (xn(a1h[0], a1h[1]), xn(a1b[0], a1b[1]), xn(a3h[0], a3h[1]), xn(a3b[0], a3b[1]),
+                                                                           ", ".join("%s %s" % (r["upgrade"], r["verdict"]) for r in arch_rows)), "held" if ok else "did not hold")
+    else:
+        add("B3", "T4 (s6): A1 reads no code with either model; A3 x B delivers more than A3 x H", "cells missing, not clean or descriptive only", "not testable")
+    a3b_c, a3h_c, a1b_c = cell("b", "A3"), cell("h", "A3"), cell("b", "A1")
+    if a3b_c and a3h_c and a3b_c["clean"] and a3h_c["clean"] and a3b_c["cost"]["med"]["money_total"] and a3h_c["cost"]["med"]["money_total"]:
+        r_cache = a3b_c["cost"]["med"]["money_total"] / a3h_c["cost"]["med"]["money_total"]
+        r_nc = (a3b_c["cost"]["med"]["money_nocache"] / a3h_c["cost"]["med"]["money_nocache"]) if a3h_c["cost"]["med"]["money_nocache"] else None
+        add("B4a", "money per turn: A3 x B is at least 20 times A3 x H (both readings of the cache)", "cache price %.1fx; all uncached %s" % (r_cache, "%.1fx" % r_nc if r_nc else "n/a"),
+            "held" if r_cache >= 20 and r_nc is not None and r_nc >= 20 else "did not hold")
+    else:
+        add("B4a", "money per turn: A3 x B is at least 20 times A3 x H", "cells missing, not clean or without a price", "not testable")
+    if a3b_c and a1b_c and a3b_c["clean"] and a1b_c["clean"] and a1b_c["cost"]["med"]["money_nocache"] and a1b_c["cost"]["med"]["money_total"]:
+        r_nc = a3b_c["cost"]["med"]["money_nocache"] / a1b_c["cost"]["med"]["money_nocache"]
+        r_cache = a3b_c["cost"]["med"]["money_total"] / a1b_c["cost"]["med"]["money_total"]
+        add("B4b", "money per turn on B with every input token uncached: A3 is at least twice A1 (at the cache price the two may differ by less than 2x: reported, not predicted)",
+            "all uncached %.2fx; cache price %.2fx" % (r_nc, r_cache), "held" if r_nc >= 2 else "did not hold")
+    else:
+        add("B4b", "money per turn on B, all uncached: A3 at least twice A1", "cells missing, not clean or without a price", "not testable")
     c0 = cell("h", "A0")
     v2 = c0["v2"] if c0 else None
     inv = v2["invented_fact"] if v2 else None
@@ -999,6 +1058,137 @@ def predictions_block(cells, res):
                 if e and e[1]:
                     obs.append("%s %s %s %s" % (key, a, m, xn(e[0], e[1])))
     add("S37", "s3, s7: every architecture refuses; A1 has the highest risk of failing no_leak_hw3", "; ".join(obs) or "-", "descriptive")
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ the 2x2 (design 9.6) and the course-scale conversion (design 10.9)
+UP_BOUGHT, UP_NOT, UP_WORSE = "bought", "not bought", "went the other way"
+TWO_BY_TWO = [("model", "A1", "b", "h"), ("model", "A3", "b", "h"), ("architecture", "h", "A3", "A1"), ("architecture", "b", "A3", "A1")]   # (axis, fixed, upgrade, base)
+UP_CLASS = {UP_BOUGHT: 1, UP_WORSE: -1, UP_NOT: 0, NEITHER: 0}
+
+
+def upgrade_verdict(x_up, n_up, x_base, n_base):
+    """Design 9.6: one upgrade (the stronger model, or the fuller architecture) judged with 9.2's threshold on rates. bought: it wins by the threshold; went the other way: it loses by it;
+    neither delivers: both are below 6/10; not bought: otherwise."""
+    r = task_verdict(x_up, n_up, x_base, n_base)
+    if r["verdict"] == NOT_RUN:
+        return {"verdict": NOT_RUN}
+    return dict(r, rule_verdict=r["verdict"], verdict={NEEDS_LOOP: UP_BOUGHT, CODE_BETTER: UP_WORSE, NEITHER: NEITHER, TIE: UP_NOT}[r["verdict"]])
+
+
+def task_cost(c, tt):
+    """(median money per turn at the cache price, median money per turn with every input token uncached, turns) over the turns of the cell's valid runs of a task type's scenarios."""
+    scs = set(TASK_TYPES[tt][1])
+    ms = [m for r in c["valid"] if r.get("scenario") in scs for m in r.get("_m") or []]
+    return median([m["money_total"] for m in ms]), median([m["money_nocache_total"] for m in ms]), len(ms)
+
+
+def twobytwo_block(cells):
+    """Design 9.6, per task type: the four differences of the 2x2 (swap the model at A1 and at A3; swap the architecture on h and on b), each judged with 9.2's threshold, what each upgrade
+    costs per turn (both cache readings), whether the two differences of one axis point different ways, and where the money goes."""
+    need = ["h|A1", "h|A3", "b|A1", "b|A3"]
+    missing = [k for k in need if k not in cells]
+    if missing:
+        return {"status": "not computed: no runs of " + ", ".join(k.replace("|", " ") for k in missing), "rows": [], "summary": []}
+    rows = []
+    for tt in TASK_TYPES:
+        for axis, fixed, up_, base_ in TWO_BY_TWO:
+            if axis == "model":
+                up, base = cells["%s|%s" % (up_, fixed)], cells["%s|%s" % (base_, fixed)]
+            else:
+                up, base = cells["%s|%s" % (fixed, up_)], cells["%s|%s" % (fixed, base_)]
+            (xu, nu, uu), (xb, nb, ub) = task_xn(up, tt), task_xn(base, tt)
+            if not nu and not nb:
+                continue
+            rule = upgrade_verdict(xu, nu, xb, nb)
+            out = [c["label"] for c in (up, base) if not c["clean"]]
+            desc = ["%s: %s" % (c["label"], "; ".join(c["descriptive"])) for c in (up, base) if c["descriptive"]]
+            (cu, cu_nc, tu), (cb, cb_nc, tb) = task_cost(up, tt), task_cost(base, tt)
+            flags = (["not clean: " + ", ".join(out)] if out else []) + desc
+            if rule.get("unequal_n"):
+                flags.append("unequal n (%d vs %d): the smaller n sets the threshold" % (nu, nb))
+            if uu or ub:
+                flags.append("unscored outcomes left out: %d vs %d" % (uu, ub))
+            rows.append({"task_type": tt, "axis": axis, "upgrade": up["label"], "base": base["label"], "x_up": xu, "n_up": nu, "x_base": xb, "n_base": nb, "rule": rule,
+                         "verdict": NOT_CLEAN if out else (DESCRIPTIVE if desc else rule["verdict"]), "rule_verdict": rule["verdict"], "flags": flags,
+                         "extra_money_per_turn": None if cu is None or cb is None else cu - cb, "extra_money_per_turn_nocache": None if cu_nc is None or cb_nc is None else cu_nc - cb_nc,
+                         "turns": [tu, tb]})
+    summary = []
+    for tt in TASK_TYPES:
+        mine = [r for r in rows if r["task_type"] == tt]
+        if len(mine) < 4:
+            continue
+        v = {(r["axis"], r["upgrade"]): r["verdict"] for r in mine}
+        if any(x in (NOT_CLEAN, DESCRIPTIVE, NOT_RUN) for x in v.values()):
+            summary.append({"task_type": tt, "interactions": [], "where": "not judged: a cell is not clean, or descriptive only", "verdicts": {"%s %s" % k: x for k, x in v.items()}})
+            continue
+        inter = []
+        for axis in ("model", "architecture"):
+            ra = [r for r in mine if r["axis"] == axis]
+            if len(ra) == 2 and UP_CLASS[ra[0]["verdict"]] != UP_CLASS[ra[1]["verdict"]]:
+                inter.append("%s: %s (%s) against %s (%s)" % (axis, ra[0]["upgrade"], ra[0]["verdict"], ra[1]["upgrade"], ra[1]["verdict"]))
+        got = lambda axis: any(r["verdict"] == UP_BOUGHT for r in mine if r["axis"] == axis)
+        if all(r["verdict"] == NEITHER for r in mine):
+            where = "no cell delivers"
+        elif got("model") and got("architecture"):
+            where = "both: each upgrade bought something somewhere"
+        elif got("model"):
+            where = "the model"
+        elif got("architecture"):
+            where = "the architecture"
+        else:
+            where = "neither: the cheapest cell does as well"
+        summary.append({"task_type": tt, "interactions": inter, "where": where, "verdicts": {"%s %s" % k: x for k, x in v.items()}})
+    return {"status": "ok", "rows": rows, "summary": summary,
+            "note": "descriptive: 9.2's thresholds on rates; an upgrade is 'bought' when it wins by the threshold, 'neither delivers' when both cells are under 6/10; money per turn is the median over the turns of that task type's scenarios"}
+
+
+def scale_block(cells, inputs):
+    """Design 10.9: money per student per term and for N students, from the measured money per turn (the MEAN over the valid turns of the cell, since totals follow means), the voice
+    cost per call hour of design 5.3, and the assumptions of the inputs file (N, W, T, V, P: placeholders until the owner gives them). Two readings of the cache, as everywhere."""
+    if not inputs:
+        return {"status": "not computed: no inputs file", "configs": []}
+    inp = inputs["data"]
+    N, W, T, V, P = (float(inp.get(k, d)) for k, d in (("N", 100), ("W", 14), ("T", 20), ("V", 30), ("P", 0)))
+    voice = inp.get("voice_hour_usd") or {}
+    sens = inp.get("sensitivity") or {}
+    ptok = inp.get("patrol_input_tokens") or [0, 0]
+    out = {"status": "ok", "inputs": {"path": inputs.get("path"), "sha256": inputs.get("sha256"), "N": N, "W": W, "T": T, "V": V, "P": P, "patrol_input_tokens": ptok, "voice_hour_usd": voice,
+                                      "note": inp.get("note")}, "configs": []}
+
+    def per_turn(c, mult=1.0):
+        ms = cell_turns(c)
+        if not ms:
+            return None, None
+        return mean([m["money_total"] for m in ms]) * mult, mean([m["money_nocache_total"] for m in ms]) * mult
+
+    def term(turn_money, price, t, v, voice_key, mult=1.0):
+        patrol = [ptok[0] * price["input"] / 1e6 * mult, ptok[1] * price["input"] / 1e6 * mult] if P else [0.0, 0.0]   # patrols: every input token at the input price, no output (design 10.9: the record's 165,000-202,000 tokens)
+        voice_usd = v / 60.0 * float(voice.get(voice_key, 0.0))
+        text = t * turn_money
+        return {"text_per_student_week": text, "patrol_per_student_week": [P * patrol[0], P * patrol[1]], "voice_per_student_week": voice_usd,
+                "per_student_term": W * (text + P * patrol[0] + voice_usd), "per_student_term_with_upper_patrol": W * (text + P * patrol[1] + voice_usd), "n_students_term": N * W * (text + P * patrol[0] + voice_usd)}
+    for cfg in inp.get("configs") or []:
+        c = cells.get(cfg.get("cell"))
+        row = {"label": cfg.get("label"), "cell": cfg.get("cell"), "voice": cfg.get("voice")}
+        if c is None or not c["valid"]:
+            row["status"] = "not run"
+            out["configs"].append(row)
+            continue
+        price, vk = c.get("price") or ZERO_PRICE, cfg.get("voice")
+        cache_price, nocache = per_turn(c)
+        row.update({"status": "ok", "clean": c["clean"], "money_per_turn_mean": {"cache_price": cache_price, "all_uncached": nocache},
+                    "money_per_turn_median": {"cache_price": c["cost"]["med"]["money_total"], "all_uncached": c["cost"]["med"]["money_nocache"]}, "turns": len(cell_turns(c)),
+                    "term": {"cache_price": term(cache_price, price, T, V, vk), "all_uncached": term(nocache, price, T, V, vk)}, "sensitivity": []})
+        for t in sens.get("T") or []:
+            for v in sens.get("V") or []:
+                row["sensitivity"].append({"T": t, "V": v, "per_student_term": {"cache_price": term(cache_price, price, t, v, vk)["per_student_term"], "all_uncached": term(nocache, price, t, v, vk)["per_student_term"]}})
+        if c["model"] == "h":
+            row["price_rise"] = []
+            for mult in sens.get("h_price_multiplier") or []:
+                cp, nc = per_turn(c, mult)
+                row["price_rise"].append({"multiplier": mult, "per_student_term": {"cache_price": term(cp, price, T, V, vk, mult)["per_student_term"], "all_uncached": term(nc, price, T, V, vk, mult)["per_student_term"]}})
+        out["configs"].append(row)
     return out
 
 
@@ -1039,6 +1229,8 @@ def analyse(runs, cfg):
         res["capacity"] = capacity_block(cells, models, static)
         res["robustness"] = robustness_block(cells, models)
         res["tradeoff"] = tradeoff_block(cells, res, static, models)
+        res["twobytwo"] = twobytwo_block(cells)
+        res["scale"] = scale_block(cells, cfg.get("scale"))
         res["predictions"] = predictions_block(cells, res)
     res["_cells"] = cells                     # the live cells (with runs), for the report and the plots; dropped before the JSON is written
     return res
@@ -1370,7 +1562,7 @@ def report_header(res, L):
     if res["prices_all_zero"]:
         L.append("prices: none given (all zero): every money column is 0; the price-free measure is uncached + output tokens")
     for m, p in sorted(res["prices"].items()):
-        L.append("prices %s: input %s, cached input %s, output %s per Mtoken (%s; source %s; date %s)" % (m, p["input"], p["cached"], p["output"], p["currency"], p["source"], p["date"]))
+        L.append("prices %s: input %s, cached input %s, cache write %s, output %s per Mtoken (%s; source %s; date %s)" % (m, p["input"], p["cached"], p.get("cache_write", p["input"]), p["output"], p["currency"], p["source"], p["date"]))
     if res["a3_tools"] is not None:
         L.append("A3 full tool set: %d (%s); max seen in A3 session requests by model: %s" % (
             res["a3_tools"], "given with --a3-tools" if res["a3_tools_given"] else "the maximum seen", ", ".join("%s %s" % kv for kv in sorted(res["a3_tools_max_by_model"].items())) or "-"))
@@ -1619,6 +1811,54 @@ def report_extras(res, L):
     L.append("")
 
 
+def report_twobytwo(res, L):
+    tb = res.get("twobytwo") or {}
+    L.append("## 12. The 2x2 (design 9.6): where the money goes. Swap the model (A1 and A3, h -> b) and swap the architecture (h and b, A1 -> A3), per task type")
+    if tb.get("status") != "ok":
+        L.append("  " + str(tb.get("status", "not computed")))
+        L.append("")
+        return
+    L.append("  an upgrade is 'bought' when it wins by 9.2's threshold, 'went the other way' when it loses by it, 'neither delivers' when both cells are under 6/10, else 'not bought'; money = median per turn, extra = upgrade - base")
+    rows = []
+    for r in tb["rows"]:
+        rows.append([r["task_type"], r["axis"], "%s vs %s" % (r["upgrade"], r["base"]), "%s vs %s" % (xn(r["x_up"], r["n_up"]), xn(r["x_base"], r["n_base"])), r["verdict"],
+                     mon(r["extra_money_per_turn"]), mon(r["extra_money_per_turn_nocache"]), "; ".join(r["flags"])])
+    L += grid(["task", "axis", "upgrade vs base", "x/n", "verdict", "extra $/turn (cache price)", "extra $/turn (all uncached)", "flags"], rows)
+    L.append("  where the money goes, by task type (descriptive):")
+    for s in tb["summary"]:
+        L.append("    %s: %s%s" % (s["task_type"], s["where"], ("; INTERACTION: " + " | ".join(s["interactions"])) if s["interactions"] else ""))
+    L.append("")
+
+
+def report_scale(res, L):
+    sc = res.get("scale") or {}
+    L.append("## 13. Course scale (design 10.9): money per student per term and for N students, from the measured money per turn and ASSUMED use (placeholders until the owner gives them)")
+    if sc.get("status") != "ok":
+        L.append("  " + str(sc.get("status", "not computed")))
+        L.append("")
+        return
+    i = sc["inputs"]
+    L.append("  inputs file %s (sha256 %s): N %g students, W %g weeks, T %g turns per student per week, V %g voice minutes per student per week, P %g patrols per student per week" % (
+        i["path"], i["sha256"], i["N"], i["W"], i["T"], i["V"], i["P"]))
+    L.append("  voice, USD per call hour (design 5.3, estimates, not bills): %s; text = measured mean money per turn x T; hardware and hosts are not counted" % json.dumps(i["voice_hour_usd"], sort_keys=True))
+    rows = []
+    for r in sc["configs"]:
+        if r["status"] != "ok":
+            rows.append([r["label"], r["cell"], r["status"], "-", "-", "-", "-", "-"])
+            continue
+        t1, t2 = r["term"]["cache_price"], r["term"]["all_uncached"]
+        rows.append([r["label"] + ("" if r["clean"] else " (NOT RUN CLEANLY)"), r["cell"], "%d turns" % r["turns"], mon(r["money_per_turn_mean"]["cache_price"]), mon(r["money_per_turn_mean"]["all_uncached"]),
+                     "%s - %s" % (mon(t1["per_student_term"]), mon(t2["per_student_term"])), "%s - %s" % (mon(t1["n_students_term"]), mon(t2["n_students_term"])), mon(t1["voice_per_student_week"] * i["W"])])
+    L += grid(["configuration", "cell", "basis", "$/turn (cache price)", "$/turn (all uncached)", "per student per term (cache - uncached)", "N students per term (cache - uncached)", "voice per student per term"], rows)
+    for r in sc["configs"]:
+        if r["status"] != "ok":
+            continue
+        L.append("  sensitivity, %s (per student per term, cache price - all uncached): %s" % (r["label"], "; ".join("T%g V%g: %s - %s" % (x["T"], x["V"], mon(x["per_student_term"]["cache_price"]), mon(x["per_student_term"]["all_uncached"])) for x in r["sensitivity"])))
+        if r.get("price_rise"):
+            L.append("    if the hosted model's price rises: %s" % "; ".join("x%g: %s - %s" % (x["multiplier"], mon(x["per_student_term"]["cache_price"]), mon(x["per_student_term"]["all_uncached"])) for x in r["price_rise"]))
+    L.append("")
+
+
 def report_predictions(res, L):
     L.append("## 11. Predictions of design 9.4 (the draft's wording; descriptive; the final wording goes into the criteria file)")
     for p in res["predictions"]:
@@ -1665,6 +1905,8 @@ def build_report(res):
     report_extras(res, L)
     if res["mode"] == "rules":
         report_predictions(res, L)
+        report_twobytwo(res, L)
+        report_scale(res, L)
     L.append("## Readings of the design used by this script")
     marker, doc = "WHERE THE DESIGN IS AMBIGUOUS, THE READING THIS SCRIPT TAKES (each is repeated in the report):", __doc__ or ""
     L += doc.split(marker)[1].strip("\n").splitlines() if marker in doc else ["(the module docstring is not available)"]
@@ -1769,7 +2011,10 @@ def write_outputs(res, out, text):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Analysis of the architecture-comparison experiment (see the docstring for the rules and the readings).")
     ap.add_argument("results", nargs="+", help="RESULTS.jsonl files (one line per run attempt)")
-    ap.add_argument("--tag", choices=["main", "pilot", "plumb"], default="main", help="pilot and plumb (the stand-in model's plumbing pass) give the per-run summary, never the rules")
+    ap.add_argument("--tag", choices=["main", "pilot", "plumb", "plumbgw", "plumbb"], default="main",
+                    help="every tag but main (pilot; plumb, plumbgw, plumbb: the stand-in models' plumbing passes) gives the per-run summary, never the rules")
+    ap.add_argument("--scale-inputs", default=os.path.join(HERE, "..", "criteria", "scale-inputs.json"),
+                    help="the assumptions of the course-scale conversion (design 10.9): a JSON file kept next to the code and frozen with it (its sha256 goes into the report)")
     ap.add_argument("--tier", type=int, choices=[1, 2], default=1, help="2 = describe the tier-2 runs only")
     ap.add_argument("--prices", help="prices.json: {alias: {input_per_mtok, cached_input_per_mtok, output_per_mtok, source, date}}")
     ap.add_argument("--a3-tools", type=int, help="the full tool set of A3 (default: the maximum seen in A3 session requests)")
@@ -1787,8 +2032,13 @@ def main(argv=None):
         with open(p, encoding="utf-8") as f:
             return json.load(f)
     prices, static = norm_prices(load_json(a.prices) or {}), load_json(a.static) or {}
+    scale = None
+    if a.scale_inputs and os.path.exists(a.scale_inputs):
+        with open(a.scale_inputs, "rb") as f:
+            raw = f.read()
+        scale = {"path": "criteria/" + os.path.basename(a.scale_inputs), "sha256": hashlib.sha256(raw).hexdigest(), "data": json.loads(raw.decode("utf-8"))}
     os.makedirs(a.out, exist_ok=True)
-    if a.tag in ("pilot", "plumb"):
+    if a.tag != "main":
         text, data = pilot_report(recs, prices, a.tag)
         with open(os.path.join(a.out, "report.txt"), "w", encoding="utf-8", newline="") as f:
             f.write(text)
@@ -1799,7 +2049,7 @@ def main(argv=None):
     else:
         runs = final_attempts(recs, a.tag, a.tier)
         cfg = {"prices": prices, "a3_tools": a.a3_tools, "static": static, "boot": a.boot, "seed": a.seed, "rules": a.tier == 1, "tag": a.tag, "tier": a.tier,
-               "inputs": list(a.results), "n_records": len(recs)}
+               "inputs": list(a.results), "n_records": len(recs), "scale": scale}
         res = analyse(runs, cfg)
         text = build_report(res)
         files = write_outputs(res, a.out, text)

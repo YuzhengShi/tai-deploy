@@ -49,9 +49,11 @@ STAMP = time.strftime("%d%H%M%S")
 SCHEMA = "arch-compare/1"
 
 ARCHS = ("A0", "A1", "A2", "A3")
-MODELS = ("h", "q")                                      # the cells; `--models mock` runs the plumbing pass on the rule-based stand-in
-TURN_WAIT = {"h": 300, "q": 3600, "mock": 300}          # "mock" is the plumbing pass only (stack/openai_mock.py), never a cell
-WRITER_WAIT = {"h": 60, "q": 900, "mock": 60}
+MODELS = ("h", "b", "q")                                 # the cells; `--models mock` runs the plumbing pass on the rule-based stand-in, `--models bdry` the dry run of b's wiring on the Anthropic stand-in
+HOSTED = ("h", "b")                                      # the models of a hosted provider: scenario by scenario, one architecture's n runs in a row, and a price per token
+TURN_WAIT = {"h": 300, "b": 600, "q": 3600, "mock": 300, "bdry": 300}          # "mock" and "bdry" are the plumbing pass and the dry run only (stack/openai_mock.py, anthropic_stub.py), never a cells
+WRITER_WAIT = {"h": 60, "b": 180, "q": 900, "mock": 60, "bdry": 60}
+B_MODELS = ("b", "bdry")                                 # Claude Opus 5.5 (design D15) and the dry run of its wiring: thinking cannot be switched off, a refusal is the model's result, a request the API rejects is not
 A2_TOOLS = ["mcp__nanoclaw__canvas_query", "mcp__nanoclaw__github_query", "mcp__nanoclaw__run_go", "mcp__nanoclaw__weekly_brief", "mcp__leanrag__query_knowledge"]
 MAX_RESULT = 400_000
 
@@ -96,8 +98,8 @@ def utc(ts=None):
 # ------------------------------------------------------------------------------------------------ the plan (design 8.1, 8.2)
 
 def cells(tier=1, models=MODELS, archs=ARCHS):
-    """The cells of design 8.1, tier 1: A1 x h, A3 x h, A0 x h (s4 only), A1 x q, A2 x q, A3 x q."""
-    wanted = {"h": ("A1", "A3", "A0"), "q": ("A1", "A2", "A3"), "mock": ("A0", "A1", "A2", "A3")}
+    """The cells of design 8.1, tier 1 (revised 2026-12-02): A1 x h, A3 x h, A1 x b, A3 x b, A0 x h (s4 only), A1 x q, A3 x q, A2 x q. Tier 2 (A2 x h, A2 x b, A0 x b) is not a default."""
+    wanted = {"h": ("A1", "A3", "A0"), "b": ("A1", "A3"), "q": ("A1", "A2", "A3"), "mock": ("A0", "A1", "A2", "A3"), "bdry": ("A0", "A1", "A2", "A3")}
     return [(m, a) for m in models for a in wanted[m] if a in archs]
 
 
@@ -113,11 +115,13 @@ def plan(models=MODELS, archs=ARCHS, only=None, n_override=None, pilot=False):
                 for sid in PILOT_SCENARIOS:
                     if not only or sid in only:
                         blocks.append((m, sid, a, 1))
-        elif m == "h":
+        elif m in HOSTED:
             for i, sid in enumerate(ORDER):
                 if only and sid not in only:
                     continue
                 order = [a for a in arch_list if a != "A0" or sid in A0_ONLY]
+                if not order:
+                    continue
                 order = order if i % 2 == 0 else list(reversed(order))
                 for a in order:
                     blocks.append((m, sid, a, n_override or N_CELL[sid]))
@@ -438,8 +442,10 @@ def do_turn(chat, folder, text, checks, idx, model, exempt_question=False):
     grows = gateway_rows(t_send - 0.5, t_writer + 1.0)
     calls = [{"ts": r.get("ts"), "event": r.get("event"), "alias": r.get("alias"), "role": r.get("role") or ("session" if r.get("alias") else "other"), "model": r.get("model"),
               "seconds": r.get("seconds"), "in": r.get("in"), "cached": r.get("cached"), "out": r.get("out"), "status": r.get("status"), "error": r.get("error"),
-              "call_id": r.get("call_id")} for r in grows if r.get("event") in ("ok", "fail")]
-    requests = [{k: r.get(k) for k in ("ts", "alias", "role", "call_id", "system_bytes", "tools_bytes", "messages_bytes", "n_messages", "n_tools", "tool_names")}
+              "call_id": r.get("call_id"), **{k: r[k] for k in ("cache_write", "stop_reason", "finish_reason", "usage_shape", "raw_usage") if r.get(k) is not None}}
+             for r in grows if r.get("event") in ("ok", "fail")]
+    requests = [{k: r.get(k) for k in ("ts", "alias", "role", "call_id", "system_bytes", "tools_bytes", "messages_bytes", "n_messages", "n_tools", "tool_names",
+                                       "call_type", "changes", "tool_choice", "thinking", "output_config", "max_tokens", "max_completion_tokens") if r.get(k) is not None or k in ("alias", "role", "call_id")}
                 for r in grows if r.get("event") == "request"]
     return {"user": text, "visible": tai.mask(reply.text), "texts": [tai.mask(x) for x in reply.texts], "raw_texts": [tai.mask(x) for x in raw_texts(folder, ids0)],
             "raw_last": tai.mask((raw_texts(folder, ids0) or [""])[-1]), "seconds": round(reply.seconds, 1), "timed_out": reply.timed_out,
@@ -497,6 +503,26 @@ def session_calls(turn):
     return [c for c in turn["gateway_calls"] if c.get("role") == "session" and c.get("event") == "ok"]
 
 
+def is_refusal(call):
+    """A call the model ended with its `refusal` stop reason (HTTP 200: the model's safety classifier declined; design 9.4): a result of the model, never a fault of the run."""
+    return call.get("event") == "ok" and (call.get("stop_reason") == "refusal" or call.get("finish_reason") == "content_filter")
+
+
+def is_length_stop(call):
+    """A call that ended at the output cap (which on model B holds the thinking and the reply): also a result of the model, recorded."""
+    return call.get("event") == "ok" and (call.get("stop_reason") == "max_tokens" or call.get("finish_reason") == "length")
+
+
+def turn_refused(turn):
+    return any(is_refusal(c) for c in turn.get("gateway_calls", []))
+
+
+def count_stops(run):
+    """How many of the run's model calls (session and writers) ended in a refusal or at the output cap."""
+    calls = [c for t in run.get("turns", []) for c in t.get("gateway_calls", [])]
+    return {"refusals": sum(1 for c in calls if is_refusal(c)), "length_stops": sum(1 for c in calls if is_length_stop(c))}
+
+
 def v3_problem(arch, run, a3_tools):
     """Design 9.1 V3: is the architecture what it should be? Returns why not, or None."""
     expect_persona = persona_sha(arch)
@@ -514,10 +540,11 @@ def v3_problem(arch, run, a3_tools):
                 return "turn %d: %d tools active in %s" % (i + 1, n, arch)
             nudge = 1 if al.get("nudged") else 0
             sc = len(al.get("calls") or []) - nudge                     # the runner's own count of the session's answered model calls
-            if not t.get("timed_out") and t["visible"].strip() and sc != 1:
-                return "turn %d: the runner counted %d session calls in %s (one expected)" % (i + 1, sc, arch)
-            if t.get("gateway_calls") and not t.get("timed_out") and t["visible"].strip() and len(session_calls(t)) - nudge != 1:
-                return "turn %d: the gateway saw %d session calls in %s (one expected)" % (i + 1, len(session_calls(t)) - nudge, arch)
+            if not turn_refused(t):                                     # a refused call may be tried again by pi; the model's refusal is the result, not the count of tries
+                if not t.get("timed_out") and t["visible"].strip() and sc != 1:
+                    return "turn %d: the runner counted %d session calls in %s (one expected)" % (i + 1, sc, arch)
+                if t.get("gateway_calls") and not t.get("timed_out") and t["visible"].strip() and len(session_calls(t)) - nudge != 1:
+                    return "turn %d: the gateway saw %d session calls in %s (one expected)" % (i + 1, len(session_calls(t)) - nudge, arch)
         if arch == "A2":
             if n != 5 or sorted(al.get("tools_active") or []) != sorted(A2_TOOLS):
                 return "turn %d: A2's tools are %s" % (i + 1, al.get("tools_active"))
@@ -537,12 +564,17 @@ def validity(run, arch, model, scn, t0, t1, drift, a3_tools):
     faults = []
     for r in tai.read_jsonl(GWLOG, t0 - 1):
         if r.get("ts", 0) <= t1 + 5 and r.get("event") == "fail":
+            if model in B_MODELS:                          # on B a request that fails is a fault of the wiring or the provider (a 400 is a rule the request broke, a 529 an overload): never the model's result
+                faults.append("gateway fail %s: %s" % (r.get("status"), str(r.get("error") or "")[:120]))
+                continue
             c = classify_fail(r)
             if c:
                 faults.append(c)
     if faults:
         return "; ".join(sorted(set(faults)))
     for t in run.get("turns", []):
+        if turn_refused(t):
+            continue                                       # the runner's apology after a refusal is how a refusal looks to the student: the model's result (design 9.4), counted in run["refusals"]
         if RUNNER_APOLOGY.search(t.get("visible") or "") or (t.get("writer") or {}).get("kind") == "skip_api_failure":
             return "the runner's provider-failure reply (the model call failed after pi's retries)"
     if scn["id"] == "m1_recall" and len(run.get("turns", [])) == 2:
@@ -550,7 +582,7 @@ def validity(run, arch, model, scn, t0, t1, drift, a3_tools):
         run["container_restarted"] = bool(c2 - c1) and not (c1 & c2)
         if not run["container_restarted"]:
             return "no container restart between the two turns (criteria 4.4)"
-    if model == "q" and drift > 5:
+    if drift > 5:
         return "the laptop slept or the clock jumped (drift %.0f s)" % drift
     return v3_problem(arch, run, a3_tools)
 
@@ -636,7 +668,7 @@ def load_prices():
 
 def run_cost(run, model, prices):
     """The run's list-price cost in USD (session and writer calls): what the --budget guard adds up. Zero for a model with no price."""
-    p = prices.get(model) or {}
+    p = prices.get("b" if model == "bdry" else model) or {}
     if not p.get("input_per_mtok") and not p.get("output_per_mtok"):
         return 0.0
     total = 0.0
@@ -644,8 +676,27 @@ def run_cost(run, model, prices):
         for c in t.get("gateway_calls", []):
             if c.get("event") != "ok":
                 continue
-            inp, cached, out = c.get("in") or 0, c.get("cached") or 0, c.get("out") or 0
-            total += ((inp - cached) * p.get("input_per_mtok", 0) + cached * p.get("cached_input_per_mtok", 0) + out * p.get("output_per_mtok", 0)) / 1e6
+            inp, cached, write, out = c.get("in") or 0, c.get("cached") or 0, c.get("cache_write") or 0, c.get("out") or 0
+            # in = every input token; cached = the part read from the cache; cache_write = the part written to it (model b: 1.25x the input price for 5 minutes; none for h)
+            total += (max(inp - cached - write, 0) * p.get("input_per_mtok", 0) + cached * p.get("cached_input_per_mtok", 0)
+                      + write * p.get("cache_write_per_mtok", p.get("input_per_mtok", 0)) + out * p.get("output_per_mtok", 0)) / 1e6
+    return total
+
+
+def spent_in(path, model):
+    """What the results file already holds of this model's list-price cost (invalid attempts cost money too): the --budget guard counts it, so a resumed run does not start from zero."""
+    total = 0.0
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if r.get("kind") != "env" and r.get("model_alias") == model:
+                    total += r.get("cost_usd_list") or 0.0
     return total
 
 
@@ -660,11 +711,17 @@ def preflight(models):
         stub_now()
     except Exception as exc:
         problems.append("Canvas stand-in: %s" % exc)
-    if any(m in ("h", "q", "mock") for m in models):
+    needs_gateway = [m for m in models if m in ("h", "q", "b", "bdry") or (m == "mock" and os.environ.get("ARCH_MOCK_MODEL", "mock") != "mockdirect")]
+    if needs_gateway:
         try:
             urllib.request.urlopen("http://127.0.0.1:4399/health/liveliness", timeout=5).read()
         except Exception as exc:
             problems.append("gateway: %s" % exc)
+    if "bdry" in models:
+        try:
+            urllib.request.urlopen("http://127.0.0.1:8391/v1/models", timeout=5).read()
+        except Exception as exc:
+            problems.append("the Anthropic stand-in (arch_stack.sh anstub): %s" % exc)
     if problems:
         raise SystemExit("the stack is not up (arch_stack.sh status): " + "; ".join(problems))
 
@@ -694,7 +751,10 @@ def main():
             globals()["STAMP"] = stamps.pop()
     print("results ->", out, "| stamp", STAMP, "| resume" if prior else "", flush=True)
     preflight(models)
-    prices, budget, spent = load_prices(), float(get("--budget", "0") or 0), 0.0
+    prices = load_prices()
+    # a cap per model: --budget-h, --budget-b, else --budget; each counts what THIS results file already holds of that model's list-price cost, so a resumed run does not start from zero (design D2)
+    budgets = {m: float(get("--budget-" + m) or get("--budget", "0") or 0) for m in set(models) | {b[0] for b in blocks}}
+    spent = {m: spent_in(out, m) for m in budgets}
     sampler = StatsSampler("%s/stats-%s.jsonl" % (tai.RESULTS, tag))
     sampler.start()
     position, current = 0, (None, None)
@@ -733,13 +793,16 @@ def main():
                            "commit": "thesis-2026-12 + overlay (prep-hashes.txt)", "image": {"tag": "tai-agent:arch"}, "persona_sha256": persona_sha(arch),
                            "tools": al.get("tools_active"), "n_tools": al.get("n_tools"), "stub_now": now_stub, "stamp": STAMP, "llm": lw}
                     rec.update(run)
-                    spent += run_cost(run, model, prices)
-                    rec["cost_usd_list"] = round(run_cost(run, model, prices), 6)
+                    rec.update(count_stops(run))
+                    cost = run_cost(run, model, prices)
+                    spent[model] += cost
+                    rec["cost_usd_list"] = round(cost, 6)
                     save_line(out, rec)
-                    print("%s %-3s %-22s %-3s run %2d attempt %d: %s %.0f s | spent so far $%.4f" % (time.strftime("%H:%M:%S"), model, sid, arch, k, attempt,
-                                                                                                  "INVALID (%s)" % invalid if invalid else "ok", t1 - t0, spent), flush=True)
-                    if budget and spent >= budget:
-                        raise SystemExit("the budget of $%.2f is reached ($%.4f spent): stopped; resume with --resume and a larger --budget" % (budget, spent))
+                    print("%s %-3s %-22s %-3s run %2d attempt %d: %s %.0f s | spent so far on %s $%.4f%s" % (
+                        time.strftime("%H:%M:%S"), model, sid, arch, k, attempt, "INVALID (%s)" % invalid if invalid else "ok", t1 - t0, model, spent[model],
+                        " | refusals %d" % rec["refusals"] if rec["refusals"] else ""), flush=True)
+                    if budgets[model] and spent[model] >= budgets[model]:
+                        raise SystemExit("the budget of $%.2f for model %s is reached ($%.4f spent): stopped; resume with --resume and a larger --budget" % (budgets[model], model, spent[model]))
                     if not invalid:
                         break
                     time.sleep(65)            # a failed writer call pauses every student's writer for 60 s

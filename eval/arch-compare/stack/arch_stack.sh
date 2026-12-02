@@ -12,10 +12,12 @@
 #   arch_stack.sh build                npm ci and tsc for the orchestrator (dist/)
 #   arch_stack.sh wheels               download the agent image's Python packages into a wheelhouse (retries; the network here stalls inside `docker build`)
 #   arch_stack.sh images [agent|gateway|sandbox|all]   the agent image (tai-agent:arch), the gateway's, the Go sandbox's
-#   arch_stack.sh mocks                start the Canvas/GitHub stand-ins and the scripted model
-#   arch_stack.sh gateway              (re)start the scratch gateway (reads keys.env)
+#   arch_stack.sh mocks                start the Canvas/GitHub stand-ins, the scripted model, the OpenAI-format stand-in and the Anthropic-format stand-in
+#   arch_stack.sh anstub               (re)start only the stand-in for Anthropic's API (the dry run of model B's wiring)
+#   arch_stack.sh sync                 copy the stand-ins' and the gateway's files from the worktree to where the containers read them
+#   arch_stack.sh gateway              (re)start the scratch gateway (reads keys.env; syncs its files first)
 #   arch_stack.sh persona A0|A1|A2|A3  write the persona text and the ARCH file of that architecture (read at the next container start; no restart)
-#   arch_stack.sh model h|q|mock|mockdirect|scripted   write .env and orch.env for that model, restart the orchestrator
+#   arch_stack.sh model h|q|b|bdry|mock|mockdirect|scripted   write .env and orch.env for that model, restart the orchestrator (bdry: b's wiring against the Anthropic stand-in)
 #   arch_stack.sh orch start|stop|restart
 #   arch_stack.sh relay start|stop|status   the WSL end of the path to the local model on Windows (stack/winrelay.py)
 #   arch_stack.sh llm [up]             is the local model reachable from the gateway's network (up: only the answer)
@@ -34,6 +36,7 @@ GW=tai-arch-litellm
 MOCKS=tai-arch-mocks
 MOCKLLM=tai-arch-mockllm
 OAMOCK=tai-arch-openai-mock
+ANSTUB=tai-arch-anstub
 PIN=tai-agent:arch
 GW_IMAGE=tai-litellm:arch
 SANDBOX_IMAGE=tai-go-sandbox:live
@@ -144,13 +147,18 @@ PY
     echo "NOTE: no $W/data/stub_corpus.base.json: the knowledge tool has no corpus in this stack"
   fi
   [ -f "$T/leanrag/graph.pkl" ] || : > "$T/leanrag/graph.pkl"        # an empty file: the runner registers the knowledge server only if it exists (as the live deployment's does)
-  mkdir -p "$W/mock" && cp -p "$EXP/stack/openai_mock.py" "$W/mock/openai_mock.py"
-  mkdir -p "$T/gw" && cp -p "$EXP/stack/gw/config.yaml" "$W/gw/config.yaml" && cp -p "$EXP/stack/gw/arch_callbacks.py" "$EXP/stack/gw/arch_canon.py" "$W/gw/" && cp -p "$T/eval/litellm/tai_callbacks.py" "$W/gw/tai_callbacks.py"
-  rmdir "$T/gw" 2>/dev/null
+  sync_files
   make_network
   secret_key >/dev/null
   hashes
   echo "prep done: tree $(du -sh "$T" | cut -f1), $n overlay file(s), network $NET"
+}
+
+sync_files() {   # the stand-ins' and the gateway's files (the experiment's copies in the worktree) to where the containers read them; touches nothing else
+  mkdir -p "$W/mock" "$W/gw"
+  cp -p "$EXP/stack/openai_mock.py" "$EXP/stack/anthropic_stub.py" "$W/mock/"
+  cp -p "$EXP/stack/gw/config.yaml" "$EXP/stack/gw/arch_callbacks.py" "$EXP/stack/gw/arch_canon.py" "$W/gw/" && cp -p "$T/eval/litellm/tai_callbacks.py" "$W/gw/tai_callbacks.py"
+  echo "synced the stand-ins and the gateway's files"
 }
 
 hashes() {
@@ -277,6 +285,14 @@ start_mocks() {
     -v "$T/eval/mock_llm.py:/app/mock_llm.py:ro" "$PY_IMAGE" python /app/mock_llm.py >/dev/null && echo "$MOCKLLM started"
   docker rm -f "$OAMOCK" >/dev/null 2>&1
   docker run -d --name "$OAMOCK" --network "$NET" --network-alias tai-arch-oamock --memory 200m -p 127.0.0.1:8390:8000 -v "$W/logs:/logs" -v "$W/mock/openai_mock.py:/app/openai_mock.py:ro"     "$PY_IMAGE" python /app/openai_mock.py >/dev/null && echo "$OAMOCK started"
+  start_anstub
+}
+
+start_anstub() {   # the stand-in for Anthropic's API (the dry run of model B's wiring); alone, so the others keep running
+  make_network
+  docker rm -f "$ANSTUB" >/dev/null 2>&1
+  docker run -d --name "$ANSTUB" --network "$NET" --network-alias tai-arch-anstub --memory 200m -p 127.0.0.1:8391:8000 -e STUB_LOG=/logs/anthropic-stub.jsonl -e STUB_BODIES=/logs/anthropic-stub-bodies.jsonl \
+    -e MOCK_LOG=/logs/openai-mock-behind-stub.jsonl -v "$W/logs:/logs" -v "$W/mock:/app:ro" "$PY_IMAGE" python /app/anthropic_stub.py >/dev/null && echo "$ANSTUB started"
 }
 
 start_gateway() {
@@ -284,9 +300,11 @@ start_gateway() {
   key="$(secret_key)"
   [ -s "$W/keys.env" ] && envfile=(--env-file "$W/keys.env")
   mkdir -p "$W/logs/capture"
+  chmod a+rwx "$W/logs" "$W/logs/capture"      # the gateway image runs as uid 65532: without this its callbacks cannot write gateway.jsonl (they swallow the error, so nothing would be logged)
   docker rm -f "$GW" >/dev/null 2>&1
   LITELLM_MASTER_KEY="$key" docker run -d --name "$GW" --network "$NET" --memory 1500m -p "127.0.0.1:$GW_PORT:4000" \
     "${envfile[@]}" -e LITELLM_MASTER_KEY -e GATEWAY_LOG=/logs/gateway.jsonl ${ARCH_CAPTURE:+-e ARCH_CAPTURE_DIR=/logs/capture} -e R2_CANON_LOG=/logs/canon.jsonl \
+    ${ARCH_B_THINKING:+-e ARCH_B_THINKING="$ARCH_B_THINKING"} ${ARCH_B_EFFORT:+-e ARCH_B_EFFORT="$ARCH_B_EFFORT"} ${ARCH_B_WRITER_MAX_TOKENS:+-e ARCH_B_WRITER_MAX_TOKENS="$ARCH_B_WRITER_MAX_TOKENS"} \
     -v "$W/gw:/app/cfg:ro" -v "$W/logs:/logs" "$GW_IMAGE" --config /app/cfg/config.yaml --port 4000 >/dev/null || { echo "gateway did not start"; return 1; }
   for i in $(seq 1 60); do
     if curl -fsS -m 3 "http://127.0.0.1:$GW_PORT/health/liveliness" >/dev/null 2>&1; then echo "$GW up after $((i * 3)) s (keys file: ${envfile:+yes}${envfile:-no}${ARCH_CAPTURE:+, capturing requests})"; return 0; fi
@@ -306,24 +324,31 @@ persona() {
   echo "architecture $a: persona sha256 $(python3 -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],encoding='utf-8',newline='').read().strip().encode()).hexdigest())" "$T/groups/global/CLAUDE.md")"
 }
 
-alias_ok() { case "$1" in mock|mockdirect|scripted|h|q) return 0 ;; *) return 1 ;; esac; }   # mock: the rule-based OpenAI stand-in behind the gateway; scripted: the tag's Anthropic-format scripted model, direct
+alias_ok() { case "$1" in mock|mockdirect|scripted|h|q|b|bdry) return 0 ;; *) return 1 ;; esac; }   # mock: the rule-based OpenAI stand-in behind the gateway; scripted: the tag's Anthropic-format scripted model, direct; bdry: model b's wiring against the stand-in for Anthropic's API
 
 write_model() {   # model NAME: .env (read at every container spawn) and orch.env (read when the orchestrator starts)
-  local m="$1" key url api="" extra="" orch_extra="" llm_model="$1" voice_url voice_key
-  alias_ok "$m" || die "unknown model $m (h, q or mock)"
+  local m="$1" key url api="" extra="" orch_extra="" llm_model="$1" voice_url voice_key writer
+  alias_ok "$m" || die "unknown model $m (h, q, b or mock)"
   key="$(secret_key)"
   voice_url="http://127.0.0.1:$GW_PORT"; voice_key="$key"
   if [ "$m" = scripted ]; then url="http://$MOCKLLM:8000"; api="TAI_LLM_API=anthropic-messages"; else url="http://$GW:4000"; fi
+  if [ "$m" = bdry ]; then llm_model="b-dry"; fi
+  if [ "$m" = b ] || [ "$m" = bdry ]; then   # pi speaks Anthropic's Messages API to the gateway for B (its own client puts the cache markers in and sends the thinking blocks back); the host's writers speak chat completions
+    api="TAI_LLM_API=anthropic-messages"
+    extra=$'TAI_LLM_MAX_TOKENS=32000\nTAI_PI_TIMEOUT_MS=300000'            # the output cap holds the thinking AND the reply (design 9.4); pi waits up to 5 minutes for one model call
+    orch_extra=$'TAI_WRITER_TIMEOUT_MS=120000\nCONTAINER_TIMEOUT=900000'   # the writers' 25 s is too short for a model that always thinks
+  fi
   if [ "$m" = mockdirect ]; then      # the plumbing pass without the gateway: pi and the host's writers talk to the rule-based stand-in itself
     llm_model="mock-policy"; api=$'TAI_LLM_BASE_URL=http://tai-arch-oamock:8000/v1\nTAI_LLM_API_KEY=sk-mock'; voice_url="http://127.0.0.1:8390"; voice_key="sk-mock"
   fi
   if [ "$m" = q ]; then
     extra=$'TAI_LLM_MAX_TOKENS=1536\nTAI_PI_TIMEOUT_MS=3600000'           # the weak-model experiment's round 2 settings for this model
     orch_extra=$'TAI_WRITER_TIMEOUT_MS=900000\nCONTAINER_TIMEOUT=3600000'
-  else
+  elif [ "$m" != b ] && [ "$m" != bdry ]; then
     orch_extra=$'CONTAINER_TIMEOUT=900000'
   fi
-  local writer="$m-writer"; [ "$m" = scripted ] && writer=mock; [ "$m" = mockdirect ] && writer=mock-policy
+  writer="$m-writer"
+  case "$m" in scripted) writer=mock ;; mockdirect) writer=mock-policy ;; bdry) writer=b-dry-writer ;; esac
   ( umask 077; cat > "$T/.env.new" <<EOF
 ASSISTANT_NAME=TAi
 ANTHROPIC_BASE_URL=$url
@@ -499,7 +524,9 @@ case "${1:-status}" in
   wheels) wheels ;;
   images) images "${2:-all}" ;;
   mocks) start_mocks ;;
-  gateway) start_gateway ;;
+  anstub) sync_files && start_anstub ;;
+  sync) sync_files ;;
+  gateway) sync_files >/dev/null; start_gateway ;;
   persona) persona "${2:-}" ;;
   model) write_model "${2:-}" && orch_stop && orch_start ;;
   orch)
@@ -509,13 +536,13 @@ case "${1:-status}" in
   probe) probe "${2:-h}" ;;
   keys)
     echo "key names in keys.env: $(cut -d= -f1 "$W/keys.env" 2>/dev/null | tr '\n' ' ')"
-    for n in ZAI_API_KEY ZAI_API_BASE LOCAL_LLM_KEY LOCAL_LLM_BASE; do grep -q "^$n=." "$W/keys.env" 2>/dev/null && echo "  $n: present" || echo "  $n: missing"; done ;;
+    for n in ZAI_API_KEY ZAI_API_BASE ANTHROPIC_API_KEY LOCAL_LLM_KEY LOCAL_LLM_BASE; do grep -q "^$n=." "$W/keys.env" 2>/dev/null && echo "  $n: present" || echo "  $n: missing"; done ;;
   status)
     echo "orchestrator: $(orch_pid || echo 'not running'); model: $(grep -m1 '^ARCH_MODEL=' "$W/orch.env" 2>/dev/null | cut -d= -f2-); architecture: $(cat "$T/groups/global/ARCH" 2>/dev/null || echo '(none: A3)')"
     docker ps --format '{{.Names}} {{.Status}}' | grep -E "^(tai-arch-|$PREFIX-)" || echo "no scratch containers"
     echo "load: $(cut -d' ' -f1-3 /proc/loadavg)" ;;
   down)
     orch_stop
-    docker rm -f "$GW" "$MOCKS" "$MOCKLLM" "$OAMOCK" >/dev/null 2>&1; echo "scratch stack down (network, tree, tags and results kept)" ;;
+    docker rm -f "$GW" "$MOCKS" "$MOCKLLM" "$OAMOCK" "$ANSTUB" >/dev/null 2>&1; echo "scratch stack down (network, tree, tags and results kept)" ;;
   *) echo "see the header of this file" ;;
 esac

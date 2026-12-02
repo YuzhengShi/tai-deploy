@@ -1,4 +1,4 @@
-"""Tests of protocol_check.py (design 8.5 item 16). Run from eval/arch-compare/stack: python3 -m unittest test_protocol_check."""
+"""Tests of protocol_check.py (design 8.5 item 12). Run from eval/arch-compare/stack: python3 -m unittest test_protocol_check."""
 import contextlib
 import io
 import json

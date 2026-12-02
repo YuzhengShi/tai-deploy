@@ -12,10 +12,10 @@
 #   pilot.sh b          the pilot on B (GLM-5.4, effort low): A1, A2 and A3 x the six scenarios once (18 runs), capped at $PILOT_CAP_B (default 5); A2 is here only for the same loop check
 #   pilot.sh bmax       design 8.5 item 15: A3 x s4, s6, s9b once on GLM-5.4 at effort max (3 runs, results in arch-pilotmax.jsonl), capped at $PILOT_CAP_BMAX (default 3); its low-effort counterpart
 #                       is in the `b` pilot. Reports seconds, tokens and money, not the answers' quality
-#   pilot.sh protocol   design 8.5 item 16, after both pilots: the newest A3 request (32 tools) and the newest A0/A1 request (no tools) of alias h and of alias b are compared, text against
+#   pilot.sh protocol   design 8.5 item 12, after both pilots: the newest A3 request (32 tools) and the newest A0/A1 request (no tools) of alias h and of alias b are compared, text against
 #                       text (stack/protocol_check.py): the same system prompt and tool definitions
 #   pilot.sh report     the pilot's numbers per run and per cell from the raw records (harness/pilot_summary.py: seconds, tokens with the thinking, cached, length stops, content filter, replay, money),
-#                       and the analysis script's per-run summary of arch-pilot.jsonl with the price list
+#                       and the analysis script's per-run summary of arch-pilot.jsonl with the price list (design 8.5 item 16: the money recomputed from the tokens measured)
 #   pilot.sh evidence   a dated verbatim record of what z.ai answers to the requests the settings depend on (stack/zai_observe.py -> results/zai-api-observations-<date>.md)
 #
 # Never prints a key. Each step writes its log to ~/tai-arch/logs/pilot_<step>.log and exits at the first failure.

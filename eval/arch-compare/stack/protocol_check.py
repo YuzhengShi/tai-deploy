@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Design 8.5 item 16: the same architecture on H and on B sends the model the SAME system prompt and the SAME tool definitions. (Written for Claude Opus 5.5 as B, which pi reached through
+"""Design 8.5 item 12 (the protocol comparison): the same architecture on H and on B sends the model the SAME system prompt and the SAME tool definitions. (Written for Claude Opus 5.5 as B, which pi reached through
 its Anthropic client: `system` and `input_schema` against a system message and `parameters`. Since 2026-12-03 B is z.ai's GLM-5.4 and both hosted models speak chat completions, so this
 is a plain sameness check; the code still reads both formats.) The gateway's capture of each request (ARCH_CAPTURE=1 when the gateway starts: one JSON file
 per request in ~/tai-arch/logs/capture) is compared, text against text:

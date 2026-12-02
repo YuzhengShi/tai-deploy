@@ -279,7 +279,7 @@ def env_record(block, model, arch):
                               if not re.search(r"TOKEN|KEY|SECRET|PASSWORD|EMAIL", k)} if os.path.exists(path) else {}
     envd = nonsecret(T + "/.env")
     rec = {"schema": SCHEMA, "kind": "env", "block": block, "utc": utc(), "model": model, "arch": arch,
-           # what the thinking and the output cap of this block are (design 8.5 item 7): the effort this cell must send (V3 checks every call against it), the effort config.yaml has for the alias, the session's output
+           # what the thinking and the output cap of this block are (design 9.1 V3): the effort this cell must send (V3 checks every call against it), the effort config.yaml has for the alias, the session's output
            # cap (the same for h, b and bmax), the gateway's own settings (the writers' cap, whether the replayed reasoning is kept) and the clear_thinking line
            "effort": EFFORT.get(model), "effort_in_config": config_value(model, "reasoning_effort"), "clear_thinking_in_config": config_value(model, "clear_thinking"),
            "session_output_cap": int(envd.get("TAI_LLM_MAX_TOKENS") or 8192), "gateway_arch_env": gateway_arch_env(),

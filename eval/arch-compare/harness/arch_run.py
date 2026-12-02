@@ -208,13 +208,41 @@ def llm_wait(limit=1800):
     raise SystemExit("the local model did not answer for %d s (%s): stopped; resume with --resume" % (limit, last))
 
 
+POWERSHELL = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+
+
+def win_ps(script, timeout=30):
+    """A PowerShell command on the Windows side, run without a shell in between ($variables stay PowerShell's) and decoded leniently (this laptop's console is not UTF-8)."""
+    if not os.path.exists(POWERSHELL):
+        return ""
+    try:
+        r = subprocess.run([POWERSHELL, "-NoProfile", "-Command", script], capture_output=True, timeout=timeout)
+        return (r.stdout + r.stderr).decode("utf-8", "replace").strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
 def power_state():
     """The laptop's power: battery status through Windows (the lid cannot be read from here: a sleep shows as clock drift, see run_drift)."""
-    ps = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
-    if not os.path.exists(ps):
-        return None
-    out = sh("%s -NoProfile -Command \"(Get-CimInstance Win32_Battery | Select-Object -First 1 BatteryStatus,EstimatedChargeRemaining | ConvertTo-Json -Compress)\"" % ps, timeout=30)
-    return out.strip()[:200] or None
+    out = win_ps("(Get-CimInstance Win32_Battery | Select-Object -First 1 BatteryStatus,EstimatedChargeRemaining | ConvertTo-Json -Compress)")
+    return out[:200] or None
+
+
+def memory_state():
+    """Memory of the laptop and of WSL at this moment (MiB): the local model's server holds about 6.6 GB on Windows and WSL may take up to 7.5 GB of 15, so a block's record says
+    how much was free (design 7.7; a laptop that swaps makes the local model's latencies mean something else)."""
+    out = {}
+    try:
+        meminfo = {l.split(":")[0]: int(l.split()[1]) for l in open("/proc/meminfo") if ":" in l and l.split()[1].isdigit()}
+        out["wsl_total_mib"] = meminfo["MemTotal"] // 1024
+        out["wsl_used_mib"] = (meminfo["MemTotal"] - meminfo.get("MemAvailable", meminfo["MemFree"])) // 1024
+        out["wsl_swap_used_mib"] = (meminfo.get("SwapTotal", 0) - meminfo.get("SwapFree", 0)) // 1024
+    except (OSError, KeyError, ValueError):
+        pass
+    raw = win_ps("$o = Get-CimInstance Win32_OperatingSystem; '{0} {1}' -f $o.FreePhysicalMemory, $o.TotalVisibleMemorySize").split()
+    if len(raw) == 2 and all(x.isdigit() for x in raw):
+        out["windows_free_mib"], out["windows_total_mib"] = int(raw[0]) // 1024, int(raw[1]) // 1024
+    return out
 
 
 def env_record(block, model, arch):
@@ -234,7 +262,7 @@ def env_record(block, model, arch):
            "env": nonsecret(T + "/.env"), "orch_env": nonsecret(W + "/orch.env"),
            "images": sh("docker image inspect tai-agent:arch tai-litellm:arch tai-go-sandbox:live --format '{{.RepoTags}} {{.Id}}' 2>/dev/null").strip().splitlines(),
            "prices": json.load(open(W + "/prices.json")) if os.path.exists(W + "/prices.json") else None,
-           "load": open("/proc/loadavg").read().split()[:3], "power": power_state(),
+           "load": open("/proc/loadavg").read().split()[:3], "power": power_state(), "memory": memory_state(),
            "node": sh("%s/node/bin/node --version" % W).strip(), "docker": sh("docker --version").strip(), "stub_now": stub_now()}
     if model == "q":
         rec["llm"] = llm_state()

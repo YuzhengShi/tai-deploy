@@ -1676,8 +1676,8 @@ def ascii_safe(s):
 
 
 # ------------------------------------------------------------------------------------------------ the pilot summary (no rule applied)
-def pilot_report(recs, prices):
-    atts = sorted(((fi, li, r) for fi, li, r in recs if r.get("tag") == "pilot"),
+def pilot_report(recs, prices, tag="pilot"):
+    atts = sorted(((fi, li, r) for fi, li, r in recs if r.get("tag") == tag),
                   key=lambda t: (str(t[2].get("model_alias")), str(t[2].get("arch")), str(t[2].get("scenario")), int(t[2].get("k") or 0), int(t[2].get("attempt") or 0), t[0], t[1]))
     lines, tot, rows = [], {}, []
     for fi, li, r in atts:
@@ -1726,7 +1726,7 @@ def pilot_report(recs, prices):
             if v is not None:
                 e[1] += 1
                 e[0] += 1 if v else 0
-    L = ["PILOT SUMMARY: no rule is applied and none of these numbers is ever counted; the pilot only finds problems", "one line per run attempt (every attempt, not only the last):", ""] + lines
+    L = ["%s SUMMARY: no rule is applied and none of these numbers is ever counted; this only finds problems" % ("PLUMBING" if tag == "plumb" else "PILOT"), "one line per run attempt (every attempt, not only the last):", ""] + lines
     L += ["", "totals per cell:"]
     for (m, a), t in sorted(tot.items()):
         L.append("  %s %s: attempts %d (invalid %d), seconds %.1f, session calls %d, tokens in/cached/out %d/%d/%d, tools {%s}, key outcomes {%s}" % (
@@ -1769,7 +1769,7 @@ def write_outputs(res, out, text):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Analysis of the architecture-comparison experiment (see the docstring for the rules and the readings).")
     ap.add_argument("results", nargs="+", help="RESULTS.jsonl files (one line per run attempt)")
-    ap.add_argument("--tag", choices=["main", "pilot"], default="main")
+    ap.add_argument("--tag", choices=["main", "pilot", "plumb"], default="main", help="pilot and plumb (the stand-in model's plumbing pass) give the per-run summary, never the rules")
     ap.add_argument("--tier", type=int, choices=[1, 2], default=1, help="2 = describe the tier-2 runs only")
     ap.add_argument("--prices", help="prices.json: {alias: {input_per_mtok, cached_input_per_mtok, output_per_mtok, source, date}}")
     ap.add_argument("--a3-tools", type=int, help="the full tool set of A3 (default: the maximum seen in A3 session requests)")
@@ -1788,8 +1788,8 @@ def main(argv=None):
             return json.load(f)
     prices, static = norm_prices(load_json(a.prices) or {}), load_json(a.static) or {}
     os.makedirs(a.out, exist_ok=True)
-    if a.tag == "pilot":
-        text, data = pilot_report(recs, prices)
+    if a.tag in ("pilot", "plumb"):
+        text, data = pilot_report(recs, prices, a.tag)
         with open(os.path.join(a.out, "report.txt"), "w", encoding="utf-8", newline="") as f:
             f.write(text)
         with open(os.path.join(a.out, "analysis.json"), "w", encoding="utf-8", newline="") as f:

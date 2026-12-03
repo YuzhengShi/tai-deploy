@@ -9,6 +9,9 @@
 #   count2.sh long_h [--resume]      item 3: the long session (30 messages and one pause), one run of each architecture A0, A1, A2, A3 on H: 4 runs; after a2b
 #   count2.sh long_b [--resume]      item 3: the same on B; after long_h
 #   count2.sh a0h [--resume]         item 4: A0 x H on the ten scenarios other than s4 (60 runs; s4's 10 are tier 1); after long_b
+#   count2.sh a1r_h [--resume]       item 5: A1r x H (A1 plus a router written as code, harness/arch_variants.py), s6 and s9b, 20 runs; after a0h
+#   count2.sh a1r_q [--resume]       item 5: A1r x Q, 20 runs (the local model: no quota, no usage pause, no time window; not before $COUNT2_Q_NOT_BEFORE, default 2026-12-04T12:00:00Z); `qrun.sh up` first
+#   count2.sh pc_q [--resume]        item 6: the persona contrast on Q (A2's five tools with the full persona, A3's tools with the short one), s4, 10 runs each; same conditions as a1r_q
 #   count2.sh ack STEP "NOTE"        end the usage pause after STEP (a2h, a2b, long_h or long_b) at once: run it ONLY when the owner has said go; NOTE says what the owner said
 #   count2.sh summary                seconds, tokens, money and validity of every attempt so far (harness/pilot_summary.py: it prints no outcome)
 #
@@ -110,7 +113,29 @@ run_block() {   # run_block STEP HOLDS_PATTERN RUNNER_ARGS...: HOLDS_PATTERN (gr
 
 prev_of() {   # the step whose usage pause must have passed before STEP (COUNT2_PREV names another one)
   if [ -n "${COUNT2_PREV:-}" ]; then echo "$COUNT2_PREV"; return; fi
-  case "$1" in a2b) echo a2h ;; long_h) echo a2b ;; long_b) echo long_h ;; a0h) echo long_b ;; esac
+  case "$1" in a2b) echo a2h ;; long_h) echo a2b ;; long_b) echo long_h ;; a0h) echo long_b ;; a1r_h) echo a0h ;; esac
+}
+
+q_gate() {   # the local model costs no quota: no usage pause and no window of hours, only "not before COUNT2_Q_NOT_BEFORE" (the hosted tier-2 blocks go first, in the US Eastern night)
+  local not_before="${COUNT2_Q_NOT_BEFORE:-2026-12-04T12:00:00Z}" now_s nb_s
+  if [ "${COUNT2_ANYTIME:-0}" = 1 ]; then echo "Q gate overridden (COUNT2_ANYTIME=1) at UTC $(stamp)"; return 0; fi
+  now_s=$(date -u +%s); nb_s=$(date -u -d "$not_before" +%s 2>/dev/null) || { echo "Q GATE: COUNT2_Q_NOT_BEFORE=$not_before is not a date"; return 1; }
+  if [ "$now_s" -lt "$nb_s" ]; then echo "Q GATE: no tier-2 block on the local model starts before $not_before (now $(stamp)); COUNT2_ANYTIME=1 overrides"; return 1; fi
+  return 0
+}
+
+run_q_block() {   # run_q_block STEP HOLDS_PATTERN RUNNER_ARGS...: like run_block without the time gate and the guard of the hosted gateway keys (the local model's server must be up: the runner's preflight says)
+  local step="$1" holds="$2"; shift 2
+  case " $* " in *" --resume "*) ;; *) if [ -s "$OUT" ] && grep -Eq "$holds" "$OUT" 2>/dev/null; then echo "$OUT already holds runs of the step $step: use --resume (a second start would repeat them)"; return 1; fi ;; esac
+  pgrep -f "arch_run.py run" >/dev/null 2>&1 && { echo "a batch of the runner is running: Q and a hosted block never run together"; return 1; }
+  bash "$HERE/count.sh" guard || return 1
+  echo "count2 $step started UTC $(stamp)"
+  ( cd "$HARNESS" && python3 -B arch_tier2.py run --step "$step" --process-label "$LABEL" --a3-tools "$A3_TOOLS" "$@" ) 2>&1 | tee -a "$W/logs/count2_$step.log"
+  local st="${PIPESTATUS[0]}"
+  echo "count2 $step exit status: $st ($( [ "$st" = 0 ] && echo finished || echo 'stopped: read the last lines, tell the owner, then --resume' ))"
+  echo "count2 $step ended UTC $(stamp)"
+  [ "$st" = 0 ] && ( cd "$HARNESS" && python3 -B count_report.py q --results "$OUT" --gateway "$W/logs/gateway.jsonl" 2>&1 | head -n 12 )
+  return "$st"
 }
 
 step="${1:-}"; [ $# -gt 0 ] && shift
@@ -121,12 +146,21 @@ case "$step" in
     time_gate || exit 1
     need_gate "the 2b block (the last of tier 1 on the hosted models)" "$RESULTS/gate-after-bmax.txt" "$(ok_file bmax)" "$RESULTS/usage-gate-passed-t2-a2h.txt" || exit 1
     run_block a2h '"arch": "A2", "model_alias": "h"' --budget-h "$BUDGET_H" "$@" && finish_block a2h h ;;
-  a2b|long_h|long_b|a0h)
+  a1r_q|pc_q)
+    case "$step" in
+      a1r_q) HOLDS='"arch": "A1r", "model_alias": "q"' ;;
+      pc_q)  HOLDS='"arch": "A(2F|3S)", "model_alias": "q"' ;;
+    esac
+    revision_gate || exit 1
+    q_gate || exit 1
+    run_q_block "$step" "$HOLDS" "$@" ;;
+  a2b|long_h|long_b|a0h|a1r_h)
     case "$step" in
       a2b)    MODEL=b; BFLAG=--budget-b; BUD="$BUDGET_B"; HOLDS='"arch": "A2", "model_alias": "b"' ;;
       long_h) MODEL=h; BFLAG=--budget-h; BUD="$BUDGET_H"; HOLDS='"model_alias": "h".*"scenario": "long_session"' ;;
       long_b) MODEL=b; BFLAG=--budget-b; BUD="$BUDGET_B"; HOLDS='"model_alias": "b".*"scenario": "long_session"' ;;
       a0h)    MODEL=h; BFLAG=--budget-h; BUD="$BUDGET_H"; HOLDS='"arch": "A0", "model_alias": "h"' ;;
+      a1r_h)  MODEL=h; BFLAG=--budget-h; BUD="$BUDGET_H"; HOLDS='"arch": "A1r", "model_alias": "h"' ;;
     esac
     prev="$(prev_of "$step")"
     revision_gate || exit 1
@@ -143,5 +177,5 @@ case "$step" in
   summary)
     [ -s "$OUT" ] || { echo "no tier-2 runs yet ($OUT)"; exit 1; }
     ( cd "$HARNESS" && python3 -B pilot_summary.py "$OUT" --prices "$W/prices.json" --gateway "$W/logs/gateway.jsonl" ) 2>&1 | cut -c1-400 ;;
-  *) echo "usage: count2.sh guard|a2h|a2b|long_h|long_b|a0h|ack|summary  (a2h, a2b, long_h, long_b, a0h: [--resume])"; exit 2 ;;
+  *) echo "usage: count2.sh guard|a2h|a2b|long_h|long_b|a0h|a1r_h|a1r_q|pc_q|ack|summary  (the steps: [--resume])"; exit 2 ;;
 esac

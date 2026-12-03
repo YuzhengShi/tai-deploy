@@ -16,7 +16,7 @@ try:
 except ImportError as exc:                    # not in WSL, or prep has not run
     raise unittest.SkipTest("arch_run needs the prepared stack (arch_stack.sh prep): %s" % exc)
 
-NAMES = ("cells", "save_line", "A0_ONLY", "SCN", "ORDER", "N_CELL", "TASK_TYPE", "main", "W")
+NAMES = ("cells", "save_line", "A0_ONLY", "SCN", "ORDER", "N_CELL", "TASK_TYPE", "main", "W", "switch", "persona_sha", "v3_problem", "do_turn")
 
 
 class Base(unittest.TestCase):
@@ -39,7 +39,8 @@ class TestPlans(Base):
     def blocks(self, step, plumbing=False):
         saved = t2.apply(step, plumbing)
         try:
-            return ar.plan(models=(t2.model_of(step, plumbing),), archs=t2.STEPS[step]["archs"])
+            spec = t2.STEPS[step]
+            return ar.plan(models=(t2.model_of(step, plumbing),), archs=spec["archs"], only=list(spec["only"]) if spec.get("only") else None)      # (--only is the runner's own argument)
         finally:
             t2.restore(saved)
 
@@ -69,6 +70,37 @@ class TestPlans(Base):
         for step, model in (("long_h", "h"), ("long_b", "b")):
             b = self.blocks(step)
             self.assertEqual(b, [(model, "long_session", a, 1) for a in ("A0", "A1", "A2", "A3")])
+
+    def test_a1r_is_twenty_runs_on_the_two_routed_scenarios(self):
+        for step, model in (("a1r_h", "h"), ("a1r_q", "q")):
+            b = self.blocks(step)
+            self.assertEqual({(x[0], x[2]) for x in b}, {(model, "A1r")})
+            self.assertEqual({x[1]: x[3] for x in b}, {"s6_code_review": 10, "s9b_run_code_2turns": 10})
+
+    def test_persona_contrast_is_ten_runs_of_s4_for_each_of_the_two_labels(self):
+        b = self.blocks("pc_q")
+        self.assertEqual({(x[0], x[2], x[1]): x[3] for x in b}, {("q", "A2F", "s4_deadline_grade"): 10, ("q", "A3S", "s4_deadline_grade"): 10})
+
+    def test_the_variants_are_patched_only_for_their_own_steps(self):
+        for step in ("a2h", "long_h", "a0h"):
+            before = (ar.switch, ar.persona_sha, ar.v3_problem, ar.do_turn)
+            saved = t2.apply(step)
+            try:
+                self.assertEqual((ar.switch, ar.persona_sha, ar.v3_problem, ar.do_turn), before)
+            finally:
+                t2.restore(saved)
+        saved = t2.apply("a1r_h")
+        try:
+            self.assertEqual(ar.persona_sha.__module__, "arch_variants")
+            self.assertEqual(ar.do_turn.__module__, "arch_variants")
+        finally:
+            t2.restore(saved)
+        saved = t2.apply("pc_q")
+        try:
+            self.assertEqual(ar.persona_sha.__module__, "arch_variants")
+            self.assertNotEqual(ar.do_turn.__module__, "arch_variants")          # the persona contrast has no router
+        finally:
+            t2.restore(saved)
 
     def test_nothing_else_is_planned_in_a_step(self):
         saved = t2.apply("a2h")
@@ -195,6 +227,8 @@ class TestArguments(Base):
                          ["run", "--models", "b", "--archs", "A2", "--tag", "main", "--resume", "--budget-b", "10"])
         self.assertEqual(t2.runner_args("a0h", "plan", []), ["plan", "--models", "h", "--archs", "A0", "--tag", "main"])
         self.assertEqual(t2.runner_args("long_h", "run", ["--a3-tools", "32"]), ["run", "--models", "h", "--archs", "A0,A1,A2,A3", "--tag", "main", "--a3-tools", "32"])
+        self.assertEqual(t2.runner_args("a1r_q", "run", ["--resume"]), ["run", "--models", "q", "--archs", "A1r", "--tag", "main", "--only", "s6_code_review,s9b_run_code_2turns", "--resume"])
+        self.assertEqual(t2.runner_args("pc_q", "plan", []), ["plan", "--models", "q", "--archs", "A2F,A3S", "--tag", "main", "--only", "s4_deadline_grade"])
 
     def test_the_plumbing_pass_has_its_own_model_and_tag(self):
         self.assertEqual(t2.runner_args("long_b", "run", [], plumbing=True), ["run", "--models", "mock", "--archs", "A0,A1,A2,A3", "--tag", "plumb"])

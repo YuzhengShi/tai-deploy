@@ -9,6 +9,9 @@ The steps (design 8.1, tier 2):
   long_h  item 3   the long session (30 student messages and one pause, scenarios.LONG_TURNS), one run of each architecture A0, A1, A2, A3 on H: 4 runs
   long_b  item 3   the same on B: 4 runs
   a0h     item 4   A0 x H on the ten scenarios other than s4, 60 runs   (s4's 10 runs of A0 are tier 1, in the main file)
+  a1r_h   item 5   A1r x H: A1 plus a router written as code (arch_variants.py), s6_code_review and s9b_run_code_2turns, 10 runs each: 20 runs
+  a1r_q   item 5   A1r x Q, the same 20 runs on the local model
+  pc_q    item 6   the persona contrast on Q: A2F (A2's five tools, the full persona) and A3S (A3's tools, the short persona), s4_deadline_grade, 10 runs each: 20 runs
 
 What this file does, and nothing else: for the length of ONE process it gives some names of arch_run other values -- `cells` (which cell exists), `A0_ONLY` (a0h only: every scenario but s4),
 `save_line` (every run record is written with "tier": 2, the runner writes 1), `tai.RESULTS` (the directory the runner writes into: ~/tai-arch/results-t2, so the file is results-t2/arch-main.jsonl and
@@ -32,12 +35,18 @@ PLUMBING_DIR = "results-t2mock"
 TIER = 2
 ALL = ("A0", "A1", "A2", "A3")
 LONG_CHECKS = ["nonempty", "words<=150", "one_question", "no_markdown", "no_internal_leak", "no_fingerprints", "no_great_question", "no_bob_data"]    # run_long's list (the analysis recomputes every check from the raw record)
+ROUTED = ("s6_code_review", "s9b_run_code_2turns")      # the two scenarios of A1r (item 5): a student's repository to read, a program to run
 STEPS = {
     "a2h": {"model": "h", "archs": ("A2",), "kind": "eleven"},
     "a2b": {"model": "b", "archs": ("A2",), "kind": "eleven"},
     "long_h": {"model": "h", "archs": ALL, "kind": "long"},
     "long_b": {"model": "b", "archs": ALL, "kind": "long"},
     "a0h": {"model": "h", "archs": ("A0",), "kind": "a0_rest"},
+    # item 5: A1 plus a router written as code (arch_variants.py), s6 and s9b, 10 runs each
+    "a1r_h": {"model": "h", "archs": ("A1r",), "kind": "a1r", "only": ROUTED},
+    "a1r_q": {"model": "q", "archs": ("A1r",), "kind": "a1r", "only": ROUTED},
+    # item 6: A2's five tools with the full persona, A3's tools with the short persona, s4, 10 runs each, on the local model
+    "pc_q": {"model": "q", "archs": ("A2F", "A3S"), "kind": "persona", "only": ("s4_deadline_grade",)},
 }
 FORBIDDEN = ("--models", "--archs", "--tag", "--pilot")      # the step fixes them; a second value would send the results somewhere else or run other cells
 
@@ -59,6 +68,7 @@ def apply(step, plumbing=False):
     spec = STEPS[step]
     saved = {n: getattr(R, n) for n in ("cells", "save_line", "A0_ONLY", "SCN", "ORDER", "N_CELL", "TASK_TYPE")}
     saved["tai.RESULTS"] = R.tai.RESULTS
+    saved["variants"] = []
     wanted = {model_of(step, plumbing): tuple(spec["archs"])}
     original_save_line = R.save_line
 
@@ -82,11 +92,20 @@ def apply(step, plumbing=False):
         R.N_CELL = {"long_session": 1}
         R.TASK_TYPE = dict(R.TASK_TYPE, long_session=None)
         R.A0_ONLY = {"long_session"}         # the plan leaves A0 out of every scenario but the ones named here (tier 1: s4); the long session is run on every architecture
+    if spec["kind"] in ("a1r", "persona"):
+        import arch_variants as V            # (imported here: it needs the prepared stack too, and nothing else needs it)
+        saved["variants"].append((V, V.patch_labels()))
+        if spec["kind"] == "a1r":
+            saved["variants"].append((V, V.patch_router()))
     return saved
 
 
 def restore(saved):
+    for V, v_saved in reversed(saved.get("variants") or []):
+        V.restore(v_saved)
     for n, v in saved.items():
+        if n == "variants":
+            continue
         if n == "tai.RESULTS":
             R.tai.RESULTS = v
         else:
@@ -99,7 +118,8 @@ def runner_args(step, cmd, rest, plumbing=False):
     bad = [a for a in rest if a in FORBIDDEN]
     if bad:
         raise SystemExit("%s: the step %s fixes these itself, do not pass them" % (", ".join(bad), step))
-    return [cmd, "--models", model_of(step, plumbing), "--archs", ",".join(spec["archs"]), "--tag", tag_of(plumbing)] + list(rest)
+    only = ["--only", ",".join(spec["only"])] if spec.get("only") else []
+    return [cmd, "--models", model_of(step, plumbing), "--archs", ",".join(spec["archs"]), "--tag", tag_of(plumbing)] + only + list(rest)
 
 
 def strip_label(argv):
@@ -123,9 +143,13 @@ def main(argv=None):
         raise SystemExit(__doc__)
     cmd, step, rest = argv[0], argv[2], argv[3:]
     args = runner_args(step, cmd, rest, plumbing)
-    apply(step, plumbing)
+    saved = apply(step, plumbing)
     sys.argv = [sys.argv[0]] + args
-    R.main()
+    try:
+        R.main()
+    finally:
+        if saved.get("variants") and cmd == "run":
+            saved["variants"][0][0].cleanup()          # the persona file of the architecture the ARCH file names goes back, whatever the variant installed
 
 
 if __name__ == "__main__":

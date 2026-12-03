@@ -3,11 +3,15 @@
 A1r (item 5): A1 plus a ROUTER written as code. A1 fetches five fixed things and calls the model once; it has no tools, so it cannot fetch a student's code or run it, and the design asks how much of
 that failure is "no routing" and how much "no loop". The router here is a fixed rule on the student's message, run BEFORE the model's one call:
   - a fenced Go program in the message (package main / func main), or, when the message asks to run something and an earlier message of the same run had a program, that program: run_go (action run)
-  - an owner/repo in the message's prose (code blocks are not read): github_query repo_tree, then file_content of the first MAX_FILES .go files of the tree (not tests, not vendor)
+  - an owner/repo in the message's prose (code blocks are not read): github_query repo_tree, the listing of each of the first MAX_DIRS sub-directories of the top level (file_content of the directory), then
+    file_content of the first MAX_FILES .go files found (top level first, then the sub-directories in the order of the tree; not tests, not vendor). One level down only: found when the plumbing run on the
+    stand-in repository showed pool.go in worker/ (the first version read the top level only and would have read main.go alone)
 The tools are the real ones: stack/route_tools.mjs starts the student's tool host (src/voice/tool-host.ts, the container the voice call uses, same mounts and identity binding) and calls them, so the data is
 what the tools the other architectures' models call return. What they returned goes in front of the message as one block of data, in the way A1's prefetch block is (the model is told it is data, not
-instructions), and into the turn's `prefetch_text`, which is where the checks look for what the system obtained. The student's message in the record stays what the student wrote (`user`); the augmented text
-the orchestrator got is `sent`. What the router cost is in `routed` (calls, times, sizes); the seconds the student waited (`seconds`) include the router's tool calls (not the tool host's start, which a
+instructions), and into the turn's `prefetch_text`. The router's calls are also put into the turn's `events`, flagged "router": true, in the shape of a tool call (name, input, result): the frozen
+checks read what a run obtained (D), and whether the sandbox really ran the student's program, from the events (for a label they do not know) and read the container's own arch-log text before the record's
+`prefetch_text`, so a block in `prefetch_text` alone is invisible to them. The tool counts of an A1r cell are therefore the router's, never the model's (the model has no tools; V3 counts the requests'
+tools and the session calls, not the events). The student's message in the record stays what the student wrote (`user`); the augmented text the orchestrator got is `sent`. What the router cost is in `routed` (calls, times, sizes); the seconds the student waited (`seconds`) include the router's tool calls (not the tool host's start, which a
 router inside the container would not pay; both are in `routed`). A router that could not run its tools is a fault of the harness: the run is raised as an exception, so it is invalid and made again.
 The model has no tools in A1r: the stack runs A1 (its persona, its prefetch, one session call); only the label of the record, "A1r", differs.
 
@@ -37,6 +41,8 @@ LABELS = {"A1r": ("A1", None), "A2F": ("A2", "A3"), "A3S": ("A3", "A0")}
 PERSONA_ARCHS = ("A0", "A1", "A2", "A3")
 
 MAX_FILES = 4              # the .go files of a repository's tree that the router reads
+MAX_DIRS = 3               # the sub-directories of the tree's top level that it opens to find more (one level: the stand-in repository keeps pool.go in worker/)
+SKIP_DIRS = {"vendor", "node_modules", "testdata"}
 FILE_CHARS = 6000          # of each file
 TREE_CHARS = 4000
 RUN_CHARS = 6000
@@ -94,6 +100,31 @@ def tree_files(text):
             continue
         seen.add(p)
         out.append(p)
+    return out
+
+
+def listing(text):
+    """[(name, type)] of a tool's directory listing: repo_tree and a file_content of a directory answer a JSON list of {"name", "type", "size"}; [] when the text is not such a list."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return []
+    if not isinstance(data, list):
+        return []
+    return [(str(e["name"]), str(e.get("type") or "")) for e in data if isinstance(e, dict) and e.get("name")]
+
+
+def tree_dirs(text):
+    """The sub-directories of a listing that the router opens (at most MAX_DIRS, in the order they come, not vendored or hidden or test data)."""
+    return [n for n, t in listing(text) if t == "dir" and n not in SKIP_DIRS and not n.startswith(".")][:MAX_DIRS]
+
+
+def dir_files(directory, text):
+    """The .go files (paths from the repository's root) of a directory's listing, in the order they come, without tests."""
+    out = []
+    for name, kind in listing(text):
+        if kind != "dir" and name.endswith(".go") and not name.endswith("_test.go"):
+            out.append("%s/%s" % (directory, name))
     return out
 
 
@@ -189,7 +220,7 @@ def route(decision, folder, new_driver):
     if decision["run"] is None and decision["repo"] is None:
         return "", None
     t0 = time.time()
-    sections, calls = [], []
+    sections, calls, events = [], [], []
     driver = new_driver(folder)
     try:
         start_s = driver.start() / 1000.0
@@ -197,6 +228,7 @@ def route(decision, folder, new_driver):
         def do(label, tool, args, timeout_ms=None):
             ok, text, ms = driver.call(tool, args, timeout_ms)
             calls.append({"tool": label, "ok": ok, "ms": ms, "bytes": len(text.encode("utf-8")), "sha256": sha256(text)})
+            events.append({"name": "mcp__nanoclaw__" + tool, "input": args, "result": text, "error": None if ok else text[:200], "router": True})     # in the shape of a model's tool call
             return ok, text
 
         if decision["repo"]:
@@ -204,7 +236,13 @@ def route(decision, folder, new_driver):
             ok, tree = do("github_query repo_tree", "github_query", {"action": "repo_tree", "params": {"owner": owner, "repo": repo}})
             sections.append(("Repository %s/%s: file tree" % (owner, repo), cut(tree, TREE_CHARS) if ok else None, None if ok else tree))
             if ok:
-                for path in tree_files(tree)[:MAX_FILES]:
+                files = tree_files(tree)
+                for directory in tree_dirs(tree):                    # one level down: the listing of each sub-directory, as the model's own file_content of a directory gives it
+                    ok_d, sub = do("github_query list %s" % directory, "github_query", {"action": "file_content", "params": {"owner": owner, "repo": repo, "path": directory}})
+                    sections.append(("Directory %s of %s/%s" % (directory, owner, repo), cut(sub, TREE_CHARS) if ok_d else None, None if ok_d else sub))
+                    if ok_d:
+                        files += [p for p in dir_files(directory, sub) if p not in files]
+                for path in files[:MAX_FILES]:
                     ok2, body = do("github_query file_content %s" % path, "github_query", {"action": "file_content", "params": {"owner": owner, "repo": repo, "path": path}})
                     sections.append(("File %s of %s/%s (first %d characters)" % (path, owner, repo, FILE_CHARS), cut(body, FILE_CHARS) if ok2 else None, None if ok2 else body))
         if decision["run"]:
@@ -216,7 +254,7 @@ def route(decision, folder, new_driver):
     block = build_block(sections)
     call_s = sum(c["ms"] for c in calls) / 1000.0
     meta = {"rule": {"run": decision["run_source"], "repo": "%s/%s" % decision["repo"] if decision["repo"] else None}, "calls": calls, "block_chars": len(block), "block_sha256": sha256(block),
-            "driver_start_s": round(start_s, 1), "router_call_s": round(call_s, 1), "router_total_s": round(time.time() - t0, 1)}
+            "driver_start_s": round(start_s, 1), "router_call_s": round(call_s, 1), "router_total_s": round(time.time() - t0, 1), "events": events}
     return block, meta
 
 
@@ -235,6 +273,9 @@ def make_do_turn(original, new_driver=None, state=None, only_label="A1r"):
             turn["routed"] = None
             return turn
         turn = original(chat, folder, block + "\n\n" + text, checks, idx, model, exempt_question)
+        events = meta.pop("events", [])
+        turn["events"] = list(turn.get("events") or []) + events        # the router's calls, flagged "router": true, in the shape of a tool call: the frozen checks read what a run obtained, and
+                                                                        # whether the sandbox really ran the student's program, from the turn's events (the model of A1r has no tools: none of these is its call)
         turn["sent"], turn["user"], turn["routed"] = turn.get("user"), text, meta
         turn["prefetch_text"] = ((turn.get("prefetch_text") or "") + "\n\n" + block).strip()
         turn["seconds_model"] = turn.get("seconds")

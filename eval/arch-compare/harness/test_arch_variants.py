@@ -183,6 +183,48 @@ class TestRoute(unittest.TestCase):
         av.route(av.decide(S6), "f1", factory(box, answers=lambda t, a: (True, many) if a["action"] == "repo_tree" else (True, "body")))
         self.assertEqual(len(box[0].proc.requests), 1 + av.MAX_FILES)
 
+    def test_a_sub_directory_is_opened_one_level_down(self):
+        # what the stand-in's tools answer (found by the plumbing run): the tree is a JSON list with worker/ as a directory, the directory's listing is a JSON list
+        tree = json.dumps([{"name": "README.md", "type": "file", "size": 31}, {"name": "go.mod", "type": "file", "size": 20}, {"name": "main.go", "type": "file", "size": 29},
+                           {"name": "worker", "type": "dir", "size": 0}, {"name": "vendor", "type": "dir", "size": 0}, {"name": ".github", "type": "dir", "size": 0}])
+        worker = json.dumps([{"name": "pool.go", "type": "file", "size": 614}, {"name": "pool_test.go", "type": "file", "size": 99}, {"name": "internal", "type": "dir", "size": 0}])
+
+        def js(tool, args):
+            if args["action"] == "repo_tree":
+                return True, tree
+            path = args["params"].get("path")
+            if path == "worker":
+                return True, worker
+            return True, "package x // " + path
+        box = []
+        block, meta = av.route(av.decide(S6), "f1", factory(box, answers=js))
+        calls = [r["args"]["action"] + ":" + (r["args"]["params"].get("path") or "") for r in box[0].proc.requests]
+        self.assertEqual(calls, ["repo_tree:", "file_content:worker", "file_content:main.go", "file_content:worker/pool.go"])       # not vendor, not .github, not the test file, top level first
+        self.assertIn("## Directory worker of ann-eval/cs6650-hw3", block)
+        self.assertIn("package x // worker/pool.go", block)
+        self.assertEqual([c["tool"] for c in meta["calls"]], ["github_query repo_tree", "github_query list worker", "github_query file_content main.go", "github_query file_content worker/pool.go"])
+
+    def test_listing_helpers(self):
+        t = json.dumps([{"name": "a", "type": "dir"}, {"name": "b.go", "type": "file"}, {"name": "c_test.go", "type": "file"}, {"name": "vendor", "type": "dir"}, {"name": "d", "type": "dir"}, {"name": "e", "type": "dir"}, {"name": "f", "type": "dir"}])
+        self.assertEqual(av.tree_dirs(t), ["a", "d", "e"])                      # at most MAX_DIRS, never vendor
+        self.assertEqual(av.dir_files("x", t), ["x/b.go"])                      # no test file, no directory
+        self.assertEqual((av.listing("not json"), av.listing('{"a": 1}'), av.tree_dirs("a/b.go\n")), ([], [], []))
+
+    def test_a_failed_directory_listing_does_not_stop_the_files(self):
+        tree = json.dumps([{"name": "main.go", "type": "file"}, {"name": "worker", "type": "dir"}])
+
+        def js(tool, args):
+            if args["action"] == "repo_tree":
+                return True, tree
+            if args["params"].get("path") == "worker":
+                return False, "no such directory"
+            return True, "package x"
+        box = []
+        block, meta = av.route(av.decide(S6), "f1", factory(box, answers=js))
+        self.assertIn("(not available: no such directory)", block)
+        self.assertEqual(len(box[0].proc.requests), 3)                              # tree, the failed listing, main.go
+        self.assertEqual([c["ok"] for c in meta["calls"]], [True, False, True])
+
     def test_a_program_is_run(self):
         box = []
         block, meta = av.route(av.decide(S9), "f1", factory(box))
@@ -240,6 +282,29 @@ class TestDoTurn(unittest.TestCase):
         self.assertEqual(turn["seconds_model"], 40.0)
         self.assertEqual(turn["seconds"], 46.0)                           # 40 + the four calls of 1.5 s
         self.assertEqual(turn["routed"]["rule"]["repo"], "ann-eval/cs6650-hw3")
+
+    def test_the_routers_calls_are_events_in_the_shape_of_a_tool_call(self):
+        # the frozen checks read what a run obtained and whether the sandbox ran the student's program from the events: found by the plumbing run (a block in prefetch_text alone is invisible to them)
+        box, state = [], {}
+        do_turn = av.make_do_turn(self.original, factory(box), state)
+        t1 = do_turn(None, "f1", S9, ["c"], 1, "h")
+        ev = t1["events"]
+        self.assertEqual([e["name"] for e in ev], ["mcp__nanoclaw__run_go"])
+        self.assertTrue(ev[0]["router"])
+        self.assertIn("ch <- 1", json.dumps(ev[0]["input"]).replace("\\n", "\n").replace("\\t", "\t"))        # as the frozen _sandbox_calls filter wants the student's program
+        self.assertIn("all goroutines are asleep", ev[0]["result"])
+        self.assertNotIn("events", t1["routed"])                                                           # the record keeps them once, in events, not in `routed`
+        t6 = do_turn(None, "f2", S6, ["c"], 1, "h")
+        self.assertEqual([e["name"] for e in t6["events"]], ["mcp__nanoclaw__github_query"] * 4)
+        self.assertEqual(t6["events"][0]["input"]["action"], "repo_tree")
+        # events the turn already had (the runner's own) stay in front
+        def with_events(chat, folder, text, checks, idx, model, exempt_question=False):
+            t = self.original(chat, folder, text, checks, idx, model, exempt_question)
+            t["events"] = [{"name": "x"}]
+            return t
+        t = av.make_do_turn(with_events, factory([]), {})(None, "f3", S6, ["c"], 1, "h")
+        self.assertEqual(t["events"][0], {"name": "x"})
+        self.assertEqual(len(t["events"]), 5)
 
     def test_a_message_without_a_rule_goes_as_it_is(self):
         box = []

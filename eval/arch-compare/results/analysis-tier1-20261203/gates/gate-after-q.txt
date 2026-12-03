@@ -1,0 +1,7 @@
+COUNTED SEGMENT: model q
+attempts 210 (valid 210, invalid 0, halted 0) between 2026-12-03T11:40:09Z and 2026-12-03T17:14:51Z UTC (335 minutes)
+cells: A1 q 70, A2 q 70, A3 q 70
+MODEL CALLS SENT: 621 (answered 621, failed 0); session 287, writer 334, other 0
+tokens: input 3598494 (cached 3268140), output 48464 (output includes thinking)
+gateway log, same aliases and window: 647 calls (cross-check of the run records)
+list-price estimate: $0.00 (the Coding Plan is not billed per token)

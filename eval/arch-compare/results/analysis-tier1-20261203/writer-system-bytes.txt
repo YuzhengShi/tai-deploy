@@ -1,0 +1,25 @@
+gateway rows: 5640; request rows with a system prompt size: 2820
+request rows by (role, system_bytes), the most frequent: [(('writer', 4451), 978), (('session', 52205), 854), (('session', 4180), 369), (('writer', 4846), 328), (('session', 4422), 157), (('session', 3431), 74), (('session', 2), 23), (('session', 52242), 16)]
+request rows by (alias, role, max_tokens), what the requests carried to the provider (the gateway log of that day also holds the dry runs and the mock-model plumbing calls):
+  ('b', 'session', 3000) x3
+  ('b', 'session', 32000) x337
+  ('b', 'session', 4000) x4
+  ('b-dry', 'session', 32000) x34
+  ('b-dry-writer', 'writer', 8000) x29
+  ('b-writer', 'writer', 8000) x299
+  ('bmax', 'session', 3000) x3
+  ('bmax', 'session', 32000) x309
+  ('bmax', 'session', 4000) x4
+  ('bmax-writer', 'writer', 8000) x126
+  ('h', 'session', 3000) x4
+  ('h', 'session', 32000) x344
+  ('h', 'session', 4000) x5
+  ('h-writer', 'writer', 8000) x322
+  ('mock', 'session', 8192) x135
+  ('mock-writer', 'writer', 900) x121
+  ('q', 'session', 1536) x329
+  ('q-writer', 'writer', 900) x412
+model h: 0 distinct call_ids flagged by the reconciliation (duplicates, missed, cross-run, cross-turn): {}
+model b: 19 distinct call_ids flagged by the reconciliation (duplicates, missed, cross-run, cross-turn): {('writer', 4846): 19}
+model bmax: 1 distinct call_ids flagged by the reconciliation (duplicates, missed, cross-run, cross-turn): {('writer', 4846): 1}
+model q: 51 distinct call_ids flagged by the reconciliation (duplicates, missed, cross-run, cross-turn): {('writer', 4846): 51}

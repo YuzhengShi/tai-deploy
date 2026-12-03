@@ -276,6 +276,7 @@ def build(a):
             L.append("| analysis header | `%s` |" % redact(line).replace("|", "/"))
     if os.path.exists(os.path.join(a.analysis_dir, "static.json")):
         L.append("| static facts (arch_static.py) | `static.json` sha256 `%s` |" % sha256_file(os.path.join(a.analysis_dir, "static.json")))
+    L.append("| committed copies of the analysis outputs | `analysis-tier%s-%s/`: home-directory paths are shortened to `~/tai-arch/`, so their sha256 differ from the originals above; the copies' own sha256 are in `analysis-tier%s-%s/copies.sha256` |" % (a.tier, a.date, a.tier, a.date))
     if a.criteria and os.path.exists(a.criteria):
         L.append("| criteria file | sha256 `%s` (the frozen part is the original text; section 11 only grows) |" % sha256_file(a.criteria))
     if a.scale_inputs and os.path.exists(a.scale_inputs):
@@ -313,7 +314,8 @@ def build(a):
         L += ["Source: `%s` (sha256 `%s`), verbatim.\n" % (os.path.basename(path), sha256_file(path)), "```text", "\n".join(read_lines(path)).rstrip(), "```", ""]
     L += ["## 12. The reading of the records (criteria section 5)", "", expand_tokens(read_optional(a.reading), sections) or "(not yet done)\n"]
     L += ["## 13. Limits", "", expand_tokens(read_optional(a.limitations), sections) or "(not yet written)\n"]
-    L += ["## 14. The machine-readable tables", "",
+    L += ["## 14. The readings of the design that the frozen analysis took", "", emb("14.1 Where the design is ambiguous, the reading the analysis script takes (R1-R15)", "readings")]
+    L += ["## 15. The machine-readable tables", "",
           "- `%s`: one row per cell, from `analysis/analysis.json` (columns below; money is a list-price estimate in US dollars per turn: the medians over the turns of the valid runs, session plus writer calls).  " % os.path.basename(a.out_csv),
           "- `%s`: one row per cell and key outcome (x delivered of n, unscored).  " % os.path.basename(a.out_csv).replace("-cells-", "-keys-"),
           "- the frozen analysis's own CSVs (`quality_by_task.csv`, `cost_per_turn.csv`, `functions.csv`, `latency_segments.csv`, `validity.csv`) and the two charts, in `analysis-tier%s-%s/`." % (a.tier, a.date), "",

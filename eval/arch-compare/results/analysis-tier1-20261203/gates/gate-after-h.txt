@@ -1,0 +1,9 @@
+COUNTED SEGMENT: model h
+attempts 150 (valid 150, invalid 0, halted 0) between 2026-12-03T03:53:00Z and 2026-12-03T05:45:20Z UTC (112 minutes)
+cells: A0 h 10, A1 h 70, A3 h 70
+MODEL CALLS SENT: 525 (answered 525, failed 0); session 275, writer 250, other 0
+tokens: input 4732572 (cached 3800320), output 38209 (output includes thinking)
+gateway log, same aliases and window: 525 calls (cross-check of the run records)
+list-price estimate: $0.27 (the Coding Plan is not billed per token)
+
+NOTE (2026-12-03): the owner has NOT confirmed that he looked at the plan's usage page. His words, relayed by the design session (the lecturer's name left out): "不要问我这么多问题。你按最能反映导师邮件意思的思路来进行实验" and "你不要废话这么多了。先开始，有问题你自己解决": he hands the decisions over. The next block starts after the pause without waiting for him; if he says stop, it stops.

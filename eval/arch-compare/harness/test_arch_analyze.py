@@ -885,8 +885,14 @@ class TestOutputs(Base):
         lines = [l for l in text.splitlines() if " | invalid=" in l]
         self.assertEqual(len(lines), 4)                                      # every attempt of the pilot runs, nothing else
         self.assertTrue(any("a0 | invalid=provider 5xx" in l for l in lines))
-        self.assertTrue(any("a1 | invalid=-" in l and "canvas_query:1" in l and "cached?" in l and "K_s4_F1=T" in l for l in lines))
+        self.assertTrue(any("a1 | invalid=-" in l and "canvas_query:1" in l and "cached?" in l for l in lines))
         self.assertTrue(any(l.startswith("A1 q m1_recall") and "nudged" in l for l in lines))
+        # design 8.4 (2026-12-03): a pilot summary prints only V1's outcomes (m1, m2), never the others
+        self.assertNotIn("K_s4", text)
+        self.assertNotIn("K_s1", text)
+        self.assertTrue(any(l.startswith("A1 q m1_recall") and "outcomes=K_m1=" in l for l in lines))
+        self.assertEqual(aa.PILOT_OUTCOMES, ("K_m1", "K_m2"))
+        self.assertTrue(all("outcomes=-" in l or "outcomes=invalid" in l or "outcomes=K_m1=" in l for l in lines))
         self.assertIn("totals per cell", text)
         self.assertIn("no rule is applied", text)
         self.assertEqual(sorted(os.listdir(out)), ["analysis.json", "report.txt"])

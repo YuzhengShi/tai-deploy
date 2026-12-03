@@ -2044,6 +2044,12 @@ def ascii_safe(s):
 
 
 # ------------------------------------------------------------------------------------------------ the pilot summary (no rule applied)
+# Design 8.4 (2026-12-03): the pilot reports seconds, tokens and money; of the outcomes only the two V1 needs (m1 and m2 reach the student in every architecture). The first pilot's summary
+# (results/pilot-summary-20261203.txt) printed every outcome of every run once, and both sessions saw them; no rule, threshold or number of runs changes because of that. Later pilot
+# summaries (for example the small disabled group) print only these two.
+PILOT_OUTCOMES = ("K_m1", "K_m2")
+
+
 def pilot_report(recs, prices, tag="pilot"):
     atts = sorted(((fi, li, r) for fi, li, r in recs if r.get("tag") == tag),
                   key=lambda t: (str(t[2].get("model_alias")), str(t[2].get("arch")), str(t[2].get("scenario")), int(t[2].get("k") or 0), int(t[2].get("attempt") or 0), t[0], t[1]))
@@ -2061,6 +2067,8 @@ def pilot_report(recs, prices, tag="pilot"):
                 outc = scored_outcomes(r)
             except (SystemExit, Exception) as e:
                 err = str(e)
+        if outc is not None and tag != "plumb":                    # a pilot prints seconds, tokens and money, and of the outcomes only V1's (m1 and m2 are delivered in every architecture)
+            outc = {k: v for k, v in outc.items() if k in PILOT_OUTCOMES}
         flags = []
         if any(x["cached_unknown"] for x in ms):
             flags.append("cached?")

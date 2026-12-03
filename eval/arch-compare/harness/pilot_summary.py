@@ -75,7 +75,7 @@ def main():
     print("%d run attempts in %s" % (len(runs), ", ".join(os.path.basename(a) for a in args)))
     print("MONEY = LIST-PRICE ESTIMATE: the Coding Plan is not billed per token; every $ below is the tokens measured times the price list (%s)\n" % (prices.get("billing") and "results/prices-20261203.json" or "no price list given"))
     by_cell = defaultdict(list)
-    print("%-6s %-3s %-22s %3s %-8s %7s | %5s %6s %8s %8s %6s %6s | %4s %5s %-9s | %8s %8s" % ("model", "arch", "scenario", "try", "valid", "wait s", "calls", "med s", "in", "cached", "out", "think", "len", "block", "replay", "$cache", "$nocache"))
+    print("%-6s %-3s %-22s %3s %-8s %7s | %5s %6s %8s %8s %6s %6s %7s | %4s %5s %-9s | %8s %8s" % ("model", "arch", "scenario", "try", "valid", "wait s", "calls", "med s", "in", "cached", "out", "think", "thinkch", "len", "block", "replay", "$cache", "$nocache"))
     for r in sorted(runs, key=lambda r: (r.get("model_alias"), r.get("arch"), r.get("scenario"), r.get("k", 0), r.get("attempt", 0))):
         model = r.get("model_alias")
         turns = r.get("turns") or []
@@ -87,34 +87,38 @@ def main():
         c_cache, c_nocache = money(calls, price_for(prices, model))
         ok = [c for c in calls if c.get("event") == "ok"]
         think = [c.get("reasoning") for c in ok if c.get("reasoning") is not None]
+        chars = [c.get("reasoning_chars") for c in ok if c.get("reasoning_chars") is not None]      # the reasoning text the answers actually carried
         lens = sum(1 for c in ok if c.get("finish_reason") == "length")
         blocks = r.get("refusals", 0)
         wait = sum(t.get("seconds") or 0 for t in turns)
         valid = "valid" if not r.get("invalid") else "INVALID"
-        print("%-6s %-3s %-22s %3s %-8s %7s | %5d %6s %8d %8d %6d %6s | %4d %5d %-9s | %8.4f %8.4f" % (
+        print("%-6s %-3s %-22s %3s %-8s %7s | %5d %6s %8d %8d %6d %6s %7s | %4d %5d %-9s | %8.4f %8.4f" % (
             model, r.get("arch"), r.get("scenario"), r.get("attempt"), valid, num(wait), len(sess), num(median([c.get("seconds") for c in sess])),
             sum(c.get("in") or 0 for c in ok), sum(c.get("cached") or 0 for c in ok), sum(c.get("out") or 0 for c in ok),
-            str(sum(think)) if think else "-", lens, blocks, ("%s %d/%d" % (mode or "-", replayed, len(reqs))) if reqs else "-", c_cache, c_nocache))
+            str(sum(think)) if think else "-", str(sum(chars)) if chars else "-", lens, blocks, ("%s %d/%d" % (mode or "-", replayed, len(reqs))) if reqs else "-", c_cache, c_nocache))
         if r.get("invalid"):
             print("       invalid: %s" % str(r["invalid"])[:240])
-        by_cell[(model, r.get("arch"))].append((r, calls, ok, sess, think, lens, blocks, replayed, len(reqs), c_cache, c_nocache))
+        by_cell[(model, r.get("arch"))].append((r, calls, ok, sess, think, lens, blocks, replayed, len(reqs), c_cache, c_nocache, chars))
         for c in calls:
             if c.get("event") == "fail":
                 print("       failed call (%s, %s): status %s | %s" % (c.get("alias"), c.get("role"), c.get("status"), str(c.get("error") or "")[:200]))
             elif c.get("event") == "ok" and c.get("finish_reason") in ("content_filter", "sensitive"):
                 print("       content filter: finish_reason %s (%s call)" % (c.get("finish_reason"), c.get("role")))
     print("\nper model cell (all attempts):")
-    print("%-6s %-3s %5s %6s | %6s %6s %8s %8s %7s %7s | %4s %5s | replay with reasoning | %8s %8s | $/run" % ("model", "arch", "runs", "valid", "calls", "med s", "in", "cached", "out", "think", "len", "block", "$cache", "$nocache"))
+    print("%-6s %-3s %5s %6s | %6s %6s %8s %8s %7s %7s %8s | %4s %5s | replay with reasoning | %8s %8s | $/run" % ("model", "arch", "runs", "valid", "calls", "med s", "in", "cached", "out", "think", "thinkch", "len", "block", "$cache", "$nocache"))
     for (model, arch), items in sorted(by_cell.items()):
         calls = [c for it in items for c in it[2]]
         sess = [c for it in items for c in it[3]]
         think = [x for it in items for x in it[4]]
+        chars = [x for it in items for x in it[11]]
         n_valid = sum(1 for it in items if not it[0].get("invalid"))
         cc, nc = sum(it[9] for it in items), sum(it[10] for it in items)
-        print("%-6s %-3s %5d %6d | %6d %6s %8d %8d %7d %7s | %4d %5d | %d of %d requests          | %8.4f %8.4f | %.4f" % (
+        print("%-6s %-3s %5d %6d | %6d %6s %8d %8d %7d %7s %8s | %4d %5d | %d of %d requests          | %8.4f %8.4f | %.4f" % (
             model, arch, len(items), n_valid, len(sess), num(median([c.get("seconds") for c in sess])), sum(c.get("in") or 0 for c in calls), sum(c.get("cached") or 0 for c in calls),
-            sum(c.get("out") or 0 for c in calls), str(sum(think)) if think else "-", sum(it[5] for it in items), sum(it[6] for it in items), sum(it[7] for it in items), sum(it[8] for it in items), cc, nc, cc / len(items)))
+            sum(c.get("out") or 0 for c in calls), str(sum(think)) if think else "-", str(sum(chars)) if chars else "-", sum(it[5] for it in items), sum(it[6] for it in items), sum(it[7] for it in items), sum(it[8] for it in items), cc, nc, cc / len(items)))
     print("\nthink = the provider's own count of thinking tokens when its usage object gives one (summed over the calls that did); '-' means it did not.")
+    print("thinkch = the characters of reasoning text the answers actually carried (about 4 per token). On the Coding Plan endpoint the provider's count can include the ANSWER's tokens when no reasoning text comes")
+    print("back (probe of 2026-12-03: reasoning_tokens 2 of 3 with thinking disabled, 32 of 33 after a tool result at effort low), so thinkch is the one that says whether the model thought.")
 
 
 if __name__ == "__main__":

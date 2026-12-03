@@ -23,7 +23,7 @@ FROZEN = [
     "eval/arch-compare/harness/arch_run.py", "eval/arch-compare/harness/arch_checks.py", "eval/arch-compare/harness/arch_analyze.py", "eval/arch-compare/harness/arch_static.py",
     "eval/arch-compare/harness/arch_toolcall_check.py", "eval/arch-compare/harness/arch_freeze.py",
     "eval/arch-compare/stack/arch_stack.sh", "eval/arch-compare/stack/overlay.manifest", "eval/arch-compare/stack/gw/config.yaml", "eval/arch-compare/stack/gw/arch_callbacks.py",
-    "eval/arch-compare/stack/gw/arch_canon.py", "eval/arch-compare/stack/start-llama.ps1", "eval/arch-compare/results/prices-20261203.json", "eval/arch-compare/results/zai-api-observations-20261203.md", "eval/arch-compare/SCHEMA.md",
+    "eval/arch-compare/stack/gw/arch_canon.py", "eval/arch-compare/stack/start-llama.ps1", "eval/arch-compare/results/prices-20261203.json", "eval/arch-compare/results/zai-api-observations-20261203.md", "eval/arch-compare/results/zai-api-observations-coding-20261203.md", "eval/arch-compare/SCHEMA.md",
     # the pilot script and the sameness check of the two hosted models' requests, the key script, the assumptions of the course-scale conversion (D16: placeholders until the owner gives them)
     "eval/arch-compare/stack/pilot.sh", "eval/arch-compare/stack/protocol_check.py", "eval/arch-compare/stack/zai_observe.py", "eval/arch-compare/harness/pilot_summary.py",
     "eval/arch-compare/stack/setup_keys.sh", "eval/arch-compare/stack/openai_mock.py",

@@ -503,6 +503,27 @@ if calls:
     c, s = call({"model": alias, "messages": m, "tools": tools, "max_tokens": 4000})
     print("after the tool: %.1f s -> %s" % (s, ((c.get("choices") or [{}])[0].get("message", {}).get("content") or c)))
     print("usage:", c.get("usage"))
+# a STREAMED answer, which is what pi sends: the reasoning arrives as reasoning_content deltas, the usage in the last chunk (the gateway's log then has reasoning_chars for it)
+body = {"model": alias, "messages": [{"role": "user", "content": "Is 91 a prime number? Think it through, then answer yes or no."}], "max_tokens": 3000, "stream": True, "stream_options": {"include_usage": True}}
+req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"content-type": "application/json", "authorization": "Bearer " + os.environ["KEY"]})
+t = time.time()
+think = text = 0
+usage = None
+try:
+    with urllib.request.urlopen(req, timeout=900) as r:
+        for raw in r:
+            line = raw.decode("utf-8", "replace").strip()
+            if not line.startswith("data:") or line == "data: [DONE]":
+                continue
+            j = json.loads(line[5:])
+            for ch in j.get("choices") or []:
+                d = ch.get("delta") or {}
+                think += len(d.get("reasoning_content") or "")
+                text += len(d.get("content") or "")
+            usage = j.get("usage") or usage
+    print("streamed: %.1f s, reasoning_content %d chars, content %d chars, usage %s" % (time.time() - t, think, text, usage))
+except urllib.error.HTTPError as e:
+    print("streamed: HTTP %d: %s" % (e.code, e.read().decode(errors="replace")[:300]))
 PY
 }
 

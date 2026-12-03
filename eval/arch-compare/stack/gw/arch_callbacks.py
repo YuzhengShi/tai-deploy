@@ -102,6 +102,11 @@ def usage_detail(response_obj, hosted=False):
     finish = _get(choices[0], "finish_reason") if isinstance(choices, list) and choices else None
     if finish is not None:
         out["finish_reason"] = finish
+    # the reasoning TEXT the answer carried (characters): on z.ai's Coding Plan endpoint usage.completion_tokens_details.reasoning_tokens is not a count of thinking (probe of 2026-12-03:
+    # 2 of 3 output tokens with thinking disabled, 32 of 33 after a tool result at effort low, none of it with any reasoning text), so the text itself is measured as well
+    message = _get(choices[0], "message") if isinstance(choices, list) and choices else None
+    reasoning_text = _get(message, "reasoning_content")
+    out["reasoning_chars"] = len(reasoning_text) if isinstance(reasoning_text, str) else 0
     return out
 
 

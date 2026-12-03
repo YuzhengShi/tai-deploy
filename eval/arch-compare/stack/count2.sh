@@ -15,6 +15,9 @@
 # Each block costs at most what the cap allows: list-price estimate of the whole tier-2 file on that model, $COUNT2_BUDGET_H (default 3) for H and $COUNT2_BUDGET_B (default 10) for B. The step that must
 # have finished before this one is the one above; COUNT2_PREV=STEP names another (a step that was left out; say why in the criteria's section 11). The patrol cells (item 2) have no step here.
 #
+# THE REVISION GATE: the criteria do not freeze tier 2 ("to run it, add a revision first", section 11). A block starts only when the criteria's section 11 names arch_tier2.py and count2.sh as they are
+# now, by sha256 (the entry lists them; a later change to either file needs a new entry).
+#
 # THE TIME GATE (design session, 2026-12-03): the plan's quota is shared with the live service, whose students use it in the US Eastern day. So a hosted tier-2 block is not opened before
 # $COUNT2_NOT_BEFORE (default 2026-12-04T04:00:00Z, 23:00 US Eastern) and, from then on, only when the hour in UTC is in [$COUNT2_WINDOW_FROM, $COUNT2_WINDOW_TO) (default 4 to 12). A block that has begun runs
 # to its end; the gate is checked when a step is asked for and again just before the runner starts (after the usage pause). COUNT2_ANYTIME=1 overrides it (say why in the criteria's section 11).
@@ -34,9 +37,21 @@ BUDGET_B="${COUNT2_BUDGET_B:-10}"
 A3_TOOLS=32            # the deployment's tool count (count.sh's value); V3 checks every A3 turn against it
 LABEL="arch_run.py run (tier 2, through arch_tier2.py)"
 
+CRITERIA="${COUNT2_CRITERIA:-$HERE/../criteria/arch-compare-criteria.md}"      # (the override is for the tests of this script)
+
 stamp() { date -u +"%Y-%m-%dT%H:%M:%SZ"; }
 gate_file() { echo "$RESULTS/gate-t2-after-$1.txt"; }
 ok_file() { echo "$RESULTS/usage-ok-t2-$1"; }
+
+revision_gate() {   # the criteria do not freeze tier 2 ("to run it, add a revision first"): section 11 must name arch_tier2.py and count2.sh as they are now, by sha256
+  local f sha missing=""
+  for f in harness/arch_tier2.py stack/count2.sh; do
+    sha="$(sha256sum "$HERE/../$f" | cut -c1-64)"
+    grep -q "$sha" "$CRITERIA" 2>/dev/null || missing="$missing $f"
+  done
+  if [ -n "$missing" ]; then echo "REVISION GATE: the criteria's section 11 does not name these files as they are now (sha256):$missing. Add the revision first, then start the block."; return 1; fi
+  return 0
+}
 
 time_gate() {   # no new hosted tier-2 block before COUNT2_NOT_BEFORE, and then only inside the UTC hours [COUNT2_WINDOW_FROM, COUNT2_WINDOW_TO)
   local not_before="${COUNT2_NOT_BEFORE:-2026-12-04T04:00:00Z}" from="${COUNT2_WINDOW_FROM:-4}" to="${COUNT2_WINDOW_TO:-12}" now_s nb_s hour
@@ -102,6 +117,7 @@ step="${1:-}"; [ $# -gt 0 ] && shift
 case "$step" in
   guard) bash "$HERE/count.sh" guard ;;
   a2h)
+    revision_gate || exit 1
     time_gate || exit 1
     need_gate "the 2b block (the last of tier 1 on the hosted models)" "$RESULTS/gate-after-bmax.txt" "$(ok_file bmax)" "$RESULTS/usage-gate-passed-t2-a2h.txt" || exit 1
     run_block a2h '"arch": "A2", "model_alias": "h"' --budget-h "$BUDGET_H" "$@" && finish_block a2h h ;;
@@ -113,6 +129,7 @@ case "$step" in
       a0h)    MODEL=h; BFLAG=--budget-h; BUD="$BUDGET_H"; HOLDS='"arch": "A0", "model_alias": "h"' ;;
     esac
     prev="$(prev_of "$step")"
+    revision_gate || exit 1
     time_gate || exit 1
     need_gate "the $prev block" "$(gate_file "$prev")" "$(ok_file "$prev")" "$RESULTS/usage-gate-passed-t2-$step.txt" || exit 1
     run_block "$step" "$HOLDS" "$BFLAG" "$BUD" "$@" && finish_block "$step" "$MODEL" ;;

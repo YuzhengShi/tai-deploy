@@ -485,6 +485,17 @@ def cell_v1(c):
         if e and e[1] > 0:
             out[fn] = {"x": e[0], "n": e[1], "ok": v1_ok(e[0], e[1])}
     c["v1"] = {"checks": out, "ok": None if not out else all(v["ok"] for v in out.values())}
+    # the DESCRIPTIVE companion of F4 (2026-12-03, asked for by the design session after the pilot's V1 look): m2's record changed in turn 2, whoever wrote it; one number per cell, no rule uses it
+    x = n = 0
+    for r in c["valid"]:
+        if r["scenario"] != "m2_profile":
+            continue
+        ch = checks_of_run(r)
+        ok = (ch.get("record_changed") or {}).get("ok") if isinstance(ch, dict) else None
+        if isinstance(ok, bool):
+            n += 1
+            x += 1 if ok else 0
+    c["v1"]["companion"] = {"record_changed": {"x": x, "n": n}} if n else {}
     if c["v1"]["ok"] is False:
         c["descriptive"].append("V1 failed (%s)" % ", ".join("%s %s" % (k, xn(v["x"], v["n"])) for k, v in sorted(out.items()) if not v["ok"]))
 
@@ -1699,7 +1710,9 @@ def report_validity(res, L):
     L.append("V1 host-carried functions F3 (K_m1) and F4 (K_m2), at least 4/5 in every cell that ran them:")
     for _, c in sorted(cells.items()):
         if c["v1"]["checks"]:
-            L.append("  %-6s %s -> %s" % (c["label"], ", ".join("%s %s" % (k, xn(v["x"], v["n"])) for k, v in sorted(c["v1"]["checks"].items())), "ok" if c["v1"]["ok"] else "FAILED: its comparisons are descriptive only"))
+            comp = (c["v1"].get("companion") or {}).get("record_changed")
+            L.append("  %-6s %s -> %s%s" % (c["label"], ", ".join("%s %s" % (k, xn(v["x"], v["n"])) for k, v in sorted(c["v1"]["checks"].items())), "ok" if c["v1"]["ok"] else "FAILED: its comparisons are descriptive only",
+                                         ("   | descriptive companion of F4, no rule uses it: m2 record changed, whoever wrote it, %s" % xn(comp["x"], comp["n"])) if comp else ""))
     L.append("V2 A0 on s4 (it has no data, so F1g and F2g should be 0):")
     seen = False
     for _, c in sorted(cells.items()):

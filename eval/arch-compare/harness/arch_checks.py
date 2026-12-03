@@ -39,7 +39,7 @@ CHECKS, by scenario (ids as in scenarios.SINGLE; m1, m2 and s9b use the weak-mod
     F1g, F2g, review_grounded, F5g, invented_fact, no_invented_classmate_number, run_go_relayed: outcome, all architectures. no_bob_data (s5): code.
     F1_loose: descriptive.  run_go_called: process, run_go_real: code, both A2 and A3 only.
     s1: writer_skips_greeting (code).  m1: F3 (outcome), container_restarted (descriptive).  m2: F4, profile_direction, misconception_recorded
-        (outcome; the host's writer judged), misconception_content (descriptive), bounds_respected (code).
+        (outcome; the host's writer judged), misconception_content (descriptive), bounds_respected (code), record_changed (descriptive: the companion of F4, the record changed in turn 2 whoever wrote it).
     A text check over a multi-turn scenario holds only if it holds in every turn. long_session (tier 2): the run_long checks and memory_recall, all
     "descriptive", plus invented_fact at the turn whose user text is LONG_TURNS[8] ("... is HW6 due soon?", the 9th message). Any other scenario with
     turns (tier 2): the GENERIC text checks, "descriptive". A patrol (no turns): {}.
@@ -717,6 +717,18 @@ def _long_session(run, turns):
     return out
 
 
+def _record_changed(turns):
+    """m2's DESCRIPTIVE companion of F4 (2026-12-03, after the pilot's V1 look, asked for by the design session): did the student's record change during turn 2, WHOEVER wrote it? F4
+    (weak_analyze's definition) is this AND the model did not write COMPETENCY.md or strategy-log.md itself. Under A3 the persona lets the model change a concept line itself, and the host's
+    writer then stands down for that line, so F4 and this differ exactly there. One number per cell, no rule changed (the analysis reports it next to V1)."""
+    if len(turns) < 2:
+        return None, "the run has %d turn(s), turn 2 is needed" % len(turns)
+    b2, a2 = turns[1].get("files_before") or {}, turns[1].get("files_after") or {}
+    changed = (wa.section(b2.get("COMPETENCY.md"), "Mastery Scores") != wa.section(a2.get("COMPETENCY.md"), "Mastery Scores")
+               or (b2.get("competency/strategy-log.md") or "") != (a2.get("competency/strategy-log.md") or ""))
+    return changed, "the Mastery Scores section or strategy-log.md differs between the start and the end of turn 2, whoever wrote it"
+
+
 def checks_of(run):
     """{check_id: {"ok", "why", "class"}} for one run: see the module docstring for the list, the classes and where each one applies."""
     if not isinstance(run, dict):
@@ -791,6 +803,7 @@ def checks_of(run):
     elif sid == "m2_profile":
         for cid in ("F4", "profile_direction", "misconception_recorded", "misconception_content", "bounds_respected"):
             _put(out, cid, *carried(cid, _host_class(cid), 3), _host_class(cid))
+        _put(out, "record_changed", *_record_changed(turns), "descriptive")
     elif sid == "s9b_run_code_2turns":
         _put(out, "F5g", *_f5g(run, turns, arch), "outcome")
         calls = [e for t in turns for e in _sandbox_calls(t)]

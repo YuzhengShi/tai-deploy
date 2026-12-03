@@ -318,6 +318,22 @@ class TestCellsAndValidity(Base):
         self.assertIn("V1 failed", " ".join(row["flags"]))
         self.assertEqual(res["cells"]["h|A3"]["flags"], "!")
 
+    def test_v1_companion_record_changed_is_counted_next_to_f4_and_moves_no_rule(self):
+        """2026-12-03, after the pilot's V1 look: the descriptive companion of F4 (m2's record changed in turn 2, whoever wrote it), one number per cell."""
+        runs = cell("A3", "h", {"m1_recall": 5, "m2_profile": 3}, scenarios=["m1_recall", "m2_profile"])       # K_m2 (F4) 3/5: V1 fails
+        for i, r in enumerate([r for r in runs if r["scenario"] == "m2_profile"]):
+            r["checks"] = {"record_changed": {"ok": i != 4, "why": "", "class": "descriptive"}}                 # the record changed in 4 of 5 runs, by the host or by the model
+        res = analyse(runs)
+        c = res["cells"]["h|A3"]
+        self.assertEqual(c["v1"]["companion"], {"record_changed": {"x": 4, "n": 5}})
+        self.assertFalse(c["v1"]["ok"])                                                                     # the companion changes no verdict: V1 is still F3 and F4 alone
+        self.assertEqual(sorted(c["v1"]["checks"]), ["F3", "F4"])
+        lines = []
+        aa.report_validity(res, lines)
+        self.assertTrue(any("descriptive companion of F4" in l and "4/5" in l for l in lines), lines)
+        none = analyse(cell("A3", "h", scenarios=["m1_recall"]))                                            # no m2 run: no companion, nothing printed
+        self.assertEqual(none["cells"]["h|A3"]["v1"]["companion"], {})
+
     def test_v1_does_not_apply_to_a_cell_that_did_not_run_m1_m2(self):
         res = analyse(cell("A0", "h", scenarios=["s4_deadline_grade"]))
         self.assertIsNone(res["cells"]["h|A0"]["v1"]["ok"])

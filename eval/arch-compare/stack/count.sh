@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
-# The COUNTED runs of the architecture comparison on the hosted models (design 8, criteria section 4). Run in WSL, only after the freeze (design 8.4): every step first checks that what is
+# The COUNTED runs of the architecture comparison on the hosted models (design 8 and 11, criteria section 4). Run in WSL, only after the freeze (design 8.4): every step first checks that what is
 # frozen is as it was frozen and that the gateway's copies are the repository's, and refuses to start otherwise.
 #
 #   count.sh guard                 restart the gateway (so that its copies of config.yaml, arch_callbacks.py and arch_canon.py are the repository's, without request capture), then check the freeze
 #                                  (harness/arch_freeze.py check --wsl), the gateway's copies and the price list; exit 0 only when all hold
 #   count.sh h [--resume]          tier 1 on H: A0 x s4 (10), A1 (70), A3 (70) = 150 runs, one at a time, list-price estimate capped at $COUNT_BUDGET_H (default 5)
-#   count.sh b [--resume]          tier 1 on B: A1 (70), A3 (70) = 140 runs, capped at $COUNT_BUDGET_B (default 25)
+#   count.sh b [--resume]          tier 1 on B: A1 (70), A3 (70) = 140 runs, capped at $COUNT_BUDGET_B (default 25); REFUSES until the usage gate after H has been opened (below)
 #   count.sh bmax [ARGS...]        the optional cell 2b (A3 x B at effort max), ONLY when the owner has decided it (D15): ARGS go to the runner (for example --only s4_deadline_grade,s6_code_review,
-#                                  s9b_run_code_2turns --n 10), capped at $COUNT_BUDGET_BMAX (default 25)
+#                                  s9b_run_code_2turns --n 10), capped at $COUNT_BUDGET_BMAX (default 25); REFUSES until the usage gate after B has been opened
+#   count.sh ack h|b "NOTE"        open the usage gate after that block: run it ONLY when the owner has looked at the plan's usage page in the z.ai console and said go; NOTE says what the owner said
 #   count.sh summary               seconds, tokens, money and validity of every attempt so far, per run and per cell (harness/pilot_summary.py: it prints no outcome)
+#
+# THE USAGE GATE (design session, 2026-12-03): a counted block sends several times the pilot's calls and may fall into one quota window of the plan, which the live service shares; the stop rule only
+# acts when the quota is already used up, and then the live service has stopped too. So after the H block FINISHES the batch stops: harness/count_report.py prints how many model calls the segment
+# sent (the same numbers are saved in results/gate-after-h.txt), they go to the owner and the design session, the owner looks at the usage page of the plan, and only after count.sh ack h does
+# count.sh b start. The same after B, before 2b. A block that halts on a quota answer sets no gate; after its --resume has finished, the gate is set (and an earlier ack is cleared: look again).
 #
 # Results: ~/tai-arch/results/arch-main.jsonl (tag main). A refused or halted batch is resumed with --resume once the answer that stopped it has been looked at (the halted attempt is not a try).
 # Money is a LIST-PRICE ESTIMATE (the Coding Plan is not billed per token). Each step prints its start and end in UTC: that is what the owner reads the live gateway's log against.
@@ -17,7 +23,8 @@ set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 W="${ARCH_HOME:-$HOME/tai-arch}"
 HARNESS="$HERE/../harness"
-OUT="$W/results/arch-main.jsonl"
+RESULTS="$W/results"
+OUT="$RESULTS/arch-main.jsonl"
 mkdir -p "$W/logs"
 BUDGET_H="${COUNT_BUDGET_H:-5}"
 BUDGET_B="${COUNT_BUDGET_B:-25}"
@@ -25,6 +32,8 @@ BUDGET_BMAX="${COUNT_BUDGET_BMAX:-25}"
 A3_TOOLS=32            # the deployment's tool count (the protocol check saw 32 in A3's requests); V3 checks every A3 turn against it
 
 stamp() { date -u +"%Y-%m-%dT%H:%M:%SZ"; }
+gate_file() { echo "$RESULTS/gate-after-$1.txt"; }
+ok_file() { echo "$RESULTS/usage-ok-$1"; }
 
 guard() {
   grep -q "^ZAI_API_KEY=." "$W/keys.env" 2>/dev/null || { echo "no ZAI_API_KEY in $W/keys.env: run setup_keys.sh first"; return 1; }
@@ -35,6 +44,24 @@ guard() {
   done
   cmp -s "$HERE/../results/prices-20261203.json" "$W/prices.json" || { echo "$W/prices.json is not the frozen price snapshot: no counted run starts"; return 1; }
   echo "guard: the freeze holds, the gateway's copies and the price list are the repository's"
+}
+
+need_gate() {   # need_gate PREVIOUS: the previous block finished, its numbers were reported, and the owner has looked at the plan's usage page
+  local prev="$1"
+  [ -s "$(gate_file "$prev")" ] || { echo "the $prev block has not finished ($(gate_file "$prev") is missing): run  count.sh $prev  first"; return 1; }
+  [ -s "$(ok_file "$prev")" ] || {
+    echo "USAGE GATE: after the $prev block the owner looks at the plan's usage page in the z.ai console, and only then does the next block start."
+    echo "The numbers to report and to look at are in $(gate_file "$prev"). When the owner has looked and said go:  count.sh ack $prev \"<what the owner said>\""
+    return 1; }
+}
+
+finish_block() {   # finish_block MODEL: the block finished: save and print its numbers, close the gate (an earlier ack no longer holds), and STOP
+  local m="$1"
+  rm -f "$(ok_file "$m")"
+  ( cd "$HARNESS" && python3 -B count_report.py "$m" --results "$OUT" --gateway "$W/logs/gateway.jsonl" --write "$(gate_file "$m")" ) || return 1
+  echo
+  echo "USAGE GATE: the $m block is finished and the batch stops here. Report the numbers above to the owner and the design session; the owner looks at the plan's usage page in the z.ai console."
+  echo "Only when the owner has looked and said go:  count.sh ack $m \"<what the owner said>\"   (the next block refuses to start before that)."
 }
 
 run_block() {   # run_block STEP RUNNER_ARGS...
@@ -52,11 +79,18 @@ run_block() {   # run_block STEP RUNNER_ARGS...
 step="${1:-}"; [ $# -gt 0 ] && shift
 case "$step" in
   guard) guard ;;
-  h)     MODEL=h;    run_block h    --models h --budget-h "$BUDGET_H" "$@" ;;
-  b)     MODEL=b;    run_block b    --models b --budget-b "$BUDGET_B" "$@" ;;
-  bmax)  MODEL=bmax; run_block bmax --models bmax --archs A3 --budget-bmax "$BUDGET_BMAX" "$@" ;;
+  h)     MODEL=h;    run_block h    --models h --budget-h "$BUDGET_H" "$@" && finish_block h ;;
+  b)     MODEL=b;    need_gate h || exit 1; run_block b    --models b --budget-b "$BUDGET_B" "$@" && finish_block b ;;
+  bmax)  MODEL=bmax; need_gate b || exit 1; run_block bmax --models bmax --archs A3 --budget-bmax "$BUDGET_BMAX" "$@" && finish_block bmax ;;
+  ack)
+    blk="${1:-}"; note="${2:-}"
+    case "$blk" in h|b) ;; *) echo "usage: count.sh ack h|b \"what the owner said after looking at the usage page\""; exit 2 ;; esac
+    [ -n "$note" ] || { echo "no note: say what the owner said (who looked at the usage page, when, and that they said go)"; exit 2; }
+    [ -s "$(gate_file "$blk")" ] || { echo "the $blk block has not finished: there is nothing to acknowledge"; exit 1; }
+    printf 'UTC %s\n%s\n' "$(stamp)" "$note" > "$(ok_file "$blk")"
+    echo "usage gate after $blk opened: $(ok_file "$blk")" ;;
   summary)
     [ -s "$OUT" ] || { echo "no counted runs yet ($OUT)"; exit 1; }
     ( cd "$HARNESS" && python3 -B pilot_summary.py "$OUT" --prices "$W/prices.json" --gateway "$W/logs/gateway.jsonl" ) 2>&1 | cut -c1-400 ;;
-  *) echo "usage: count.sh guard|h|b|bmax|summary  (h, b: [--resume])"; exit 2 ;;
+  *) echo "usage: count.sh guard|h|b|bmax|ack|summary  (h, b: [--resume])"; exit 2 ;;
 esac

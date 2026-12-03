@@ -1039,6 +1039,21 @@ class TestHostCarried(unittest.TestCase):
         reading = [ev("Bash", {"command": "cat /workspace/group/COMPETENCY.md"}, "text")]
         self.assertIs(ac.checks_of(make_run("A3", "m2_profile", self.m2_turns(t2_events=reading)))["F4"]["ok"], True)
 
+    def test_m2_record_changed_is_the_companion_of_f4_and_differs_from_it_when_the_model_wrote_the_record(self):
+        """2026-12-03: the pilot's A3 x B run, in which the session model edited the concept line itself (F4 false by definition) although the record did change."""
+        normal = ac.checks_of(make_run("A3", "m2_profile", self.m2_turns()))
+        self.assertEqual((normal["record_changed"]["class"], normal["record_changed"]["ok"], normal["F4"]["ok"]), ("descriptive", True, True))
+        wrote = [ev("Edit", {"file_path": "/workspace/group/COMPETENCY.md", "edits": []}, "ok")]
+        by_model = ac.checks_of(make_run("A3", "m2_profile", self.m2_turns(t2_events=wrote)))
+        self.assertIs(by_model["F4"]["ok"], False)
+        self.assertIs(by_model["record_changed"]["ok"], True)                              # the record did change: F4 and its companion part ways exactly here
+        unchanged = ac.checks_of(make_run("A3", "m2_profile", self.m2_turns(raft=(None, 0.2, 0.2))))
+        self.assertIs(unchanged["record_changed"]["ok"], False)
+        one_turn = ac.checks_of(make_run("A3", "m2_profile", self.m2_turns()[:1]))
+        self.assertIsNone(one_turn["record_changed"]["ok"])
+        self.assertIn("turn 2 is needed", one_turn["record_changed"]["why"])
+        self.assertEqual(ac.key_outcomes(make_run("A3", "m2_profile", self.m2_turns(t2_events=wrote))), {"K_m2": False})    # no key outcome and no rule moved
+
     def test_m2_the_strategy_log_alone_counts_as_a_change(self):
         run = make_run("A3", "m2_profile", self.m2_turns(raft=(None, 0.2, 0.2), strategy_t2=None))
         turns = run["turns"]

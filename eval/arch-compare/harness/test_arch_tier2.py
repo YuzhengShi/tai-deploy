@@ -15,22 +15,25 @@ try:
 except ImportError as exc:                    # not in WSL, or prep has not run
     raise unittest.SkipTest("arch_run needs the prepared stack (arch_stack.sh prep): %s" % exc)
 
+NAMES = ("cells", "save_line", "A0_ONLY", "SCN", "ORDER", "N_CELL", "TASK_TYPE", "main")
+
 
 class Base(unittest.TestCase):
     def setUp(self):
-        self.orig = (ar.cells, ar.save_line, ar.A0_ONLY, ar.main, sys.argv[:])
+        self.orig = {n: getattr(ar, n) for n in NAMES}
+        self.argv = sys.argv[:]
 
     def tearDown(self):
-        ar.cells, ar.save_line, ar.A0_ONLY, ar.main = self.orig[:4]
-        sys.argv[:] = self.orig[4]
+        for n, v in self.orig.items():
+            setattr(ar, n, v)
+        sys.argv[:] = self.argv
 
 
 class TestPlans(Base):
-    def blocks(self, step):
-        saved = t2.apply(step)
+    def blocks(self, step, plumbing=False):
+        saved = t2.apply(step, plumbing)
         try:
-            spec = t2.STEPS[step]
-            return ar.plan(models=(spec["model"],), archs=(spec["arch"],))
+            return ar.plan(models=(t2.model_of(step, plumbing),), archs=t2.STEPS[step]["archs"])
         finally:
             t2.restore(saved)
 
@@ -56,6 +59,11 @@ class TestPlans(Base):
         self.assertEqual(tier_one | {x[1] for x in b}, set(ar.ORDER))                 # together the eleven scenarios, none twice
         self.assertEqual(sum(x[3] for x in ar.plan(models=("h",), archs=("A0",))) + 60, 70)
 
+    def test_long_session_is_one_run_of_each_architecture(self):
+        for step, model in (("long_h", "h"), ("long_b", "b")):
+            b = self.blocks(step)
+            self.assertEqual(b, [(model, "long_session", a, 1) for a in ("A0", "A1", "A2", "A3")])
+
     def test_nothing_else_is_planned_in_a_step(self):
         saved = t2.apply("a2h")
         try:
@@ -65,18 +73,53 @@ class TestPlans(Base):
         finally:
             t2.restore(saved)
 
+    def test_the_plumbing_pass_plans_the_same_cells_on_the_stand_in_model(self):
+        for step in t2.STEPS:
+            real, mock = self.blocks(step), self.blocks(step, plumbing=True)
+            self.assertEqual({(x[1], x[2], x[3]) for x in real}, {(x[1], x[2], x[3]) for x in mock})        # the same scenario, architecture and number of runs
+            self.assertEqual({x[0] for x in mock}, {"mock"})
+
+
+class TestLongSession(Base):
+    def test_the_scenario_is_the_thirty_messages_and_the_pause(self):
+        saved = t2.apply("long_h")
+        try:
+            scn = ar.SCN["long_session"]
+            self.assertEqual(scn["kind"], "turns")
+            self.assertEqual(scn["persona"], "ann")
+            self.assertEqual(scn["turns"], list(ar.scenarios.LONG_TURNS))
+            self.assertEqual(scn["turns"].count("PAUSE"), 1)
+            self.assertEqual(len([x for x in scn["turns"] if x != "PAUSE"]), 30)
+            self.assertEqual(ar.ORDER, ["long_session"])
+            self.assertEqual(ar.N_CELL, {"long_session": 1})
+            self.assertIsNone(ar.TASK_TYPE["long_session"])
+            self.assertEqual(ar.A0_ONLY, {"long_session"})
+        finally:
+            t2.restore(saved)
+
+    def test_nothing_of_it_is_left_after_restore(self):
+        saved = t2.apply("long_b")
+        t2.restore(saved)
+        self.assertNotIn("long_session", ar.SCN)
+        self.assertNotIn("long_session", ar.TASK_TYPE)
+        self.assertEqual(ar.ORDER[0], "s1_intro")
+        self.assertEqual(len(ar.ORDER), 11)
+        self.assertEqual(sum(ar.N_CELL.values()), 70)
+        self.assertEqual(ar.A0_ONLY, {"s4_deadline_grade"})
+
+    def test_the_checks_the_analysis_knows_for_it_are_the_list_run_long_used(self):
+        import arch_checks as ac
+        self.assertEqual(t2.LONG_CHECKS, ac.LONG_IDS)
+
 
 class TestRestore(Base):
     def test_arch_run_is_as_it_was_after_restore(self):
-        before = (ar.cells, ar.save_line, set(ar.A0_ONLY))
-        saved = t2.apply("a0h")
-        self.assertIsNot(ar.cells, before[0])
-        self.assertIsNot(ar.save_line, before[1])
-        self.assertNotIn("s1_intro", before[2])
-        t2.restore(saved)
-        self.assertIs(ar.cells, before[0])
-        self.assertIs(ar.save_line, before[1])
-        self.assertEqual(set(ar.A0_ONLY), before[2])
+        before = {n: getattr(ar, n) for n in NAMES}
+        for step in t2.STEPS:
+            saved = t2.apply(step)
+            t2.restore(saved)
+            for n in NAMES:
+                self.assertIs(getattr(ar, n), before[n], "%s after %s" % (n, step))
         self.assertEqual(ar.cells(1, ("b",)), [("b", "A1"), ("b", "A3")])
         self.assertEqual(ar.plan(models=("b",), archs=("A0", "A2")), [])                # the tier-1 test of the runner still holds
 
@@ -115,6 +158,7 @@ class TestTierStamp(Base):
     def test_results_go_to_their_own_file(self):
         self.assertEqual(t2.TAG, "t2")
         self.assertNotEqual("%s/arch-%s.jsonl" % (ar.tai.RESULTS, t2.TAG), "%s/arch-main.jsonl" % ar.tai.RESULTS)
+        self.assertNotIn(t2.PLUMBING_TAG, (t2.TAG, "main", "pilot"))
 
 
 class TestArguments(Base):
@@ -122,6 +166,10 @@ class TestArguments(Base):
         self.assertEqual(t2.runner_args("a2b", "run", ["--resume", "--budget-b", "10"]),
                          ["run", "--models", "b", "--archs", "A2", "--tag", "t2", "--resume", "--budget-b", "10"])
         self.assertEqual(t2.runner_args("a0h", "plan", []), ["plan", "--models", "h", "--archs", "A0", "--tag", "t2"])
+        self.assertEqual(t2.runner_args("long_h", "run", ["--a3-tools", "32"]), ["run", "--models", "h", "--archs", "A0,A1,A2,A3", "--tag", "t2", "--a3-tools", "32"])
+
+    def test_the_plumbing_pass_has_its_own_model_and_tag(self):
+        self.assertEqual(t2.runner_args("long_b", "run", [], plumbing=True), ["run", "--models", "mock", "--archs", "A0,A1,A2,A3", "--tag", "t2mock"])
 
     def test_the_caller_cannot_change_them(self):
         for flag in ("--models", "--archs", "--tag", "--pilot"):
@@ -134,12 +182,18 @@ class TestArguments(Base):
         def stub():
             seen["argv"] = sys.argv[1:]
             seen["cells"] = ar.cells(1, ("h", "b", "q"))
-            seen["tier_of_a_record"] = None
 
         ar.main = stub
         t2.main(["run", "--step", "a2h", "--resume", "--budget-h", "3"])
         self.assertEqual(seen["argv"], ["run", "--models", "h", "--archs", "A2", "--tag", "t2", "--resume", "--budget-h", "3"])
         self.assertEqual(seen["cells"], [("h", "A2")])
+
+    def test_main_with_plumbing_runs_the_step_on_mock(self):
+        seen = {}
+        ar.main = lambda: seen.update(argv=sys.argv[1:], cells=ar.cells(1, ("h", "mock")))
+        t2.main(["run", "--step", "long_h", "--plumbing", "--n", "1"])
+        self.assertEqual(seen["argv"], ["run", "--models", "mock", "--archs", "A0,A1,A2,A3", "--tag", "t2mock", "--n", "1"])
+        self.assertEqual(seen["cells"], [("mock", a) for a in ("A0", "A1", "A2", "A3")])
 
     def test_the_process_label_is_only_for_the_command_line(self):
         self.assertEqual(t2.strip_label(["run", "--step", "a2h", "--process-label", "arch_run.py run (tier 2)", "--resume"]), ["run", "--step", "a2h", "--resume"])

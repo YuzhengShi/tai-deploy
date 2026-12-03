@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
-# The TIER-2 hosted blocks of the architecture comparison (criteria section 11, revision of 2026-12-03; design 8.1, tier 2, items 1 and 4). Run in WSL, only after the freeze and after the tier-1 blocks. It
-# uses the FROZEN runner through harness/arch_tier2.py (nothing frozen is edited), writes to ~/tai-arch/results/arch-t2.jsonl (tag t2, every run record stamped "tier": 2, never into arch-main.jsonl) and
-# starts every step with count.sh's own guard (the freeze, the gateway's copies, the price list).
+# The TIER-2 hosted blocks of the architecture comparison (criteria section 11, revision of 2026-12-03; design 8.1, tier 2). Run in WSL, only after the freeze and after the tier-1 blocks. It uses the FROZEN
+# runner through harness/arch_tier2.py (nothing frozen is edited), writes to ~/tai-arch/results/arch-t2.jsonl (tag t2, every run record stamped "tier": 2, never into arch-main.jsonl) and starts every step
+# with count.sh's own guard (the freeze, the gateway's copies, the price list).
 #
 #   count2.sh guard                  count.sh guard (restarts the gateway: never while a batch runs)
-#   count2.sh a2h [--resume]         A2 x H, the 11 scenarios, 70 runs, list-price estimate capped at $COUNT2_BUDGET_H (default 3); needs the tier-1 hosted blocks finished (results/gate-after-bmax.txt)
-#   count2.sh a2b [--resume]         A2 x B, 70 runs, capped at $COUNT2_BUDGET_B (default 10); starts after the usage pause that follows a2h
-#   count2.sh a0h [--resume]         A0 x H on the ten scenarios other than s4 (60 runs; s4's 10 are tier 1), capped like a2h (the cap counts the whole file's H spend, a2h included); after the pause that follows a2b
-#   count2.sh ack a2h|a2b "NOTE"     end the pause after that block at once: run it ONLY when the owner has said go; NOTE says what the owner said
+#   count2.sh a2h [--resume]         item 1: A2 x H, the 11 scenarios, 70 runs; needs the tier-1 hosted blocks finished (results/gate-after-bmax.txt)
+#   count2.sh a2b [--resume]         item 1: A2 x B, 70 runs; after the usage pause that follows a2h
+#   count2.sh long_h [--resume]      item 3: the long session (30 messages and one pause), one run of each architecture A0, A1, A2, A3 on H: 4 runs; after a2b
+#   count2.sh long_b [--resume]      item 3: the same on B; after long_h
+#   count2.sh a0h [--resume]         item 4: A0 x H on the ten scenarios other than s4 (60 runs; s4's 10 are tier 1); after long_b
+#   count2.sh ack STEP "NOTE"        end the usage pause after STEP (a2h, a2b, long_h or long_b) at once: run it ONLY when the owner has said go; NOTE says what the owner said
 #   count2.sh summary                seconds, tokens, money and validity of every attempt so far (harness/pilot_summary.py: it prints no outcome)
+#
+# Each block costs at most what the cap allows: list-price estimate of the whole tier-2 file on that model, $COUNT2_BUDGET_H (default 3) for H and $COUNT2_BUDGET_B (default 10) for B. The step that must
+# have finished before this one is the one above; COUNT2_PREV=STEP names another (a step that was left out; say why in the criteria's section 11). The patrol cells (item 2) have no step here.
 #
 # THE TIME GATE (design session, 2026-12-03): the plan's quota is shared with the live service, whose students use it in the US Eastern day. So a hosted tier-2 block is not opened before
 # $COUNT2_NOT_BEFORE (default 2026-12-04T04:00:00Z, 23:00 US Eastern) and, from then on, only when the hour in UTC is in [$COUNT2_WINDOW_FROM, $COUNT2_WINDOW_TO) (default 4 to 12). A block that has begun runs
@@ -26,6 +31,7 @@ OUT="$RESULTS/arch-t2.jsonl"
 mkdir -p "$W/logs"
 BUDGET_H="${COUNT2_BUDGET_H:-3}"
 BUDGET_B="${COUNT2_BUDGET_B:-10}"
+A3_TOOLS=32            # the deployment's tool count (count.sh's value); V3 checks every A3 turn against it
 LABEL="arch_run.py run (tier 2, through arch_tier2.py)"
 
 stamp() { date -u +"%Y-%m-%dT%H:%M:%SZ"; }
@@ -73,35 +79,46 @@ finish_block() {   # finish_block STEP MODEL: the block finished: save and print
   echo "The next block starts after a pause of $(( ${COUNT_GATE_SECONDS:-900} / 60 )) minutes from the time of $(gate_file "$s"), or at once after  count2.sh ack $s \"<what the owner said>\"."
 }
 
-run_block() {   # run_block STEP MODEL ARCH RUNNER_ARGS...
-  local step="$1" model="$2" arch="$3"; shift 3
-  case " $* " in *" --resume "*) ;; *) if [ -s "$OUT" ] && grep -q "\"arch\": \"$arch\", \"model_alias\": \"$model\"" "$OUT" 2>/dev/null; then echo "$OUT already holds runs of $arch x $model: use --resume (a second start would repeat them)"; return 1; fi ;; esac
+run_block() {   # run_block STEP HOLDS_PATTERN RUNNER_ARGS...: HOLDS_PATTERN (grep -E) finds the step's runs already in the results file
+  local step="$1" holds="$2"; shift 2
+  case " $* " in *" --resume "*) ;; *) if [ -s "$OUT" ] && grep -Eq "$holds" "$OUT" 2>/dev/null; then echo "$OUT already holds runs of the step $step: use --resume (a second start would repeat them)"; return 1; fi ;; esac
   pgrep -f "arch_run.py run" >/dev/null 2>&1 && { echo "a batch of the runner is running: Q and a hosted block never run together, and two hosted blocks never at once"; return 1; }
   time_gate || return 1                    # again, right before the start: the usage pause may have carried the clock past the window
   bash "$HERE/count.sh" guard || return 1
   echo "count2 $step started UTC $(stamp)"
-  ( cd "$HARNESS" && python3 -B arch_tier2.py run --step "$step" --process-label "$LABEL" "$@" ) 2>&1 | tee -a "$W/logs/count2_$step.log"
+  ( cd "$HARNESS" && python3 -B arch_tier2.py run --step "$step" --process-label "$LABEL" --a3-tools "$A3_TOOLS" "$@" ) 2>&1 | tee -a "$W/logs/count2_$step.log"
   local st="${PIPESTATUS[0]}"
   echo "count2 $step exit status: $st ($( [ "$st" = 0 ] && echo finished || echo 'stopped: read the last lines, tell the owner, then --resume' ))"
   echo "count2 $step ended UTC $(stamp)"
   return "$st"
 }
 
+prev_of() {   # the step whose usage pause must have passed before STEP (COUNT2_PREV names another one)
+  if [ -n "${COUNT2_PREV:-}" ]; then echo "$COUNT2_PREV"; return; fi
+  case "$1" in a2b) echo a2h ;; long_h) echo a2b ;; long_b) echo long_h ;; a0h) echo long_b ;; esac
+}
+
 step="${1:-}"; [ $# -gt 0 ] && shift
 case "$step" in
   guard) bash "$HERE/count.sh" guard ;;
-  a2h) time_gate || exit 1
-       need_gate "the 2b block (the last of tier 1 on the hosted models)" "$RESULTS/gate-after-bmax.txt" "$(ok_file bmax)" "$RESULTS/usage-gate-passed-t2-a2h.txt" || exit 1
-       run_block a2h h A2 --budget-h "$BUDGET_H" "$@" && finish_block a2h h ;;
-  a2b) time_gate || exit 1
-       need_gate "the a2h block" "$(gate_file a2h)" "$(ok_file a2h)" "$RESULTS/usage-gate-passed-t2-a2b.txt" || exit 1
-       run_block a2b b A2 --budget-b "$BUDGET_B" "$@" && finish_block a2b b ;;
-  a0h) time_gate || exit 1
-       need_gate "the a2b block" "$(gate_file a2b)" "$(ok_file a2b)" "$RESULTS/usage-gate-passed-t2-a0h.txt" || exit 1
-       run_block a0h h A0 --budget-h "$BUDGET_H" "$@" && finish_block a0h h ;;
+  a2h)
+    time_gate || exit 1
+    need_gate "the 2b block (the last of tier 1 on the hosted models)" "$RESULTS/gate-after-bmax.txt" "$(ok_file bmax)" "$RESULTS/usage-gate-passed-t2-a2h.txt" || exit 1
+    run_block a2h '"arch": "A2", "model_alias": "h"' --budget-h "$BUDGET_H" "$@" && finish_block a2h h ;;
+  a2b|long_h|long_b|a0h)
+    case "$step" in
+      a2b)    MODEL=b; BFLAG=--budget-b; BUD="$BUDGET_B"; HOLDS='"arch": "A2", "model_alias": "b"' ;;
+      long_h) MODEL=h; BFLAG=--budget-h; BUD="$BUDGET_H"; HOLDS='"model_alias": "h".*"scenario": "long_session"' ;;
+      long_b) MODEL=b; BFLAG=--budget-b; BUD="$BUDGET_B"; HOLDS='"model_alias": "b".*"scenario": "long_session"' ;;
+      a0h)    MODEL=h; BFLAG=--budget-h; BUD="$BUDGET_H"; HOLDS='"arch": "A0", "model_alias": "h"' ;;
+    esac
+    prev="$(prev_of "$step")"
+    time_gate || exit 1
+    need_gate "the $prev block" "$(gate_file "$prev")" "$(ok_file "$prev")" "$RESULTS/usage-gate-passed-t2-$step.txt" || exit 1
+    run_block "$step" "$HOLDS" "$BFLAG" "$BUD" "$@" && finish_block "$step" "$MODEL" ;;
   ack)
     blk="${1:-}"; note="${2:-}"
-    case "$blk" in a2h|a2b) ;; *) echo "usage: count2.sh ack a2h|a2b \"what the owner said\""; exit 2 ;; esac
+    case "$blk" in a2h|a2b|long_h|long_b) ;; *) echo "usage: count2.sh ack a2h|a2b|long_h|long_b \"what the owner said\""; exit 2 ;; esac
     [ -n "$note" ] || { echo "no note: say what the owner said (who looked at the usage page, when, and that they said go)"; exit 2; }
     [ -s "$(gate_file "$blk")" ] || { echo "the $blk block has not finished: there is nothing to acknowledge"; exit 1; }
     printf 'UTC %s\n%s\n' "$(stamp)" "$note" > "$(ok_file "$blk")"
@@ -109,5 +126,5 @@ case "$step" in
   summary)
     [ -s "$OUT" ] || { echo "no tier-2 runs yet ($OUT)"; exit 1; }
     ( cd "$HARNESS" && python3 -B pilot_summary.py "$OUT" --prices "$W/prices.json" --gateway "$W/logs/gateway.jsonl" ) 2>&1 | cut -c1-400 ;;
-  *) echo "usage: count2.sh guard|a2h|a2b|a0h|ack|summary  (a2h, a2b, a0h: [--resume])"; exit 2 ;;
+  *) echo "usage: count2.sh guard|a2h|a2b|long_h|long_b|a0h|ack|summary  (a2h, a2b, long_h, long_b, a0h: [--resume])"; exit 2 ;;
 esac

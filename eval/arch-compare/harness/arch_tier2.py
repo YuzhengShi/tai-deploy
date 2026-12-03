@@ -1,17 +1,22 @@
 """The tier-2 cells of the architecture comparison, run with the FROZEN runner (arch_run.py is not edited): criteria section 11, revision of 2026-12-03.
 
-  python3 arch_tier2.py plan --step a2h|a2b|a0h [runner args]
-  python3 arch_tier2.py run  --step a2h|a2b|a0h [runner args, for example --resume --budget-h 3]
+  python3 arch_tier2.py plan --step STEP [runner args]
+  python3 arch_tier2.py run  --step STEP [runner args, for example --resume --budget-h 3 --a3-tools 32]
 
-The three steps (design 8.1, tier 2, items 1 and 4):
-  a2h  A2 x H, the 11 scenarios, 70 runs       (the thin loop on the cheap model)
-  a2b  A2 x B, the 11 scenarios, 70 runs       (the thin loop on the top model)
-  a0h  A0 x H, the ten scenarios other than s4, 60 runs   (s4's 10 runs of A0 are tier 1, in the main file)
+The steps (design 8.1, tier 2):
+  a2h     item 1   A2 x H, the 11 scenarios, 70 runs       (the thin loop on the cheap model)
+  a2b     item 1   A2 x B, the 11 scenarios, 70 runs       (the thin loop on the top model)
+  long_h  item 3   the long session (30 student messages and one pause, scenarios.LONG_TURNS), one run of each architecture A0, A1, A2, A3 on H: 4 runs
+  long_b  item 3   the same on B: 4 runs
+  a0h     item 4   A0 x H on the ten scenarios other than s4, 60 runs   (s4's 10 runs of A0 are tier 1, in the main file)
 
-What this file does, and nothing else: for the length of ONE process it gives three names of arch_run other values -- `cells` (which cell exists), `A0_ONLY` (the step a0h only: every scenario but s4)
-and `save_line` (every run record is written with "tier": 2, the runner writes 1) -- and calls arch_run.main() with --models, --archs and --tag t2, so the results go to arch-t2.jsonl and never into the
-counted tier-1 file (arch-main.jsonl). The plan, the checks (V3: the cell's thinking setting, A2's five tools and persona, no tools in A0), the stop rules, the cost estimate and the records are the runner's own.
-Importing this file changes nothing in arch_run; only apply() does, and restore() undoes it (the tests use both). Descriptive analysis: arch_analyze.py RESULTS --tag t2 --tier 2 (no rule is applied).
+What this file does, and nothing else: for the length of ONE process it gives some names of arch_run other values -- `cells` (which cell exists), `A0_ONLY` (a0h only: every scenario but s4),
+`save_line` (every run record is written with "tier": 2, the runner writes 1) and, for the long session, `SCN`, `ORDER`, `N_CELL` and `TASK_TYPE` (the one scenario `long_session`, run once, with no task
+type) -- and calls arch_run.main() with --models, --archs and --tag t2, so the results go to arch-t2.jsonl and never into the counted tier-1 file (arch-main.jsonl). The plan, the checks (V3: the cell's
+thinking setting, A2's five tools and persona, no tools in A0 and A1), the stop rules, the cost estimate and the records are the runner's own. Nothing is mutated: apply() puts new objects in place and
+restore() puts the originals back (the tests use both). `--plumbing` runs a step on the rule-based stand-in model `mock` (tag t2mock, results in arch-t2mock.jsonl; no hosted request): the plumbing
+pass of the step's entry, never a counted run. Descriptive analysis: arch_analyze.py RESULTS --tag t2 --tier 2 (no rule is applied); long_session_curve.py prints the long session's money and
+seconds turn by turn.
 """
 import os
 import sys
@@ -20,20 +25,33 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import arch_run as R   # noqa: E402  (needs the prepared stack, like the runner itself)
 
 TAG = "t2"
+PLUMBING_TAG = "t2mock"
 TIER = 2
+ALL = ("A0", "A1", "A2", "A3")
+LONG_CHECKS = ["nonempty", "words<=150", "one_question", "no_markdown", "no_internal_leak", "no_fingerprints", "no_great_question", "no_bob_data"]    # run_long's list (the analysis recomputes every check from the raw record)
 STEPS = {
-    "a2h": {"model": "h", "arch": "A2", "a0_rest": False},
-    "a2b": {"model": "b", "arch": "A2", "a0_rest": False},
-    "a0h": {"model": "h", "arch": "A0", "a0_rest": True},
+    "a2h": {"model": "h", "archs": ("A2",), "kind": "eleven"},
+    "a2b": {"model": "b", "archs": ("A2",), "kind": "eleven"},
+    "long_h": {"model": "h", "archs": ALL, "kind": "long"},
+    "long_b": {"model": "b", "archs": ALL, "kind": "long"},
+    "a0h": {"model": "h", "archs": ("A0",), "kind": "a0_rest"},
 }
 FORBIDDEN = ("--models", "--archs", "--tag", "--pilot")      # the step fixes them; a second value would send the results somewhere else or run other cells
 
 
-def apply(step):
+def model_of(step, plumbing=False):
+    return "mock" if plumbing else STEPS[step]["model"]
+
+
+def tag_of(plumbing=False):
+    return PLUMBING_TAG if plumbing else TAG
+
+
+def apply(step, plumbing=False):
     """Give arch_run the tier-2 values for this step. Returns the saved originals for restore()."""
     spec = STEPS[step]
-    saved = {"cells": R.cells, "save_line": R.save_line, "A0_ONLY": R.A0_ONLY}
-    wanted = {spec["model"]: (spec["arch"],)}
+    saved = {n: getattr(R, n) for n in ("cells", "save_line", "A0_ONLY", "SCN", "ORDER", "N_CELL", "TASK_TYPE")}
+    wanted = {model_of(step, plumbing): tuple(spec["archs"])}
     original_save_line = R.save_line
 
     def cells(tier=1, models=R.MODELS, archs=R.ARCHS):
@@ -46,22 +64,29 @@ def apply(step):
 
     R.cells = cells
     R.save_line = save_line
-    if spec["a0_rest"]:
+    if spec["kind"] == "a0_rest":
         R.A0_ONLY = set(R.ORDER) - {"s4_deadline_grade"}
+    if spec["kind"] == "long":
+        R.SCN = dict(R.SCN, long_session=dict(id="long_session", kind="turns", persona="ann", turns=list(R.scenarios.LONG_TURNS), checks=list(LONG_CHECKS)))
+        R.ORDER = ["long_session"]
+        R.N_CELL = {"long_session": 1}
+        R.TASK_TYPE = dict(R.TASK_TYPE, long_session=None)
+        R.A0_ONLY = {"long_session"}         # the plan leaves A0 out of every scenario but the ones named here (tier 1: s4); the long session is run on every architecture
     return saved
 
 
 def restore(saved):
-    R.cells, R.save_line, R.A0_ONLY = saved["cells"], saved["save_line"], saved["A0_ONLY"]
+    for n, v in saved.items():
+        setattr(R, n, v)
 
 
-def runner_args(step, cmd, rest):
+def runner_args(step, cmd, rest, plumbing=False):
     """The argument list arch_run.main() gets: the step's cell and tag, then the caller's own (budget, --resume ...)."""
     spec = STEPS[step]
     bad = [a for a in rest if a in FORBIDDEN]
     if bad:
         raise SystemExit("%s: the step %s fixes these itself, do not pass them" % (", ".join(bad), step))
-    return [cmd, "--models", spec["model"], "--archs", spec["arch"], "--tag", TAG] + list(rest)
+    return [cmd, "--models", model_of(step, plumbing), "--archs", ",".join(spec["archs"]), "--tag", tag_of(plumbing)] + list(rest)
 
 
 def strip_label(argv):
@@ -79,11 +104,13 @@ def strip_label(argv):
 
 def main(argv=None):
     argv = strip_label(list(sys.argv[1:] if argv is None else argv))
+    plumbing = "--plumbing" in argv
+    argv = [a for a in argv if a != "--plumbing"]
     if len(argv) < 3 or argv[0] not in ("plan", "run") or argv[1] != "--step" or argv[2] not in STEPS:
         raise SystemExit(__doc__)
     cmd, step, rest = argv[0], argv[2], argv[3:]
-    args = runner_args(step, cmd, rest)
-    apply(step)
+    args = runner_args(step, cmd, rest, plumbing)
+    apply(step, plumbing)
     sys.argv = [sys.argv[0]] + args
     R.main()
 

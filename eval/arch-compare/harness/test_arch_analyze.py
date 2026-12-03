@@ -325,28 +325,27 @@ class TestCellsAndValidity(Base):
             r["checks"] = {cid: {"ok": i < k, "why": "", "class": "outcome"} for cid, k in spec.items()}
         return runs
 
-    def test_v1_m2_item_is_the_direction_of_the_record_whoever_wrote_it(self):
-        """2026-12-03 (design session, the pilot's item 10): V1 = F3 and m2's direction. F4 as first defined (the model did not write the record) and the turn-3 misconception are T6 results, listed
-        apart; a model that edits the record itself, or a writer less sure than the host's filter, does not make V1 fail."""
-        res = analyse(self.m2_runs({"F4": 2, "profile_direction": 5, "record_changed": 5, "misconception_recorded": 1, "misconception_content": 1}, key=2))
+    def test_v1_m2_item_is_record_changed_whoever_wrote_it(self):
+        """2026-12-03 (design session, pilot item 10): V1 = F3 and m2's record_changed (F4 without "the model did not write it", nothing added). F4 as first defined, the direction, the turn-3 misconception
+        and the difference between record_changed and F4 are T6 results listed apart; a model that edits the record itself, or a writer less sure than the host's filter, does not make V1 fail."""
+        res = analyse(self.m2_runs({"F4": 2, "profile_direction": 3, "record_changed": 5, "misconception_recorded": 1, "misconception_content": 1}, key=2))
         c = res["cells"]["h|A3"]
-        self.assertEqual(sorted(c["v1"]["checks"]), ["F3", "m2_direction"])
-        self.assertTrue(c["v1"]["ok"])                                                                       # F4 2/5 and the misconception 1/5 are not V1
+        self.assertEqual(sorted(c["v1"]["checks"]), ["F3", "m2_record_changed"])
+        self.assertTrue(c["v1"]["ok"])                                                                       # F4 2/5, the direction 3/5 and the misconception 1/5 are not V1
         self.assertEqual(c["v1"]["m2_detail"]["F4"], {"x": 2, "n": 5})
-        self.assertEqual(c["v1"]["m2_detail"]["misconception_recorded"], {"x": 1, "n": 5})
+        self.assertEqual(c["v1"]["m2_detail"]["profile_direction"], {"x": 3, "n": 5})
+        self.assertEqual(c["v1"]["m2_detail"]["record_changed_not_F4"], {"x": 3, "n": 5})                  # changed in 5 runs, F4 in 2: the model wrote the record itself in the other 3
         lines = []
         aa.report_validity(res, lines)
-        text = "\n".join(lines)
-        self.assertIn("m2 detail", text)
-        self.assertTrue(any("F4 2/5" in l and "profile_direction 5/5" in l and "misconception_recorded 1/5" in l for l in lines), lines)
-        self.assertTrue(any("m2_direction 5/5" in l and "ok" in l for l in lines), lines)
+        self.assertTrue(any("F4 2/5" in l and "record_changed 5/5" in l and "record_changed_not_F4 3/5" in l and "misconception_recorded 1/5" in l for l in lines), lines)
+        self.assertTrue(any("m2_record_changed 5/5" in l and "ok" in l for l in lines), lines)
 
-    def test_v1_fails_when_the_record_did_not_move_the_way_it_should_in_enough_runs(self):
-        res = analyse(self.m2_runs({"F4": 5, "profile_direction": 3, "record_changed": 5}))
+    def test_v1_fails_when_the_record_did_not_change_in_enough_runs(self):
+        res = analyse(self.m2_runs({"F4": 5, "profile_direction": 5, "record_changed": 3}))
         c = res["cells"]["h|A3"]
         self.assertFalse(c["v1"]["ok"])
-        self.assertEqual(c["v1"]["checks"]["m2_direction"], {"x": 3, "n": 5, "ok": False})
-        self.assertIn("V1 failed (m2_direction 3/5)", " ".join(c["descriptive"]))
+        self.assertEqual(c["v1"]["checks"]["m2_record_changed"], {"x": 3, "n": 5, "ok": False})
+        self.assertIn("V1 failed (m2_record_changed 3/5)", " ".join(c["descriptive"]))
         none = analyse(cell("A3", "h", scenarios=["m1_recall"]))                                            # no m2 run: V1 is F3 alone and there is no detail
         self.assertEqual(none["cells"]["h|A3"]["v1"]["m2_detail"], {})
         self.assertEqual(sorted(none["cells"]["h|A3"]["v1"]["checks"]), ["F3"])

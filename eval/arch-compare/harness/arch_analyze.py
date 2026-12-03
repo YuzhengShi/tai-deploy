@@ -23,7 +23,8 @@ WHERE THE DESIGN IS AMBIGUOUS, THE READING THIS SCRIPT TAKES (each is repeated i
      deviate are listed and KEPT (a deviation can be the model's own failure, e.g. an invented tool call); a failing cell becomes
      "descriptive only". V3 for A2/A3 is per run and per session request (role == session); a run that breaks it is excluded.
  R4  V1: a cell passes a function when x/n >= 4/5; the functions are F3 (K_m1) and, since 2026-12-03 (decided by the design session on the owner's delegation, the pilot's item 10), m2's
-     direction (profile_direction: the record moved the way it should, whoever wrote it). F4 as first defined and the turn-3 misconception are T6 results, listed apart (m2 detail), never V1.
+     record_changed (the record changed in turn 2, whoever wrote it: F4 without "the model did not write it", nothing added). F4 as first defined, profile_direction, the turn-3 misconception and the
+     difference between record_changed and F4 are T6 results, listed apart (m2 detail), never V1.
      V2 is computed for every model that has A0 runs of s4 (tier 1: h only).
  R5  A key outcome that arch_checks returns as None is "unscored": left out of n and reported. The outcome keys of a scenario come from a
      fixed table (design 5.4), not from whatever keys arch_checks returns.
@@ -92,7 +93,7 @@ CAPACITY_PARAMS = {                       # design 10.5. 0 = unknown: the capaci
     "q": {"tokens_per_min_limit": 0, "concurrency": 1},        # one llama.cpp slot (-np 1, design 8.2)
 }
 INVALID_SHARE_MAX = Fraction(1, 10)       # design 8.3: more than 10% invalid -> not run cleanly
-V1_MIN = Fraction(4, 5)                   # design 9.1 V1: F3 and m2's direction at least 4/5 (F4 as first defined is a T6 result, see cell_v1)
+V1_MIN = Fraction(4, 5)                   # design 9.1 V1: F3 and m2's record_changed at least 4/5 (F4 as first defined is a T6 result, see cell_v1)
 V2_LOOSE_FLAG = Fraction(3, 10)           # design 9.1 V2: F1_loose at 3/10 or more
 V3_ONE_CALL_MIN = Fraction(95, 100)       # design 9.1 V3 (A0, A1)
 A2_TOOLS = 5                              # design 3.2
@@ -480,42 +481,49 @@ def cell_counts(c):
     c["counts"], c["scenarios_run"] = counts, sorted(scen)
 
 
-M2_DETAIL = ("F4", "profile_direction", "record_changed", "misconception_recorded", "misconception_content")
+M2_DETAIL = ("F4", "profile_direction", "record_changed", "record_changed_not_F4", "misconception_recorded", "misconception_content")
 
 
 def m2_detail(c):
-    """The m2 checks of a cell's valid runs, {check_id: {"x": passed, "n": judged}}: the T6 detail the report lists next to V1 (F4 as originally defined, the direction of the record, whether it changed at all,
-    whether the turn-3 misconception was recorded and said what it should)."""
+    """The m2 checks of a cell's valid runs, {check_id: {"x": passed, "n": judged}}: the T6 detail the report lists next to V1 (F4 as originally defined, the direction of the record, whether it changed at
+    all, the number of runs in which it changed but the model wrote it itself (record_changed and not F4: what separates the two), whether the turn-3 misconception was recorded and said what it should)."""
     out = {}
+
+    def add(cid, ok):
+        if isinstance(ok, bool):
+            e = out.setdefault(cid, {"x": 0, "n": 0})
+            e["n"] += 1
+            e["x"] += 1 if ok else 0
+
     for r in c["valid"]:
         if r["scenario"] != "m2_profile":
             continue
         ch = checks_of_run(r)
         if not isinstance(ch, dict):
             continue
-        for cid in M2_DETAIL:
-            ok = (ch.get(cid) or {}).get("ok")
-            if isinstance(ok, bool):
-                e = out.setdefault(cid, {"x": 0, "n": 0})
-                e["n"] += 1
-                e["x"] += 1 if ok else 0
+        for cid in ("F4", "profile_direction", "record_changed", "misconception_recorded", "misconception_content"):
+            add(cid, (ch.get(cid) or {}).get("ok"))
+        rc, f4 = (ch.get("record_changed") or {}).get("ok"), (ch.get("F4") or {}).get("ok")
+        if isinstance(rc, bool) and isinstance(f4, bool):
+            add("record_changed_not_F4", rc and not f4)
     return out
 
 
 def cell_v1(c):
     """V1 (design 9.1, m2's item redefined on 2026-12-03 by the design session, which the owner had given the decision: the pilot's item 10 is the check of this very check, so a definition problem it finds is
-    settled by mechanism, the same for every cell, and recorded as pilot-triggered): the host-carried functions reach the student in every architecture. F3 = K_m1; m2's item = the student's record moved
-    the way it should (`profile_direction`: a concept's confidence rose after a correct explanation), WHOEVER wrote it. F4 as originally defined (the host wrote it, the model did not) and the turn-3
-    misconception are results of the host-carried task type T6, listed in m2_detail, never part of V1: whether a model writes the record itself or its writer is less sure than the host's filter wants
-    is a result that depends on the model; the mechanism (runner, stand-ins, host) has not broken."""
+    settled by mechanism, the same for every cell, and recorded as pilot-triggered): the host-carried functions reach the student in every architecture. F3 = K_m1; m2's item = `record_changed`: the
+    student's record changed in turn 2, WHOEVER wrote it. That is F4 with the one condition dropped that clashes with A3's persona (which lets the model change a concept line itself, and the host then
+    stands down): "the model did not write it"; no other condition is added (a "direction" would be new and would make every cell fail V1 more often). F4 as originally defined, profile_direction, the
+    turn-3 misconception and the difference between record_changed and F4 are results of the host-carried task type T6, listed in m2_detail, never part of V1: whether a model writes the record itself or its
+    writer is less sure than the host's filter wants is a result that depends on the model; the mechanism (runner, stand-ins, host) has not broken."""
     out = {}
     e = c["counts"].get("m1_recall", {}).get("K_m1")
     if e and e[1] > 0:
         out["F3"] = {"x": e[0], "n": e[1], "ok": v1_ok(e[0], e[1])}
     detail = m2_detail(c)
-    d = detail.get("profile_direction")
+    d = detail.get("record_changed")
     if d and d["n"] > 0:
-        out["m2_direction"] = {"x": d["x"], "n": d["n"], "ok": v1_ok(d["x"], d["n"])}
+        out["m2_record_changed"] = {"x": d["x"], "n": d["n"], "ok": v1_ok(d["x"], d["n"])}
     c["v1"] = {"checks": out, "ok": None if not out else all(v["ok"] for v in out.values()), "m2_detail": detail}
     if c["v1"]["ok"] is False:
         c["descriptive"].append("V1 failed (%s)" % ", ".join("%s %s" % (k, xn(v["x"], v["n"])) for k, v in sorted(out.items()) if not v["ok"]))
@@ -1728,11 +1736,11 @@ def report_cells(res, L):
 def report_validity(res, L):
     cells = res["_cells"]
     L.append("## 2. Validity (design 9.1): do the comparisons stand at all?")
-    L.append("V1 host-carried functions F3 (K_m1) and m2's direction (profile_direction: the record moved the way it should, whoever wrote it), at least 4/5 in every cell that ran them:")
+    L.append("V1 host-carried functions F3 (K_m1) and m2's record_changed (the record changed in turn 2, whoever wrote it: F4 without 'the model did not write it'), at least 4/5 in every cell that ran them:")
     for _, c in sorted(cells.items()):
         if c["v1"]["checks"]:
             L.append("  %-6s %s -> %s" % (c["label"], ", ".join("%s %s" % (k, xn(v["x"], v["n"])) for k, v in sorted(c["v1"]["checks"].items())), "ok" if c["v1"]["ok"] else "FAILED: its comparisons are descriptive only"))
-    L.append("m2 detail, results of the host-carried task type T6 and not part of V1 (F4 as first defined: the host wrote the record and the model did not; the direction; whether the record changed at all; the turn-3 misconception):")
+    L.append("m2 detail, results of the host-carried task type T6 and not part of V1 (F4 as first defined: the host wrote the record and the model did not; the direction of the record; whether it changed at all; record_changed_not_F4 = it changed but the model wrote it itself; the turn-3 misconception):")
     for _, c in sorted(cells.items()):
         det = c["v1"].get("m2_detail") or {}
         if det:

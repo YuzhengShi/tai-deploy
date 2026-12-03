@@ -8,6 +8,7 @@
 #   count.sh b [--resume]          tier 1 on B: A1 (70), A3 (70) = 140 runs, capped at $COUNT_BUDGET_B (default 25); waits for the usage gate after H (below)
 #   count.sh bmax [ARGS...]        the cell 2b, the best version (A3 x B at thinking enabled, effort max, the full 70, tier 1 after the 2x2; D15, 2026-12-03): ARGS go to the runner (for example
 #                                  --only s4_deadline_grade,s6_code_review,s9b_run_code_2turns --n 10 for a smaller run), capped at $COUNT_BUDGET_BMAX (default 25); waits for the usage gate after B
+#   count.sh q [--resume]          tier 1 on Q (the local model): A1 (70), A3 (70), A2 (70) = 210 runs, one at a time, no usage gate (it costs no quota); `qrun.sh up` first; never while a hosted block runs
 #   count.sh ack h|b "NOTE"        open the usage gate after that block at once (before the 15 minutes are over): run it ONLY when the owner has said go; NOTE says what the owner said
 #   count.sh summary               seconds, tokens, money and validity of every attempt so far, per run and per cell (harness/pilot_summary.py: it prints no outcome)
 #
@@ -51,12 +52,21 @@ need_gate() {   # need_gate PREVIOUS: the previous block finished, its numbers w
   local prev="$1" gate wait_s
   gate="$(gate_file "$prev")"
   [ -s "$gate" ] || { echo "the $prev block has not finished ($gate is missing): run  count.sh $prev  first"; return 1; }
-  [ -s "$(ok_file "$prev")" ] && return 0
+  local passed="$RESULTS/usage-gate-passed-$prev.txt"
+  if [ -s "$(ok_file "$prev")" ]; then
+    printf 'UTC %s\nthe usage gate after the %s block was opened early by an ack: %s\n' "$(stamp)" "$prev" "$(tail -n 1 "$(ok_file "$prev")")" > "$passed"
+    return 0
+  fi
   wait_s=$(( ${COUNT_GATE_SECONDS:-900} - ( $(date +%s) - $(stat -c %Y "$gate") ) ))
   if [ "$wait_s" -gt 0 ]; then
     echo "USAGE GATE: the $prev block finished at $(date -u -d "@$(stat -c %Y "$gate")" +%H:%M:%SZ) and its numbers are in $gate; the owner has been told and may look at the plan's usage page."
     echo "The next block starts after the pause of $(( ${COUNT_GATE_SECONDS:-900} / 60 )) minutes, or at once after  count.sh ack $prev \"<what the owner said>\"  (waiting $wait_s s)."
     while [ "$wait_s" -gt 0 ] && [ ! -s "$(ok_file "$prev")" ]; do sleep 10; wait_s=$((wait_s - 10)); done
+  fi
+  if [ -s "$(ok_file "$prev")" ]; then
+    printf 'UTC %s\nthe usage gate after the %s block was opened early by an ack: %s\n' "$(stamp)" "$prev" "$(tail -n 1 "$(ok_file "$prev")")" > "$passed"
+  else
+    printf 'UTC %s\nthe pause of %s minutes after the %s block ended without an answer from the owner (no ack). The owner has NOT confirmed that he looked at the plan'"'"'s usage page: his words of 2026-12-03, relayed by the design session, hand the decisions over; they are not that confirmation.\n' "$(stamp)" "$(( ${COUNT_GATE_SECONDS:-900} / 60 ))" "$prev" > "$passed"
   fi
   return 0
 }
@@ -65,6 +75,7 @@ finish_block() {   # finish_block MODEL: the block finished: save and print its 
   local m="$1"
   rm -f "$(ok_file "$m")"
   ( cd "$HARNESS" && python3 -B count_report.py "$m" --results "$OUT" --gateway "$W/logs/gateway.jsonl" --write "$(gate_file "$m")" ) || return 1
+  printf '\nNOTE (2026-12-03): the owner has NOT confirmed that he looked at the plan'"'"'s usage page. His words, relayed by the design session (the lecturer'"'"'s name left out): "不要问我这么多问题。你按最能反映导师邮件意思的思路来进行实验" and "你不要废话这么多了。先开始，有问题你自己解决": he hands the decisions over. The next block starts after the pause without waiting for him; if he says stop, it stops.\n' >> "$(gate_file "$m")"
   echo
   echo "USAGE GATE: the $m block is finished and the batch stops here. Report the numbers above to the owner and the design session now (the owner may look at the plan's usage page in the z.ai console)."
   echo "The next block starts after a pause of $(( ${COUNT_GATE_SECONDS:-900} / 60 )) minutes from the time of $(gate_file "$m"), or at once after  count.sh ack $m \"<what the owner said>\"."
@@ -73,6 +84,7 @@ finish_block() {   # finish_block MODEL: the block finished: save and print its 
 run_block() {   # run_block STEP RUNNER_ARGS...
   local step="$1"; shift
   case " $* " in *" --resume "*) ;; *) if [ -s "$OUT" ] && grep -q "\"model_alias\": \"$MODEL\"" "$OUT" 2>/dev/null; then echo "$OUT already holds runs of $MODEL: use --resume (a second start would repeat them)"; return 1; fi ;; esac
+  pgrep -f "arch_run.py run" >/dev/null 2>&1 && { echo "another batch of the runner is running: Q and a hosted block never run together, and two blocks of one model never at once"; return 1; }
   guard || return 1
   echo "count $step started UTC $(stamp)"
   ( cd "$HARNESS" && python3 -B arch_run.py run --tag main --a3-tools "$A3_TOOLS" "$@" ) 2>&1 | tee -a "$W/logs/count_$step.log"
@@ -88,6 +100,7 @@ case "$step" in
   h)     MODEL=h;    run_block h    --models h --budget-h "$BUDGET_H" "$@" && finish_block h ;;
   b)     MODEL=b;    need_gate h || exit 1; run_block b    --models b --budget-b "$BUDGET_B" "$@" && finish_block b ;;
   bmax)  MODEL=bmax; need_gate b || exit 1; run_block bmax --models bmax --archs A3 --budget-bmax "$BUDGET_BMAX" "$@" && finish_block bmax ;;
+  q)     MODEL=q;    run_block q --models q "$@" ;;      # the local model costs no quota, so no usage gate; qrun.sh up first (the charger connected, the memory enough); the runner waits for the charger between runs
   ack)
     blk="${1:-}"; note="${2:-}"
     case "$blk" in h|b) ;; *) echo "usage: count.sh ack h|b \"what the owner said after looking at the usage page\""; exit 2 ;; esac

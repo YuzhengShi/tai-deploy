@@ -437,6 +437,45 @@ class TestPowerEvents(unittest.TestCase):
         self.assertIsNone(ar.validity({"turns": [hosted(turn("A1", 0), "h")]}, "A1", "h", self.scn, 0, 10, 0.0, 0))
 
 
+class TestBattery(unittest.TestCase):
+    """Design session, 2026-12-03: the hosted runs may use the battery, but below 20% the batch pauses between runs until the charger is connected; a Q run always needs the charger."""
+
+    def setUp(self):
+        self._info, self._sleep, self._status = ar.battery_info, ar.time.sleep, ar.STATUS_FILE
+        ar.STATUS_FILE = os.path.join(tempfile.mkdtemp(prefix="arch-bat-"), "status.txt")
+
+    def tearDown(self):
+        ar.battery_info, ar.time.sleep, ar.STATUS_FILE = self._info, self._sleep, self._status
+
+    def test_who_has_to_wait(self):
+        for model in ("h", "b", "bmax"):
+            self.assertFalse(ar.battery_must_wait(model, 2, 15), model)           # on AC: never, at any charge
+            self.assertFalse(ar.battery_must_wait(model, 1, 21), model)           # on battery above the limit: goes on
+            self.assertTrue(ar.battery_must_wait(model, 1, 19), model)            # on battery below it: waits
+            self.assertTrue(ar.battery_must_wait(model, 5, 4), model)             # critical: waits
+            self.assertFalse(ar.battery_must_wait(model, None, None), model)      # no reading, no battery: nothing to wait for
+        self.assertTrue(ar.battery_must_wait("q", 1, 95))                          # the local model needs the charger whatever the charge
+        self.assertFalse(ar.battery_must_wait("q", 2, 50))
+        self.assertFalse(ar.battery_must_wait("q", 3, 100))                        # fully charged on AC
+
+    def test_the_wait_ends_when_the_charger_is_connected_and_leaves_a_status_file_meanwhile(self):
+        readings = iter([(1, 18), (1, 17), (2, 17)])
+        ar.battery_info = lambda: next(readings)
+        slept, seen = [], []
+        ar.time.sleep = lambda s: (slept.append(s), seen.append(os.path.exists(ar.STATUS_FILE)))
+        waited = ar.battery_wait("h", poll=60)
+        self.assertEqual(slept, [60, 60])                                          # two readings on battery, then the third on AC
+        self.assertEqual(seen, [True, True])                                       # the status file existed while it waited
+        self.assertFalse(os.path.exists(ar.STATUS_FILE))                           # and is gone when it goes on
+        self.assertGreaterEqual(waited, 0)
+
+    def test_no_wait_at_all_when_nothing_is_wrong(self):
+        ar.battery_info = lambda: (2, 60)
+        ar.time.sleep = lambda s: self.fail("it slept although the laptop is on AC")
+        ar.battery_wait("h")
+        ar.battery_wait("q")
+
+
 class TestCostAndTimings(unittest.TestCase):
     def test_run_cost_at_list_price(self):
         prices = {"h": {"input_per_mtok": 0.15, "cached_input_per_mtok": 0.03, "output_per_mtok": 0.5}, "q": {"input_per_mtok": 0.0, "output_per_mtok": 0.0}}

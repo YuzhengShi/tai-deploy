@@ -306,6 +306,53 @@ def power_events(t0, t1):
     return flagged, events is not None
 
 
+BATTERY_MIN = 20            # hosted runs on battery: below this charge the batch pauses BETWEEN runs until the charger is connected (design session, 2026-12-03)
+STATUS_FILE = W + "/results/RUNNER_STATUS.txt"
+
+
+def battery_info():
+    """(BatteryStatus, charge in percent) of the laptop's battery through Windows, or (None, None) when it cannot be read or there is no battery."""
+    raw = win_ps("(Get-CimInstance Win32_Battery | Select-Object -First 1 BatteryStatus,EstimatedChargeRemaining | ConvertTo-Json -Compress)")
+    s, p = re.search(r'"BatteryStatus":\s*(\d+)', raw), re.search(r'"EstimatedChargeRemaining":\s*(\d+)', raw)
+    return (int(s.group(1)) if s else None, int(p.group(1)) if p else None)
+
+
+def battery_must_wait(model, status, pct):
+    """The hosted models: on battery below BATTERY_MIN percent. The local model: on battery at all (a Q run on battery does not count, design 8.3). Without a reading: no wait."""
+    if status is None:
+        return False
+    on_battery = status in ON_BATTERY
+    if model == "q":
+        return on_battery
+    return on_battery and pct is not None and pct < BATTERY_MIN
+
+
+def battery_wait(model, poll=60):
+    """Between two runs: wait while the laptop is on battery below the limit (hosted) or on battery at all (Q), until the charger is connected. It says so once, keeps RUNNER_STATUS.txt while it waits
+    (the owner or the lead can read it) and returns the seconds waited. A run is never stopped in the middle for the battery."""
+    t0, said = time.time(), False
+    while True:
+        status, pct = battery_info()
+        if not battery_must_wait(model, status, pct):
+            if said:
+                print("%s battery: the charger is connected (status %s, %s%%): the batch goes on after %.0f s" % (time.strftime("%H:%M:%S"), status, pct, time.time() - t0), flush=True)
+                try:
+                    os.remove(STATUS_FILE)
+                except OSError:
+                    pass
+            return time.time() - t0
+        if not said:
+            print("%s battery: the laptop is on battery at %s%% (the limit is %d%% for the hosted models, none for Q): the batch pauses between runs until the charger is connected" % (
+                time.strftime("%H:%M:%S"), pct, BATTERY_MIN), flush=True)
+            said = True
+        try:
+            with open(STATUS_FILE, "w", encoding="utf-8") as f:
+                f.write("paused for the battery since %s UTC: %s%%, status %s\n" % (utc(), pct, status))
+        except OSError:
+            pass
+        time.sleep(poll)
+
+
 def memory_state():
     """Memory of the laptop and of WSL at this moment (MiB): the local model's server holds about 6.6 GB on Windows and WSL may take up to 7.5 GB of 15, so a block's record says
     how much was free (design 7.7; a laptop that swaps makes the local model's latencies mean something else)."""
@@ -944,6 +991,8 @@ def main():
                     continue
                 first = (p[0] + 1) if p else 0
                 for attempt in range(first, 3):
+                    if model in HOSTED or model == "q":
+                        battery_wait(model)               # between two runs only: on battery below the limit (hosted) or at all (Q), wait for the charger
                     position += 1
                     lw = llm_wait() if model == "q" else None
                     t0, m0, started = time.time(), time.monotonic(), utc()

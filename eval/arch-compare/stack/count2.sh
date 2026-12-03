@@ -19,7 +19,7 @@
 # have finished before this one is the one above; COUNT2_PREV=STEP names another (a step that was left out; say why in the criteria's section 11). The patrol cells (item 2) have no step here.
 #
 # THE REVISION GATE: the criteria do not freeze tier 2 ("to run it, add a revision first", section 11). A block starts only when the criteria's section 11 names the entry's four files as they are now,
-# by sha256: harness/arch_tier2.py, harness/arch_variants.py, stack/count2.sh and stack/route_tools.mjs (the entry lists them; a later change to any of them needs a new entry).
+# by sha256: harness/arch_tier2.py, harness/arch_variants.py, harness/reconcile_calls.py, stack/count2.sh and stack/route_tools.mjs (the entry lists them; a later change to any of them needs a new entry).
 #
 # THE TIME GATE (design session, 2026-12-03): the plan's quota is shared with the live service, whose students use it in the US Eastern day. So a hosted tier-2 block is not opened before
 # $COUNT2_NOT_BEFORE (default 2026-12-04T04:00:00Z, 23:00 US Eastern) and, from then on, only when the hour in UTC is in [$COUNT2_WINDOW_FROM, $COUNT2_WINDOW_TO) (default 4 to 12). A block that has begun runs
@@ -48,7 +48,7 @@ ok_file() { echo "$RESULTS/usage-ok-t2-$1"; }
 
 revision_gate() {   # the criteria do not freeze tier 2 ("to run it, add a revision first"): section 11 must name the tier-2 entry's files as they are now, by sha256
   local f sha missing=""
-  for f in harness/arch_tier2.py harness/arch_variants.py stack/count2.sh stack/route_tools.mjs; do
+  for f in harness/arch_tier2.py harness/arch_variants.py harness/reconcile_calls.py stack/count2.sh stack/route_tools.mjs; do
     sha="$(sha256sum "$HERE/../$f" | cut -c1-64)"
     grep -q "$sha" "$CRITERIA" 2>/dev/null || missing="$missing $f"
   done
@@ -87,11 +87,18 @@ need_gate() {   # need_gate WHAT GATE_FILE OK_FILE PASSED_FILE: the previous blo
   return 0
 }
 
+reconcile_note() {   # reconcile_note STEP MODEL: the records against the gateway log (harness/reconcile_calls.py reads only): the lines that matter are printed, the whole list is saved beside the gate file
+  local s="$1" m="$2"
+  ( cd "$HARNESS" && python3 -B reconcile_calls.py "$OUT" --model "$m" --gateway "$W/logs/gateway.jsonl" --prices "$W/prices.json" --out "$RESULTS/reconcile-t2-after-$s.txt" | grep -E "^model |DUPLICATE|MISSED|CROSS-RUN|NOT IN LOG|NET of" ) || echo "(the reconciliation did not run)"
+  echo "the whole reconciliation: $RESULTS/reconcile-t2-after-$s.txt"
+}
+
 finish_block() {   # finish_block STEP MODEL: the block finished: save and print its numbers, end any earlier ack, and STOP (the usage pause follows)
   local s="$1" m="$2"
   rm -f "$(ok_file "$s")"
   ( cd "$HARNESS" && python3 -B count_report.py "$m" --results "$OUT" --gateway "$W/logs/gateway.jsonl" --write "$(gate_file "$s")" ) || return 1
   printf '\nNOTE: tier 2 (criteria section 11). The owner has NOT confirmed that he looked at the plan'"'"'s usage page; the next block starts after the pause without waiting for him, and if he says stop, it stops.\n' >> "$(gate_file "$s")"
+  reconcile_note "$s" "$m"
   echo
   echo "USAGE PAUSE: the $s block is finished and the batch stops here. Report the numbers above to the owner and the design session now."
   echo "The next block starts after a pause of $(( ${COUNT_GATE_SECONDS:-900} / 60 )) minutes from the time of $(gate_file "$s"), or at once after  count2.sh ack $s \"<what the owner said>\"."
@@ -135,6 +142,7 @@ run_q_block() {   # run_q_block STEP HOLDS_PATTERN RUNNER_ARGS...: like run_bloc
   echo "count2 $step exit status: $st ($( [ "$st" = 0 ] && echo finished || echo 'stopped: read the last lines, tell the owner, then --resume' ))"
   echo "count2 $step ended UTC $(stamp)"
   [ "$st" = 0 ] && ( cd "$HARNESS" && python3 -B count_report.py q --results "$OUT" --gateway "$W/logs/gateway.jsonl" 2>&1 | head -n 12 )
+  [ "$st" = 0 ] && reconcile_note "$step" q
   return "$st"
 }
 

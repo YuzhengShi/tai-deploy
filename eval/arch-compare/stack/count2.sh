@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# The TIER-2 hosted blocks of the architecture comparison (criteria section 11, revision of 2026-12-03; design 8.1, tier 2, items 1 and 4). Run in WSL, only after the freeze and after the tier-1 blocks. It
+# uses the FROZEN runner through harness/arch_tier2.py (nothing frozen is edited), writes to ~/tai-arch/results/arch-t2.jsonl (tag t2, every run record stamped "tier": 2, never into arch-main.jsonl) and
+# starts every step with count.sh's own guard (the freeze, the gateway's copies, the price list).
+#
+#   count2.sh guard                  count.sh guard (restarts the gateway: never while a batch runs)
+#   count2.sh a2h [--resume]         A2 x H, the 11 scenarios, 70 runs, list-price estimate capped at $COUNT2_BUDGET_H (default 3); needs the tier-1 hosted blocks finished (results/gate-after-bmax.txt)
+#   count2.sh a2b [--resume]         A2 x B, 70 runs, capped at $COUNT2_BUDGET_B (default 10); starts after the usage pause that follows a2h
+#   count2.sh a0h [--resume]         A0 x H on the ten scenarios other than s4 (60 runs; s4's 10 are tier 1), capped like a2h (the cap counts the whole file's H spend, a2h included); after the pause that follows a2b
+#   count2.sh ack a2h|a2b "NOTE"     end the pause after that block at once: run it ONLY when the owner has said go; NOTE says what the owner said
+#   count2.sh summary                seconds, tokens, money and validity of every attempt so far (harness/pilot_summary.py: it prints no outcome)
+#
+# The usage pause is count.sh's: after a block the batch stops, the numbers (harness/count_report.py) are saved in results/gate-t2-after-STEP.txt and go to the owner and the design session, and the next block
+# starts after $COUNT_GATE_SECONDS (default 900) or at once after an ack. The runner's stop rules (any 429, a limit's wording, a status no retry can change) are the runner's own. A tier-2 batch is started
+# with the label `arch_run.py run (tier 2 ...)` in its command line, so that count.sh and qrun.sh, which look for a running batch with `pgrep -f "arch_run.py run"`, see it. Never prints a key.
+set -u
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+W="${ARCH_HOME:-$HOME/tai-arch}"
+HARNESS="$HERE/../harness"
+RESULTS="$W/results"
+OUT="$RESULTS/arch-t2.jsonl"
+mkdir -p "$W/logs"
+BUDGET_H="${COUNT2_BUDGET_H:-3}"
+BUDGET_B="${COUNT2_BUDGET_B:-10}"
+LABEL="arch_run.py run (tier 2, through arch_tier2.py)"
+
+stamp() { date -u +"%Y-%m-%dT%H:%M:%SZ"; }
+gate_file() { echo "$RESULTS/gate-t2-after-$1.txt"; }
+ok_file() { echo "$RESULTS/usage-ok-t2-$1"; }
+
+need_gate() {   # need_gate WHAT GATE_FILE OK_FILE PASSED_FILE: the previous block finished, its numbers were saved, and the pause has passed (or an ack ended it)
+  local what="$1" gate="$2" okf="$3" passed="$4" wait_s
+  [ -s "$gate" ] || { echo "$what has not finished ($gate is missing)"; return 1; }
+  if [ -s "$okf" ]; then
+    printf 'UTC %s\nthe usage pause after %s was ended early by an ack: %s\n' "$(stamp)" "$what" "$(tail -n 1 "$okf")" > "$passed"
+    return 0
+  fi
+  wait_s=$(( ${COUNT_GATE_SECONDS:-900} - ( $(date +%s) - $(stat -c %Y "$gate") ) ))
+  if [ "$wait_s" -gt 0 ]; then
+    echo "USAGE PAUSE: $what finished at $(date -u -d "@$(stat -c %Y "$gate")" +%H:%M:%SZ) and its numbers are in $gate; the owner has been told and may look at the plan's usage page."
+    echo "The next block starts after the pause of $(( ${COUNT_GATE_SECONDS:-900} / 60 )) minutes, or at once after  count2.sh ack STEP \"<what the owner said>\"  (waiting $wait_s s)."
+    while [ "$wait_s" -gt 0 ] && [ ! -s "$okf" ]; do sleep 10; wait_s=$((wait_s - 10)); done
+  fi
+  if [ -s "$okf" ]; then
+    printf 'UTC %s\nthe usage pause after %s was ended early by an ack: %s\n' "$(stamp)" "$what" "$(tail -n 1 "$okf")" > "$passed"
+  else
+    printf 'UTC %s\nthe pause of %s minutes after %s ended without an answer from the owner (no ack). The owner has NOT confirmed that he looked at the plan'"'"'s usage page.\n' "$(stamp)" "$(( ${COUNT_GATE_SECONDS:-900} / 60 ))" "$what" > "$passed"
+  fi
+  return 0
+}
+
+finish_block() {   # finish_block STEP MODEL: the block finished: save and print its numbers, end any earlier ack, and STOP (the usage pause follows)
+  local s="$1" m="$2"
+  rm -f "$(ok_file "$s")"
+  ( cd "$HARNESS" && python3 -B count_report.py "$m" --results "$OUT" --gateway "$W/logs/gateway.jsonl" --write "$(gate_file "$s")" ) || return 1
+  printf '\nNOTE: tier 2 (criteria section 11). The owner has NOT confirmed that he looked at the plan'"'"'s usage page; the next block starts after the pause without waiting for him, and if he says stop, it stops.\n' >> "$(gate_file "$s")"
+  echo
+  echo "USAGE PAUSE: the $s block is finished and the batch stops here. Report the numbers above to the owner and the design session now."
+  echo "The next block starts after a pause of $(( ${COUNT_GATE_SECONDS:-900} / 60 )) minutes from the time of $(gate_file "$s"), or at once after  count2.sh ack $s \"<what the owner said>\"."
+}
+
+run_block() {   # run_block STEP MODEL ARCH RUNNER_ARGS...
+  local step="$1" model="$2" arch="$3"; shift 3
+  case " $* " in *" --resume "*) ;; *) if [ -s "$OUT" ] && grep -q "\"arch\": \"$arch\", \"model_alias\": \"$model\"" "$OUT" 2>/dev/null; then echo "$OUT already holds runs of $arch x $model: use --resume (a second start would repeat them)"; return 1; fi ;; esac
+  pgrep -f "arch_run.py run" >/dev/null 2>&1 && { echo "a batch of the runner is running: Q and a hosted block never run together, and two hosted blocks never at once"; return 1; }
+  bash "$HERE/count.sh" guard || return 1
+  echo "count2 $step started UTC $(stamp)"
+  ( cd "$HARNESS" && python3 -B arch_tier2.py run --step "$step" --process-label "$LABEL" "$@" ) 2>&1 | tee -a "$W/logs/count2_$step.log"
+  local st="${PIPESTATUS[0]}"
+  echo "count2 $step exit status: $st ($( [ "$st" = 0 ] && echo finished || echo 'stopped: read the last lines, tell the owner, then --resume' ))"
+  echo "count2 $step ended UTC $(stamp)"
+  return "$st"
+}
+
+step="${1:-}"; [ $# -gt 0 ] && shift
+case "$step" in
+  guard) bash "$HERE/count.sh" guard ;;
+  a2h) need_gate "the 2b block (the last of tier 1 on the hosted models)" "$RESULTS/gate-after-bmax.txt" "$(ok_file bmax)" "$RESULTS/usage-gate-passed-t2-a2h.txt" || exit 1
+       run_block a2h h A2 --budget-h "$BUDGET_H" "$@" && finish_block a2h h ;;
+  a2b) need_gate "the a2h block" "$(gate_file a2h)" "$(ok_file a2h)" "$RESULTS/usage-gate-passed-t2-a2b.txt" || exit 1
+       run_block a2b b A2 --budget-b "$BUDGET_B" "$@" && finish_block a2b b ;;
+  a0h) need_gate "the a2b block" "$(gate_file a2b)" "$(ok_file a2b)" "$RESULTS/usage-gate-passed-t2-a0h.txt" || exit 1
+       run_block a0h h A0 --budget-h "$BUDGET_H" "$@" && finish_block a0h h ;;
+  ack)
+    blk="${1:-}"; note="${2:-}"
+    case "$blk" in a2h|a2b) ;; *) echo "usage: count2.sh ack a2h|a2b \"what the owner said\""; exit 2 ;; esac
+    [ -n "$note" ] || { echo "no note: say what the owner said (who looked at the usage page, when, and that they said go)"; exit 2; }
+    [ -s "$(gate_file "$blk")" ] || { echo "the $blk block has not finished: there is nothing to acknowledge"; exit 1; }
+    printf 'UTC %s\n%s\n' "$(stamp)" "$note" > "$(ok_file "$blk")"
+    echo "usage pause after $blk ended: $(ok_file "$blk")" ;;
+  summary)
+    [ -s "$OUT" ] || { echo "no tier-2 runs yet ($OUT)"; exit 1; }
+    ( cd "$HARNESS" && python3 -B pilot_summary.py "$OUT" --prices "$W/prices.json" --gateway "$W/logs/gateway.jsonl" ) 2>&1 | cut -c1-400 ;;
+  *) echo "usage: count2.sh guard|a2h|a2b|a0h|ack|summary  (a2h, a2b, a0h: [--resume])"; exit 2 ;;
+esac

@@ -18,8 +18,8 @@
 # Each block costs at most what the cap allows: list-price estimate of the whole tier-2 file on that model, $COUNT2_BUDGET_H (default 3) for H and $COUNT2_BUDGET_B (default 10) for B. The step that must
 # have finished before this one is the one above; COUNT2_PREV=STEP names another (a step that was left out; say why in the criteria's section 11). The patrol cells (item 2) have no step here.
 #
-# THE REVISION GATE: the criteria do not freeze tier 2 ("to run it, add a revision first", section 11). A block starts only when the criteria's section 11 names arch_tier2.py and count2.sh as they are
-# now, by sha256 (the entry lists them; a later change to either file needs a new entry).
+# THE REVISION GATE: the criteria do not freeze tier 2 ("to run it, add a revision first", section 11). A block starts only when the criteria's section 11 names the entry's four files as they are now,
+# by sha256: harness/arch_tier2.py, harness/arch_variants.py, stack/count2.sh and stack/route_tools.mjs (the entry lists them; a later change to any of them needs a new entry).
 #
 # THE TIME GATE (design session, 2026-12-03): the plan's quota is shared with the live service, whose students use it in the US Eastern day. So a hosted tier-2 block is not opened before
 # $COUNT2_NOT_BEFORE (default 2026-12-04T04:00:00Z, 23:00 US Eastern) and, from then on, only when the hour in UTC is in [$COUNT2_WINDOW_FROM, $COUNT2_WINDOW_TO) (default 4 to 12). A block that has begun runs
@@ -46,9 +46,9 @@ stamp() { date -u +"%Y-%m-%dT%H:%M:%SZ"; }
 gate_file() { echo "$RESULTS/gate-t2-after-$1.txt"; }
 ok_file() { echo "$RESULTS/usage-ok-t2-$1"; }
 
-revision_gate() {   # the criteria do not freeze tier 2 ("to run it, add a revision first"): section 11 must name arch_tier2.py and count2.sh as they are now, by sha256
+revision_gate() {   # the criteria do not freeze tier 2 ("to run it, add a revision first"): section 11 must name the tier-2 entry's files as they are now, by sha256
   local f sha missing=""
-  for f in harness/arch_tier2.py stack/count2.sh; do
+  for f in harness/arch_tier2.py harness/arch_variants.py stack/count2.sh stack/route_tools.mjs; do
     sha="$(sha256sum "$HERE/../$f" | cut -c1-64)"
     grep -q "$sha" "$CRITERIA" 2>/dev/null || missing="$missing $f"
   done

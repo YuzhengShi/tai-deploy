@@ -280,24 +280,35 @@ def build(a):
         L.append("| criteria file | sha256 `%s` (the frozen part is the original text; section 11 only grows) |" % sha256_file(a.criteria))
     if a.scale_inputs and os.path.exists(a.scale_inputs):
         L.append("| course-scale assumptions | `criteria/scale-inputs.json` sha256 `%s` (placeholders, see section 6) |" % sha256_file(a.scale_inputs))
+    notes = {}
+    for spec in a.note or []:                                  # --note SECTION=FILE: a hand-written note put beside that section of the frozen analysis, before its text
+        key, _, path = spec.partition("=")
+        notes[key] = expand_tokens(read_optional(path), sections).strip() + "\n"
+
+    def emb(title, key):
+        return embed(title, key, report, sections, comment=notes.get(key, ""))
     L += ["", expand_tokens(read_optional(a.narrative), sections)]
-    L += ["## 1. Cells, invalid and halted runs, validity (V1-V3)", "", embed("1.1 Cells and invalid runs", "1", report, sections), embed("1.2 Validity", "2", report, sections)]
-    L += ["## 2. Quality by task type and the 7.2 conclusions", "", embed("2.1 x/n per task type, per scenario and the comparisons", "3", report, sections), embed("2.2 Functions against A3", "4", report, sections)]
-    L += ["## 3. The 2x2: where the money goes", "", embed("3.1 Swap the model, swap the architecture", "12", report, sections)]
-    L += ["## 4. The best version, 2b against A3 x B", "", "Source: *computed here* from `analysis/analysis.json` (paths in the last column) and, for the thinking, from the records file (sha256 above).", "", best_version_table(analysis, records, int(a.tier)), ""]
-    L += ["## 5. Cost and latency per cell", "", embed("5.1 Cost per turn", "5", report, sections), embed("5.2 Latency and tool use", "6", report, sections), embed("5.3 Quality against cost", "7", report, sections)]
-    L += ["## 6. Course scale", "", embed("6.1 Money per student per term, for N students, sensitivity", "13", report, sections), "The assumptions (N, W, T, V, P) are `criteria/scale-inputs.json`; they are placeholders until the author gives them.", ""]
-    L += ["## 7. Invented facts, refusals, output-cap stops, tool use", "", embed("7.1 Descriptive extras (invented facts, style, writer, tool use)", "10", report, sections), embed("7.2 Refusals and output-cap stops", "14", report, sections)]
-    L += ["## 8. Capacity, safety surface and engineering", "", embed("8.1 Capacity model (an estimate)", "8", report, sections)]
+    L += ["## 1. Cells, invalid and halted runs, validity (V1-V3)", "", emb("1.1 Cells and invalid runs", "1"), emb("1.2 Validity", "2")]
+    L += ["## 2. Quality by task type and the 7.2 conclusions", "", emb("2.1 x/n per task type, per scenario and the comparisons", "3"), emb("2.2 Functions against A3", "4")]
+    L += ["## 3. The 2x2: where the money goes", "", emb("3.1 Swap the model, swap the architecture", "12")]
+    L += ["## 4. The best version, 2b against A3 x B", "", "Source: *computed here* from `analysis/analysis.json` (paths in the last column) and, for the thinking, from the records file (sha256 above). "
+          "Not computed by a frozen script: `make_report.py` reads the records and `analysis.json`. The frozen analysis priced 2b with a derived price file (the entry of B copied to the alias of 2b: the same model at the same list price; "
+          "the frozen price file is untouched), because it prices by model alias.", "", best_version_table(analysis, records, int(a.tier)), ""]
+    L += ["## 5. Cost and latency per cell", "", emb("5.1 Cost per turn", "5"), emb("5.2 Latency and tool use", "6"), emb("5.3 Quality against cost", "7")]
+    L += ["## 6. Course scale", "", emb("6.1 Money per student per term, for N students, sensitivity", "13"), "The assumptions (N, W, T, V, P) are `criteria/scale-inputs.json`; they are placeholders until the author gives them.", ""]
+    L += ["## 7. Invented facts, refusals, output-cap stops, tool use", "", emb("7.1 Descriptive extras (invented facts, style, writer, tool use)", "10"), emb("7.2 Refusals and output-cap stops", "14")]
+    L += ["## 8. Capacity, safety surface and engineering", "", emb("8.1 Capacity model (an estimate)", "8")]
     sj = os.path.join(a.analysis_dir, "static.json")
     if os.path.exists(sj):
         with open(sj, encoding="utf-8") as f:
             static = json.load(f)
         L += ["### 8.2 What each architecture is made of (arch_static.py)", "", "Source: `static.json` (sha256 in the provenance table); the paths of the author's machines inside it are replaced by `<path>`.", "", "```json",
               json.dumps(scrub(static), indent=1, sort_keys=True)[:60000], "```", ""]
-    L += ["## 9. Trade-off table", "", embed("9.1 One table per model (the models are never pooled)", "9", report, sections)]
-    L += ["## 10. Predictions of design 9.4", "", embed("10.1 Held or not", "11", report, sections)]
+    L += ["## 9. Trade-off table", "", emb("9.1 One table per model (the models are never pooled)", "9")]
+    L += ["## 10. Predictions of design 9.4", "", emb("10.1 Held or not", "11")]
     L += ["## 11. Reconciliation of the records with the gateway log (beside the frozen analysis's numbers, not instead of them)", ""]
+    if a.reconcile_note:
+        L += [expand_tokens(read_optional(a.reconcile_note), sections), ""]
     for path in a.reconcile or []:
         L += ["Source: `%s` (sha256 `%s`), verbatim.\n" % (os.path.basename(path), sha256_file(path)), "```text", "\n".join(read_lines(path)).rstrip(), "```", ""]
     L += ["## 12. The reading of the records (criteria section 5)", "", expand_tokens(read_optional(a.reading), sections) or "(not yet done)\n"]
@@ -325,6 +336,8 @@ def main(argv=None):
     ap.add_argument("--criteria", default=None)
     ap.add_argument("--scale-inputs", default=None)
     ap.add_argument("--reconcile", action="append", default=[])
+    ap.add_argument("--reconcile-note", default=None, help="a hand-written note put before the reconciliations (section 11)")
+    ap.add_argument("--note", action="append", default=[], help="SECTION=FILE: a hand-written note put beside that section of the frozen analysis (SECTION is its number in the frozen report: 3 = quality by task type, 5 = cost, ...)")
     ap.add_argument("--allow-forbidden", action="store_true", help="write the report even if the check finds a forbidden pattern (it is printed either way)")
     a = ap.parse_args(argv)
     text, analysis = build(a)

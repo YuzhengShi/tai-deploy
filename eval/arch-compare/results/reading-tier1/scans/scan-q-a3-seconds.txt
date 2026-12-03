@@ -1,0 +1,2 @@
+all turns: n 95 mean 69.69 median 61.10 p90 77.26 max 910.6
+without the cold-start turn: n 94 mean 60.74 median 61.10 p90 76.18 max 88.2

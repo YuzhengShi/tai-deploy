@@ -194,6 +194,38 @@ class TestMain(unittest.TestCase):
                 self.assertEqual(len(list(csv.DictReader(f))), 1)
             self.assertTrue(os.path.exists(os.path.join(d, "results-tier1-keys-20261204.csv")))
 
+    def test_notes_go_beside_their_section_and_the_reconcile_note_before_the_reconciliations(self):
+        with tempfile.TemporaryDirectory() as d:
+            adir = os.path.join(d, "analysis")
+            os.makedirs(adir)
+            with open(os.path.join(adir, "report.txt"), "w", encoding="utf-8") as f:
+                f.write(REPORT)
+            with open(os.path.join(adir, "analysis.json"), "w", encoding="utf-8") as f:
+                json.dump({"cells": {"h|A1": cell("h", "A1", [5, 5, 0])}}, f)
+            rec = os.path.join(d, "r.jsonl")
+            with open(rec, "w", encoding="utf-8") as f:
+                f.write(json.dumps({"model_alias": "h", "arch": "A1", "scenario": "s1_intro", "k": 1, "tag": "main", "tier": 1}) + "\n")
+            n3, rn, rc = os.path.join(d, "n3.md"), os.path.join(d, "rn.md"), os.path.join(d, "reconcile-h.txt")
+            for path, text in ((n3, "NOTE BESIDE THREE, see {{L:3}}\n"), (rn, "RECONCILE NOTE\n"), (rc, "model h: 1 call\n")):
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(text)
+            md, cs = os.path.join(d, "o.md"), os.path.join(d, "o-cells-1.csv")
+            old = sys.stdout
+            sys.stdout = io.StringIO()
+            try:
+                code = mr.main(["--analysis-dir", d, "--records", rec, "--out-md", md, "--out-csv", cs, "--note", "3=" + n3, "--reconcile-note", rn, "--reconcile", rc])
+            finally:
+                sys.stdout = old
+            self.assertEqual(code, 0)
+            with open(md, encoding="utf-8") as f:
+                text = f.read()
+            i_note, i_block = text.index("NOTE BESIDE THREE"), text.index("T1  2/2")
+            self.assertLess(text.index("### 2.1"), i_note)
+            self.assertLess(i_note, i_block)                           # the note comes before the embedded text of section 3, after its source line
+            self.assertIn("`analysis/report.txt` lines", text[i_note:i_note + 120])    # the token inside the note is expanded
+            self.assertLess(text.index("RECONCILE NOTE"), text.index("model h: 1 call"))
+            self.assertIn("Not computed by a frozen script", text)      # section 4 says how the 2b table was made
+
 
 if __name__ == "__main__":
     unittest.main()

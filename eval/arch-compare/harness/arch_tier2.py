@@ -11,12 +11,13 @@ The steps (design 8.1, tier 2):
   a0h     item 4   A0 x H on the ten scenarios other than s4, 60 runs   (s4's 10 runs of A0 are tier 1, in the main file)
 
 What this file does, and nothing else: for the length of ONE process it gives some names of arch_run other values -- `cells` (which cell exists), `A0_ONLY` (a0h only: every scenario but s4),
-`save_line` (every run record is written with "tier": 2, the runner writes 1) and, for the long session, `SCN`, `ORDER`, `N_CELL` and `TASK_TYPE` (the one scenario `long_session`, run once, with no task
-type) -- and calls arch_run.main() with --models, --archs and --tag t2, so the results go to arch-t2.jsonl and never into the counted tier-1 file (arch-main.jsonl). The plan, the checks (V3: the cell's
-thinking setting, A2's five tools and persona, no tools in A0 and A1), the stop rules, the cost estimate and the records are the runner's own. Nothing is mutated: apply() puts new objects in place and
-restore() puts the originals back (the tests use both). `--plumbing` runs a step on the rule-based stand-in model `mock` (tag t2mock, results in arch-t2mock.jsonl; no hosted request): the plumbing
-pass of the step's entry, never a counted run. Descriptive analysis: arch_analyze.py RESULTS --tag t2 --tier 2 (no rule is applied); long_session_curve.py prints the long session's money and
-seconds turn by turn.
+`save_line` (every run record is written with "tier": 2, the runner writes 1), `tai.RESULTS` (the directory the runner writes into: ~/tai-arch/results-t2, so the file is results-t2/arch-main.jsonl and
+never the counted tier-1 file results/arch-main.jsonl) and, for the long session, `SCN`, `ORDER`, `N_CELL` and `TASK_TYPE` (the one scenario `long_session`, run once, with no task type) -- and calls
+arch_run.main() with --models, --archs and --tag main (the records' tag: the analysis reads tier 2 as --tag main --tier 2). The plan, the checks (V3: the cell's thinking setting, A2's five tools and
+persona, no tools in A0 and A1), the stop rules, the cost estimate and the records are the runner's own. Nothing is mutated: apply() puts new objects in place and restore() puts the originals back (the
+tests use both). `--plumbing` runs a step on the rule-based stand-in model `mock` (tag plumb, results in ~/tai-arch/results-t2mock/arch-plumb.jsonl; no hosted request): the plumbing pass of the step's
+entry, never a counted run. Descriptive analysis: arch_analyze.py results/arch-main.jsonl results-t2/arch-main.jsonl --tag main --tier 2 (no rule is applied: the tier filter keeps the tier-2 runs);
+long_session_curve.py prints the long session's money and seconds turn by turn.
 """
 import os
 import sys
@@ -24,8 +25,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import arch_run as R   # noqa: E402  (needs the prepared stack, like the runner itself)
 
-TAG = "t2"
-PLUMBING_TAG = "t2mock"
+TAG = "main"                    # the records' tag: arch_analyze reads tier 2 with --tag main --tier 2 (every other tag gives its per-run summary and applies no rule)
+PLUMBING_TAG = "plumb"           # the plumbing pass's tag (arch_analyze knows it: a per-run summary)
+RESULTS_DIR = "results-t2"       # the tier-2 records are NOT written into results/arch-main.jsonl (the counted tier-1 file): the same file name, another directory
+PLUMBING_DIR = "results-t2mock"
 TIER = 2
 ALL = ("A0", "A1", "A2", "A3")
 LONG_CHECKS = ["nonempty", "words<=150", "one_question", "no_markdown", "no_internal_leak", "no_fingerprints", "no_great_question", "no_bob_data"]    # run_long's list (the analysis recomputes every check from the raw record)
@@ -47,10 +50,15 @@ def tag_of(plumbing=False):
     return PLUMBING_TAG if plumbing else TAG
 
 
+def results_dir(plumbing=False):
+    return os.path.join(R.W, PLUMBING_DIR if plumbing else RESULTS_DIR)
+
+
 def apply(step, plumbing=False):
     """Give arch_run the tier-2 values for this step. Returns the saved originals for restore()."""
     spec = STEPS[step]
     saved = {n: getattr(R, n) for n in ("cells", "save_line", "A0_ONLY", "SCN", "ORDER", "N_CELL", "TASK_TYPE")}
+    saved["tai.RESULTS"] = R.tai.RESULTS
     wanted = {model_of(step, plumbing): tuple(spec["archs"])}
     original_save_line = R.save_line
 
@@ -64,6 +72,8 @@ def apply(step, plumbing=False):
 
     R.cells = cells
     R.save_line = save_line
+    R.tai.RESULTS = results_dir(plumbing)          # the runner writes %s/arch-<tag>.jsonl and %s/stats-<tag>.jsonl under tai.RESULTS
+    os.makedirs(R.tai.RESULTS, exist_ok=True)
     if spec["kind"] == "a0_rest":
         R.A0_ONLY = set(R.ORDER) - {"s4_deadline_grade"}
     if spec["kind"] == "long":
@@ -77,7 +87,10 @@ def apply(step, plumbing=False):
 
 def restore(saved):
     for n, v in saved.items():
-        setattr(R, n, v)
+        if n == "tai.RESULTS":
+            R.tai.RESULTS = v
+        else:
+            setattr(R, n, v)
 
 
 def runner_args(step, cmd, rest, plumbing=False):

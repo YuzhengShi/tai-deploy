@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The TIER-2 hosted blocks of the architecture comparison (criteria section 11, revision of 2026-12-03; design 8.1, tier 2). Run in WSL, only after the freeze and after the tier-1 blocks. It uses the FROZEN
-# runner through harness/arch_tier2.py (nothing frozen is edited), writes to ~/tai-arch/results/arch-t2.jsonl (tag t2, every run record stamped "tier": 2, never into arch-main.jsonl) and starts every step
-# with count.sh's own guard (the freeze, the gateway's copies, the price list).
+# runner through harness/arch_tier2.py (nothing frozen is edited), writes to ~/tai-arch/results-t2/arch-main.jsonl (tag main, every run record stamped "tier": 2: the analysis reads it as --tag main
+# --tier 2; never into the counted tier-1 file results/arch-main.jsonl) and starts every step with count.sh's own guard (the freeze, the gateway's copies, the price list).
 #
 #   count2.sh guard                  count.sh guard (restarts the gateway: never while a batch runs)
 #   count2.sh a2h [--resume]         item 1: A2 x H, the 11 scenarios, 70 runs; needs the tier-1 hosted blocks finished (results/gate-after-bmax.txt)
@@ -26,8 +26,8 @@ set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 W="${ARCH_HOME:-$HOME/tai-arch}"
 HARNESS="$HERE/../harness"
-RESULTS="$W/results"
-OUT="$RESULTS/arch-t2.jsonl"
+RESULTS="$W/results"                      # the gate files live here, next to count.sh's
+OUT="$W/results-t2/arch-main.jsonl"       # the tier-2 records (arch_tier2.py makes the directory)
 mkdir -p "$W/logs"
 BUDGET_H="${COUNT2_BUDGET_H:-3}"
 BUDGET_B="${COUNT2_BUDGET_B:-10}"

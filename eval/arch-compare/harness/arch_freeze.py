@@ -57,6 +57,24 @@ def wsl(cmd, timeout=120):
     return (r.stdout + r.stderr).strip()
 
 
+def windows_memory():
+    """The laptop's memory at this moment (the local model's server runs with little free memory and Windows pages the cold memory out, which can stretch Q's seconds): available memory, the commit charge
+    and the page file in use, through Windows' own counters; {} when they cannot be read."""
+    ps = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" if IN_WSL else "powershell"
+    script = ("$c = Get-Counter '\\Memory\\Available MBytes','\\Memory\\Committed Bytes','\\Memory\\Commit Limit' -ErrorAction SilentlyContinue; "
+              "$p = Get-CimInstance Win32_PageFileUsage | Select-Object -First 1; $o = Get-CimInstance Win32_OperatingSystem; "
+              "$v = @{}; foreach ($s in $c.CounterSamples) { $v[$s.Path.Split('\\')[-1]] = [math]::Round($s.CookedValue) }; "
+              "$v['pagefile_used_mb'] = $p.CurrentUsage; $v['pagefile_allocated_mb'] = $p.AllocatedBaseSize; $v['total_mb'] = [int]($o.TotalVisibleMemorySize / 1024); $v | ConvertTo-Json -Compress")
+    try:
+        r = subprocess.run([ps, "-NoProfile", "-Command", script], capture_output=True, timeout=60)
+        text = r.stdout.decode("utf-8", "replace").strip().splitlines()[-1]
+        raw = json.loads(text)
+    except (OSError, subprocess.TimeoutExpired, ValueError, IndexError):
+        return {}
+    return {"utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "available_mb": raw.get("available mbytes"), "committed_gb": round((raw.get("committed bytes") or 0) / 2**30, 1),
+            "commit_limit_gb": round((raw.get("commit limit") or 0) / 2**30, 1), "pagefile_used_mb": raw.get("pagefile_used_mb"), "pagefile_allocated_mb": raw.get("pagefile_allocated_mb"), "total_mb": raw.get("total_mb")}
+
+
 def git(repo, *args):
     """git's stdout, or None when git could not answer (a worktree made on Windows has a Windows path in its .git file that WSL's git cannot follow): unknown is never reported as clean."""
     try:
@@ -76,6 +94,7 @@ def collect(repo, use_wsl):
     out["tag_commit"] = git(repo, "rev-parse", "thesis-2026-12^{commit}")
     status = git(repo, "status", "--porcelain", "--", *FROZEN)
     out["git_clean_for_frozen"] = None if status is None else status == ""        # None = git could not say
+    out["windows"] = windows_memory()          # facts of the moment, not compared by `check` (they change all the time): what the freeze found of the laptop's memory
     if use_wsl:
         out["wsl"] = {
             "prep_hashes": wsl("cat ~/tai-arch/prep-hashes.txt"),

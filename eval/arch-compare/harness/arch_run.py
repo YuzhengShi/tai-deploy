@@ -112,7 +112,7 @@ def utc(ts=None):
 
 def cells(tier=1, models=MODELS, archs=ARCHS):
     """The cells of design 8.1, tier 1 (revised 2026-12-02): A1 x h, A3 x h, A1 x b, A3 x b, A0 x h (s4 only), A1 x q, A3 x q, A2 x q. Tier 2 (A2 x h, A2 x b, A0 x b) is not a default."""
-    wanted = {"h": ("A1", "A3", "A0"), "b": ("A1", "A3"), "bmax": ("A3",), "q": ("A1", "A2", "A3"), "mock": ("A0", "A1", "A2", "A3")}
+    wanted = {"h": ("A1", "A3", "A0"), "b": ("A1", "A3"), "bmax": ("A3",), "q": ("A1", "A3", "A2"), "mock": ("A0", "A1", "A2", "A3")}      # Q: A1, A3, then A2 last (design 8.1)
     return [(m, a) for m in models for a in wanted[m] if a in archs]
 
 
@@ -367,6 +367,10 @@ def memory_state():
     raw = win_ps("$o = Get-CimInstance Win32_OperatingSystem; '{0} {1}' -f $o.FreePhysicalMemory, $o.TotalVisibleMemorySize").split()
     if len(raw) == 2 and all(x.isdigit() for x in raw):
         out["windows_free_mib"], out["windows_total_mib"] = int(raw[0]) // 1024, int(raw[1]) // 1024
+    # the page file (2026-12-03: the local model's server runs with little free memory and Windows pages the cold memory out, which can stretch Q's seconds): how much of it is in use now
+    raw = win_ps("$p = Get-CimInstance Win32_PageFileUsage | Select-Object -First 1; '{0} {1}' -f $p.CurrentUsage, $p.AllocatedBaseSize").split()
+    if len(raw) == 2 and all(x.isdigit() for x in raw):
+        out["windows_pagefile_used_mib"], out["windows_pagefile_allocated_mib"] = int(raw[0]), int(raw[1])
     return out
 
 

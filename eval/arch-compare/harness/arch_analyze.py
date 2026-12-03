@@ -2190,8 +2190,8 @@ def write_outputs(res, out, text):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Analysis of the architecture-comparison experiment (see the docstring for the rules and the readings).")
     ap.add_argument("results", nargs="+", help="RESULTS.jsonl files (one line per run attempt)")
-    ap.add_argument("--tag", choices=["main", "pilot", "plumb", "plumbgw", "plumbb"], default="main",
-                    help="every tag but main (pilot; plumb, plumbgw, plumbb: the stand-in models' plumbing passes) gives the per-run summary, never the rules")
+    ap.add_argument("--tag", choices=["main", "pilot", "pilotq", "pilotoff", "pilotmax", "plumb", "plumbgw", "plumbb"], default="main",
+                    help="every tag but main (pilot, pilotq, pilotoff, pilotmax: the real-model pilots; plumb, plumbgw, plumbb: the stand-in models' plumbing passes) gives the per-run summary, never the rules")
     ap.add_argument("--scale-inputs", default=os.path.join(HERE, "..", "criteria", "scale-inputs.json"),
                     help="the assumptions of the course-scale conversion (design 10.9): a JSON file kept next to the code and frozen with it (its sha256 goes into the report)")
     ap.add_argument("--tier", type=int, choices=[1, 2], default=1, help="2 = describe the tier-2 runs only")

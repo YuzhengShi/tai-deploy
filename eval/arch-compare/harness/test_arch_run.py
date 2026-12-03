@@ -73,7 +73,7 @@ class TestPlan(unittest.TestCase):
     def test_local_model_runs_one_architecture_at_a_time(self):
         q = [b for b in ar.plan(models=("q",))]
         archs = [b[2] for b in q]
-        self.assertEqual(archs, sorted(archs, key=lambda a: ("A1", "A2", "A3").index(a)))
+        self.assertEqual(archs, sorted(archs, key=lambda a: ("A1", "A3", "A2").index(a)))                    # A2 x Q is last (design 8.1)
 
     def test_pilot_is_every_architecture_on_every_model_six_scenarios_once(self):
         blocks = ar.plan(pilot=True)

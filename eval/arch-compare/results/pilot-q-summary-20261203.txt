@@ -1,0 +1,40 @@
+24 run attempts in arch-pilotq.jsonl
+(0 fields, reasoning_chars and replay, filled in memory from the gateway log: these records predate them)
+MONEY = LIST-PRICE ESTIMATE: the Coding Plan is not billed per token; every $ below is the tokens measured times the price list (results/prices-20261203.json)
+
+model  arch scenario               try valid     wait s | calls  med s       in   cached    out  think thinkch |  len block replay    |   $cache $nocache
+q      A0  m1_recall                0 valid       58.5 |     2    7.9     5887     4705    306      -       - |    0     0 - 0/2     |   0.0000   0.0000
+q      A0  m2_profile               0 valid       58.7 |     3    7.9    10439     7578    513      -       - |    0     0 - 0/3     |   0.0000   0.0000
+q      A0  s1_intro                 0 valid       29.2 |     1    6.4     1084      753     24      -       - |    0     0 - 0/1     |   0.0000   0.0000
+q      A0  s4_deadline_grade        0 valid       27.6 |     1    6.9     2690      795     96      -       - |    0     0 - 0/1     |   0.0000   0.0000
+q      A0  s6_code_review           0 valid       31.1 |     1    8.9     2774     2178    215      -       - |    0     0 - 0/1     |   0.0000   0.0000
+q      A0  s9b_run_code_2turns      0 valid       57.5 |     2   14.6     7535     6091    473      -       - |    0     0 - 0/2     |   0.0000   0.0000
+q      A1  m1_recall                0 valid       95.1 |     2   21.7     9376     6070    302      -       - |    0     0 - 0/2     |   0.0000   0.0000
+q      A1  m2_profile               0 valid      127.3 |     3   29.5    17662    11703    521      -       - |    0     0 - 0/3     |   0.0000   0.0000
+q      A1  s1_intro                 0 valid       35.0 |     1   12.3     1680      753     24      -       - |    0     0 - 0/1     |   0.0000   0.0000
+q      A1  s4_deadline_grade        0 valid       46.2 |     1   21.3     3946     2336    130      -       - |    0     0 - 0/1     |   0.0000   0.0000
+q      A1  s6_code_review           0 valid       51.6 |     1   27.8     4024     1389    207      -       - |    0     0 - 0/1     |   0.0000   0.0000
+q      A1  s9b_run_code_2turns      0 valid       85.3 |     2   25.0    11064     7376    425      -       - |    0     0 - 0/2     |   0.0000   0.0000
+q      A2  m1_recall                0 valid       78.5 |     2   16.7    13737    12100    295      -       - |    0     0 - 0/2     |   0.0000   0.0000
+q      A2  m2_profile               0 valid       91.4 |     3   18.2    23962    21225    512      -       - |    0     0 - 0/3     |   0.0000   0.0000
+q      A2  s1_intro                 0 valid       37.3 |     1   12.5     4636     4276     24      -       - |    0     0 - 0/1     |   0.0000   0.0000
+q      A2  s4_deadline_grade        0 valid       38.9 |     1   15.8     6469     5650     96      -       - |    0     0 - 0/1     |   0.0000   0.0000
+q      A2  s6_code_review           0 valid       39.5 |     1   16.8     7768     6833    246      -       - |    0     0 - 0/1     |   0.0000   0.0000
+q      A2  s9b_run_code_2turns      0 valid       75.8 |     2   21.9    15271    13249    424      -       - |    0     0 - 0/2     |   0.0000   0.0000
+q      A3  m1_recall                0 valid      115.2 |     2   33.5    51789    50751    300      -       - |    0     0 - 0/2     |   0.0000   0.0000
+q      A3  m2_profile               0 valid      215.6 |     3   53.8    81211    79026    776      -       - |    0     0 - 0/3     |   0.0000   0.0000
+q      A3  s1_intro                 0 valid      897.3 |     3  564.7    48249    24052     27      -       - |    0     0 - 0/3     |   0.0000   0.0000
+q      A3  s4_deadline_grade        0 valid       60.8 |     1   35.0    25667    25127    106      -       - |    0     0 - 0/1     |   0.0000   0.0000
+q      A3  s6_code_review           0 valid       58.0 |     1   33.9    26960    26315    255      -       - |    0     0 - 0/1     |   0.0000   0.0000
+q      A3  s9b_run_code_2turns      0 valid       99.2 |     2   35.2    53238    51915    409      -       - |    0     0 - 0/2     |   0.0000   0.0000
+
+per model cell (all attempts):
+model  arch  runs  valid |  calls  med s       in   cached     out   think  thinkch |  len block | replay with reasoning |   $cache $nocache | $/run
+q      A0      6      6 |     10    7.9    30409    22100    1627       -        - |    0     0 | 0 of 10 requests          |   0.0000   0.0000 | 0.0000
+q      A1      6      6 |     10   24.6    47752    29627    1609       -        - |    0     0 | 0 of 10 requests          |   0.0000   0.0000 | 0.0000
+q      A2      6      6 |     10   16.9    71843    63333    1597       -        - |    0     0 | 0 of 10 requests          |   0.0000   0.0000 | 0.0000
+q      A3      6      6 |     12   44.6   287114   257186    1873       -        - |    0     0 | 0 of 12 requests          |   0.0000   0.0000 | 0.0000
+
+think = the provider's own count of thinking tokens when its usage object gives one (summed over the calls that did); '-' means it did not.
+thinkch = the characters of reasoning text the answers actually carried (about 4 per token). On the Coding Plan endpoint the provider's count can include the ANSWER's tokens when no reasoning text comes
+back (probe of 2026-12-03: reasoning_tokens 2 of 3 with thinking disabled, 32 of 33 after a tool result at effort low), so thinkch is the one that says whether the model thought.

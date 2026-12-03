@@ -317,6 +317,19 @@ class TestHostedModelRules(unittest.TestCase):
         self.assertEqual(sorted((m, s) for m, s, a, n in blocks), sorted((m, s) for m in ("b", "bmax") for s in ("s4_deadline_grade", "s6_code_review", "s9b_run_code_2turns")))
         self.assertEqual(sum(b[3] for b in ar.plan()), 500)                                                      # the main plan does not know bmax
 
+    def test_the_run_record_keeps_the_reasoning_text_length_and_the_replay_counts_the_gateway_logs(self):
+        """Found by the pilot of 2026-12-03: the gateway logged both, the run record dropped them (the summary's replay column read 0/N)."""
+        self.assertIn("reasoning_chars", ar.CALL_FIELDS)
+        self.assertIn("replay", ar.REQUEST_FIELDS)
+        self.assertIn("reasoning", ar.CALL_FIELDS)
+        self.assertIn("extra_body", ar.CALL_FIELDS)                                              # the V3 proof of the effort
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "stack", "gw", "arch_callbacks.py"), encoding="utf-8") as f:
+            callbacks = f.read()
+        for field in ("reasoning_chars", "replay"):
+            self.assertIn('"%s"' % field, callbacks, field)                                       # the names are the ones the gateway callback writes
+        row = {"event": "ok", "reasoning_chars": 0, "reasoning": 5, "extra_body": {"a": 1}}      # a zero is kept: no reasoning text is a measurement, not a missing field
+        self.assertEqual({k: row[k] for k in ar.CALL_FIELDS if row.get(k) is not None}, {"reasoning_chars": 0, "reasoning": 5, "extra_body": {"a": 1}})
+
     def test_a_laptop_that_slept_invalidates_every_model(self):
         self.gateway([])
         for model in ("h", "b", "q"):

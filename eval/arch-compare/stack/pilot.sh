@@ -4,7 +4,10 @@
 # 2026-12-03): from then on a real model may see them. Both hosted models are z.ai's (H: GLM-5.3-Flash, B: GLM-5.4; the owner has no Anthropic API), reached at the Coding Plan endpoint
 # (gw/config.yaml; the owner's decision of 2026-12-03). That plan's quota is SHARED with the live service: the runs go one at a time, and any 429 (or a limit's wording, or an answer no retry
 # can change) stops the whole batch with the record saved (arch_run.halt_reason); resume with --resume after the answer has been looked at. The money numbers are list-price estimates.
-# Order: `evidence` first (what the endpoint answers to the settings, and whether the key works there at all), then `probe`, `h`, `b`, `bmax`, `protocol`, `report`.
+# Order: `evidence` first (what the endpoint answers to the settings, and whether the key works there at all), then `probe`, `h`, `distinguish` (the gate: do the two model names answer
+# differently? `b` refuses to run without a DIFFERENT verdict), `b`, `bmax`, `protocol`, `report`.
+#   pilot.sh distinguish  stack/zai_distinguish.py: thinking disabled, temperature 0, three long-answer prompts and a repeat on each model, verbatim record in results/zai-distinguish-coding-<date>.md;
+#                         exit status 0 different, 1 the same, 2 some the same, 3 incomplete
 #
 #   pilot.sh probe      restart the gateway (it reads keys.env; ARCH_CAPTURE=1: every request is written to ~/tai-arch/logs/capture for the sameness check), then one tiny answer and one
 #                       tool round trip through alias h, b and bmax (arch_stack.sh probe): that the key works at the Coding Plan endpoint, that thinking enabled + clear_thinking false + the effort are
@@ -47,8 +50,19 @@ case "${1:-}" in
   h)
     need_key ZAI_API_KEY
     ( cd "$HARNESS" && python3 -B arch_run.py run --tag pilot --pilot --models h --budget-h "$CAP_H" ) 2>&1 | tee "$W/logs/pilot_h.log" ;;
+  distinguish)
+    ( cd "$HERE" && python3 -B zai_distinguish.py ); st=$?
+    echo "gate exit status $st (0 different: go on to b; 1 the same or 2 some the same: stop, tell the owner and the design session; 3 incomplete)"
+    exit $st ;;
   b)
     need_key ZAI_API_KEY
+    # the gate of the design session (2026-12-03): b only after `distinguish` has found the two names to answer differently (PILOT_SKIP_GATE=1 overrides, and the record then says nothing)
+    if [ "${PILOT_SKIP_GATE:-0}" != 1 ]; then
+      gate="$(ls -t "$HERE"/../results/zai-distinguish-coding-*.md 2>/dev/null | head -1)"
+      if [ -z "$gate" ] || ! grep -q '^\*\*Verdict: DIFFERENT' "$gate"; then
+        echo "no record of a DIFFERENT verdict from the two-model gate: run  pilot.sh distinguish  first (PILOT_SKIP_GATE=1 skips it)"; exit 1
+      fi
+    fi
     ( cd "$HARNESS" && python3 -B arch_run.py run --tag pilot --pilot --models b --archs A1,A2,A3 --budget-b "$CAP_B" ) 2>&1 | tee "$W/logs/pilot_b.log" ;;
   bmax)
     need_key ZAI_API_KEY
@@ -65,8 +79,8 @@ case "${1:-}" in
     exit $st ;;
   report)
     files=("$W/results/arch-pilot.jsonl"); [ -f "$W/results/arch-pilotmax.jsonl" ] && files+=("$W/results/arch-pilotmax.jsonl")
-    ( cd "$HARNESS" && python3 -B pilot_summary.py "${files[@]}" --prices "$W/prices.json" ) 2>&1 | cut -c1-400
+    ( cd "$HARNESS" && python3 -B pilot_summary.py "${files[@]}" --prices "$W/prices.json" --gateway "$W/logs/gateway.jsonl" ) 2>&1 | cut -c1-400
     echo; echo "== the analysis script's summary of arch-pilot.jsonl"
     ( cd "$HARNESS" && python3 -B arch_analyze.py "$W/results/arch-pilot.jsonl" --tag pilot --prices "$W/prices.json" --out /tmp/pilot ) 2>&1 | cut -c1-400 ;;
-  *) echo "usage: pilot.sh probe|h|b|bmax|protocol|report|evidence"; exit 2 ;;
+  *) echo "usage: pilot.sh probe|h|distinguish|b|bmax|protocol|report|evidence"; exit 2 ;;
 esac

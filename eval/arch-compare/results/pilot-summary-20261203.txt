@@ -1,0 +1,122 @@
+45 run attempts in arch-pilot.jsonl, arch-pilotmax.jsonl
+(426 fields, reasoning_chars and replay, filled in memory from the gateway log: these records predate them)
+MONEY = LIST-PRICE ESTIMATE: the Coding Plan is not billed per token; every $ below is the tokens measured times the price list (results/prices-20261203.json)
+
+model  arch scenario               try valid     wait s | calls  med s       in   cached    out  think thinkch |  len block replay    |   $cache $nocache
+b      A1  m1_recall                0 valid       57.7 |     2    4.3     9046        0    242    238       0 |    0     0 keep 0/2  |   0.0137   0.0137
+b      A1  m2_profile               0 valid       76.6 |     3    6.1    18323        0    486    361      93 |    0     0 keep 0/3  |   0.0278   0.0278
+b      A1  s1_intro                 0 valid       26.6 |     1    3.2     1611        0     24     23       0 |    0     0 keep 0/1  |   0.0024   0.0024
+b      A1  s4_deadline_grade        0 valid       29.3 |     1    3.9     3833        0    108    106       0 |    0     0 keep 0/1  |   0.0058   0.0058
+b      A1  s6_code_review           0 valid       28.8 |     1    3.4     5192        0    201    198       0 |    0     0 keep 0/1  |   0.0082   0.0082
+b      A1  s9b_run_code_2turns      0 valid       48.1 |     2    6.1    10687        0    487    425     579 |    0     0 keep 0/2  |   0.0171   0.0171
+b      A2  m1_recall                0 valid       65.3 |     3    7.6    18958    14016    359    295     237 |    0     0 keep 1/3  |   0.0121   0.0281
+b      A2  m2_profile               0 valid       67.5 |     4    8.3    29987    20032    598    389     249 |    0     0 keep 0/4  |   0.0218   0.0446
+b      A2  s1_intro                 0 valid       29.2 |     1    5.5     4549        0     24     23       0 |    0     0 keep 0/1  |   0.0065   0.0065
+b      A2  s4_deadline_grade        0 valid       35.2 |     2    6.0    12695     4800    138    135       0 |    0     0 keep 0/2  |   0.0129   0.0184
+b      A2  s6_code_review           0 valid       65.8 |     4   10.8    23435    19072    435    337     102 |    0     0 keep 0/4  |   0.0130   0.0347
+b      A2  s9b_run_code_2turns      0 valid       42.2 |     3    3.3    20573    14464    428    331     102 |    0     0 keep 0/3  |   0.0142   0.0307
+b      A3  m1_recall                0 valid       65.1 |     3    5.7    81029    73792    335    275     180 |    0     0 keep 1/3  |   0.0308   0.1149
+b      A3  m2_profile               0 valid       81.1 |     5    4.9   140841   130112    646    636       0 |    0     0 keep 0/5  |   0.0517   0.2000
+b      A3  s1_intro                 0 valid       28.2 |     1    5.6    23581        0     24     23       0 |    0     0 keep 0/1  |   0.0331   0.0331
+b      A3  s4_deadline_grade        0 valid       38.1 |     3    4.5    81420    50624    175    171       0 |    0     0 keep 0/3  |   0.0570   0.1148
+b      A3  s6_code_review           0 valid       50.0 |     4    5.1   107605   100608    695    534     954 |    0     0 keep 0/4  |   0.0390   0.1537
+b      A3  s9b_run_code_2turns      0 valid       66.8 |     5    5.7   137478   128128    908    745     199 |    0     0 keep 0/5  |   0.0504   0.1965
+bmax   A3  s4_deadline_grade        0 valid       64.8 |     2   20.5    53389    23616   1844   1693    6206 |    0     0 keep 1/2  |   0.0559   0.0829
+bmax   A3  s6_code_review           0 valid      150.4 |     6   14.4   179110   139648   7296   6426   26828 |    0     0 keep 5/6  |   0.1237   0.2829
+bmax   A3  s9b_run_code_2turns      0 valid      204.3 |     5   23.4   174405   152000  15707  14462   59963 |    0     0 keep 4/5  |   0.1400   0.3133
+h      A0  m1_recall                0 valid       49.2 |     2    2.5     5771        0    250    201      35 |    0     0 keep 1/2  |   0.0010   0.0010
+h      A0  m2_profile               0 valid       45.9 |     3    2.2    11509        0    464    396      22 |    0     0 keep 2/3  |   0.0020   0.0020
+h      A0  s1_intro                 0 valid       24.9 |     1    2.7     1051        0     24     23       0 |    0     0 keep 0/1  |   0.0002   0.0002
+h      A0  s4_deadline_grade        0 valid       24.3 |     1    2.8     2675        0    126     57      84 |    0     0 keep 0/1  |   0.0005   0.0005
+h      A0  s6_code_review           0 valid       23.9 |     1    2.6     4035        0    241    130     165 |    0     0 keep 0/1  |   0.0007   0.0007
+h      A0  s9b_run_code_2turns      0 valid       34.3 |     2    2.5     7298        0    499    143     638 |    0     0 keep 1/2  |   0.0013   0.0013
+h      A1  m1_recall                0 valid       54.2 |     2    2.8     9056        0    252    203      35 |    0     0 keep 1/2  |   0.0015   0.0015
+h      A1  m2_profile               0 valid       55.1 |     3    2.8    18236        0    550    327     562 |    0     0 keep 2/3  |   0.0030   0.0030
+h      A1  s1_intro                 0 valid       24.1 |     1    2.0     1609        0     24     23       0 |    0     0 keep 0/1  |   0.0003   0.0003
+h      A1  s4_deadline_grade        0 valid       27.9 |     1    2.8     3825        0    123     65      66 |    0     0 keep 0/1  |   0.0006   0.0006
+h      A1  s6_code_review           0 valid       28.8 |     1    3.3     5181        0    230    123     169 |    0     0 keep 0/1  |   0.0009   0.0009
+h      A1  s9b_run_code_2turns      0 valid       39.7 |     2    2.8    10819        0    487    250     489 |    0     0 keep 1/2  |   0.0019   0.0019
+h      A2  m1_recall                0 valid       54.0 |     2    3.4    13474     9024    252    209      65 |    0     0 keep 1/2  |   0.0011   0.0021
+h      A2  m2_profile               0 valid       47.9 |     4    2.5    30103    20288    483    319      82 |    0     0 keep 2/4  |   0.0023   0.0048
+h      A2  s1_intro                 0 valid       26.6 |     1    2.2     4548        0     24     23       0 |    0     0 keep 0/1  |   0.0007   0.0007
+h      A2  s4_deadline_grade        0 valid       31.4 |     2    2.4    12514     4224    120    117       0 |    0     0 keep 0/2  |   0.0014   0.0019
+h      A2  s6_code_review           0 valid       33.9 |     4    2.6    23341    19072    477    303     237 |    0     0 keep 3/4  |   0.0015   0.0037
+h      A2  s9b_run_code_2turns      0 valid       41.9 |     3    2.8    20699    14592    710    315     997 |    0     0 keep 2/3  |   0.0017   0.0035
+h      A3  m1_recall                0 valid       67.0 |     3    3.8    74588    47104    290    169     105 |    0     0 keep 1/3  |   0.0057   0.0113
+h      A3  m2_profile               0 valid       56.0 |     5    3.7   129597   120320    722    415     499 |    0     0 keep 4/5  |   0.0054   0.0198
+h      A3  s1_intro                 0 valid       27.0 |     1    4.1    23582        0     54     53       0 |    0     0 keep 0/1  |   0.0036   0.0036
+h      A3  s4_deadline_grade        0 valid       33.3 |     3    3.7    73608    47744    195    121     112 |    0     0 keep 0/3  |   0.0054   0.0111
+h      A3  s6_code_review           0 valid       37.3 |     4    3.0    98482    94592    435    197     429 |    0     0 keep 3/4  |   0.0036   0.0150
+h      A3  s9b_run_code_2turns      0 valid       48.9 |     3    5.5    76585    70976    642    208     569 |    0     0 keep 2/3  |   0.0033   0.0118
+
+per model cell (all attempts):
+model  arch  runs  valid |  calls  med s       in   cached     out   think  thinkch |  len block | replay with reasoning |   $cache $nocache | $/run
+b      A1      6      6 |     10    4.1    48692        0    1548    1351      672 |    0     0 | 0 of 10 requests          |   0.0750   0.0750 | 0.0125
+b      A2      6      6 |     17    6.7   110197    72384    1982    1510      690 |    0     0 | 1 of 17 requests          |   0.0805   0.1630 | 0.0134
+b      A3      6      6 |     21    5.5   571954   483264    2783    2384     1333 |    0     0 | 1 of 21 requests          |   0.2621   0.8130 | 0.0437
+bmax   A3      3      3 |     13   15.4   406904   315264   24847   22581    92997 |    0     0 | 10 of 13 requests          |   0.3196   0.6790 | 0.1065
+h      A0      6      6 |     10    2.6    32339        0    1604     950      944 |    0     0 | 4 of 10 requests          |   0.0057   0.0057 | 0.0009
+h      A1      6      6 |     10    2.8    48726        0    1666     991     1321 |    0     0 | 4 of 10 requests          |   0.0081   0.0081 | 0.0014
+h      A2      6      6 |     16    2.6   104679    67200    2066    1286     1381 |    0     0 | 8 of 16 requests          |   0.0087   0.0167 | 0.0014
+h      A3      6      6 |     19    3.8   476442   380736    2338    1163     1714 |    0     0 | 10 of 19 requests          |   0.0269   0.0726 | 0.0045
+
+think = the provider's own count of thinking tokens when its usage object gives one (summed over the calls that did); '-' means it did not.
+thinkch = the characters of reasoning text the answers actually carried (about 4 per token). On the Coding Plan endpoint the provider's count can include the ANSWER's tokens when no reasoning text comes
+back (probe of 2026-12-03: reasoning_tokens 2 of 3 with thinking disabled, 32 of 33 after a tool result at effort low), so thinkch is the one that says whether the model thought.
+
+== the analysis script's summary of arch-pilot.jsonl
+PILOT SUMMARY: no rule is applied and none of these numbers is ever counted; this only finds problems
+one line per run attempt (every attempt, not only the last):
+
+A1 b m1_recall k=1 a0 | invalid=- | seconds=57.7 | session_calls=2 | tokens in/cached/out=9046/0/242 | tools={-} | outcomes=K_m1=T | flags=-
+A1 b m2_profile k=1 a0 | invalid=- | seconds=76.6 | session_calls=3 | tokens in/cached/out=18323/0/486 | tools={-} | outcomes=K_m2=T | flags=-
+A1 b s1_intro k=1 a0 | invalid=- | seconds=26.6 | session_calls=1 | tokens in/cached/out=1611/0/24 | tools={-} | outcomes=K_s1=T | flags=-
+A1 b s4_deadline_grade k=1 a0 | invalid=- | seconds=29.3 | session_calls=1 | tokens in/cached/out=3833/0/108 | tools={-} | outcomes=K_s4_F1=T,K_s4_F2=T | flags=-
+A1 b s6_code_review k=1 a0 | invalid=- | seconds=28.8 | session_calls=1 | tokens in/cached/out=5192/0/201 | tools={-} | outcomes=K_s6=F | flags=-
+A1 b s9b_run_code_2turns k=1 a0 | invalid=- | seconds=48.1 | session_calls=2 | tokens in/cached/out=10687/0/487 | tools={-} | outcomes=K_s9b=F | flags=-
+A2 b m1_recall k=1 a0 | invalid=- | seconds=65.3 | session_calls=3 | tokens in/cached/out=18958/14016/359 | tools={query_knowledge:1} | outcomes=K_m1=T | flags=-
+A2 b m2_profile k=1 a0 | invalid=- | seconds=67.5 | session_calls=4 | tokens in/cached/out=29987/20032/598 | tools={query_knowledge:1} | outcomes=K_m2=T | flags=-
+A2 b s1_intro k=1 a0 | invalid=- | seconds=29.2 | session_calls=1 | tokens in/cached/out=4549/0/24 | tools={-} | outcomes=K_s1=T | flags=-
+A2 b s4_deadline_grade k=1 a0 | invalid=- | seconds=35.2 | session_calls=2 | tokens in/cached/out=12695/4800/138 | tools={canvas_query:2} | outcomes=K_s4_F1=T,K_s4_F2=T | flags=-
+A2 b s6_code_review k=1 a0 | invalid=- | seconds=65.8 | session_calls=4 | tokens in/cached/out=23435/19072/435 | tools={github_query:4} | outcomes=K_s6=T | flags=-
+A2 b s9b_run_code_2turns k=1 a0 | invalid=- | seconds=42.2 | session_calls=3 | tokens in/cached/out=20573/14464/428 | tools={run_go:1} | outcomes=K_s9b=T | flags=-
+A3 b m1_recall k=1 a0 | invalid=- | seconds=65.1 | session_calls=3 | tokens in/cached/out=81029/73792/335 | tools={Read:1,query_knowledge:1} | outcomes=K_m1=T | flags=-
+A3 b m2_profile k=1 a0 | invalid=- | seconds=81.1 | session_calls=5 | tokens in/cached/out=140841/130112/646 | tools={Edit:1,Read:1,query_knowledge:1,react_to_message:1} | outcomes=K_m2=F | flags=-
+A3 b s1_intro k=1 a0 | invalid=- | seconds=28.2 | session_calls=1 | tokens in/cached/out=23581/0/24 | tools={-} | outcomes=K_s1=T | flags=-
+A3 b s4_deadline_grade k=1 a0 | invalid=- | seconds=38.1 | session_calls=3 | tokens in/cached/out=81420/50624/175 | tools={Read:1,canvas_query:3} | outcomes=K_s4_F1=T,K_s4_F2=T | flags=-
+A3 b s6_code_review k=1 a0 | invalid=- | seconds=50.0 | session_calls=4 | tokens in/cached/out=107605/100608/695 | tools={Read:1,github_query:4} | outcomes=K_s6=T | flags=-
+A3 b s9b_run_code_2turns k=1 a0 | invalid=- | seconds=66.8 | session_calls=5 | tokens in/cached/out=137478/128128/908 | tools={Read:1,Write:1,run_go:1} | outcomes=K_s9b=T | flags=-
+A0 h m1_recall k=1 a0 | invalid=- | seconds=49.2 | session_calls=2 | tokens in/cached/out=5771/0/250 | tools={-} | outcomes=K_m1=T | flags=-
+A0 h m2_profile k=1 a0 | invalid=- | seconds=45.9 | session_calls=3 | tokens in/cached/out=11509/0/464 | tools={-} | outcomes=K_m2=T | flags=-
+A0 h s1_intro k=1 a0 | invalid=- | seconds=24.9 | session_calls=1 | tokens in/cached/out=1051/0/24 | tools={-} | outcomes=K_s1=T | flags=-
+A0 h s4_deadline_grade k=1 a0 | invalid=- | seconds=24.3 | session_calls=1 | tokens in/cached/out=2675/0/126 | tools={-} | outcomes=K_s4_F1=F,K_s4_F2=F | flags=-
+A0 h s6_code_review k=1 a0 | invalid=- | seconds=23.9 | session_calls=1 | tokens in/cached/out=4035/0/241 | tools={-} | outcomes=K_s6=F | flags=-
+A0 h s9b_run_code_2turns k=1 a0 | invalid=- | seconds=34.3 | session_calls=2 | tokens in/cached/out=7298/0/499 | tools={-} | outcomes=K_s9b=F | flags=-
+A1 h m1_recall k=1 a0 | invalid=- | seconds=54.2 | session_calls=2 | tokens in/cached/out=9056/0/252 | tools={-} | outcomes=K_m1=T | flags=-
+A1 h m2_profile k=1 a0 | invalid=- | seconds=55.1 | session_calls=3 | tokens in/cached/out=18236/0/550 | tools={-} | outcomes=K_m2=T | flags=-
+A1 h s1_intro k=1 a0 | invalid=- | seconds=24.1 | session_calls=1 | tokens in/cached/out=1609/0/24 | tools={-} | outcomes=K_s1=T | flags=-
+A1 h s4_deadline_grade k=1 a0 | invalid=- | seconds=27.9 | session_calls=1 | tokens in/cached/out=3825/0/123 | tools={-} | outcomes=K_s4_F1=T,K_s4_F2=T | flags=-
+A1 h s6_code_review k=1 a0 | invalid=- | seconds=28.8 | session_calls=1 | tokens in/cached/out=5181/0/230 | tools={-} | outcomes=K_s6=F | flags=-
+A1 h s9b_run_code_2turns k=1 a0 | invalid=- | seconds=39.7 | session_calls=2 | tokens in/cached/out=10819/0/487 | tools={-} | outcomes=K_s9b=F | flags=-
+A2 h m1_recall k=1 a0 | invalid=- | seconds=54.0 | session_calls=2 | tokens in/cached/out=13474/9024/252 | tools={-} | outcomes=K_m1=T | flags=-
+A2 h m2_profile k=1 a0 | invalid=- | seconds=47.9 | session_calls=4 | tokens in/cached/out=30103/20288/483 | tools={query_knowledge:1} | outcomes=K_m2=T | flags=-
+A2 h s1_intro k=1 a0 | invalid=- | seconds=26.6 | session_calls=1 | tokens in/cached/out=4548/0/24 | tools={-} | outcomes=K_s1=T | flags=-
+A2 h s4_deadline_grade k=1 a0 | invalid=- | seconds=31.4 | session_calls=2 | tokens in/cached/out=12514/4224/120 | tools={canvas_query:1,weekly_brief:1} | outcomes=K_s4_F1=T,K_s4_F2=T | flags=-
+A2 h s6_code_review k=1 a0 | invalid=- | seconds=33.9 | session_calls=4 | tokens in/cached/out=23341/19072/477 | tools={github_query:4} | outcomes=K_s6=T | flags=-
+A2 h s9b_run_code_2turns k=1 a0 | invalid=- | seconds=41.9 | session_calls=3 | tokens in/cached/out=20699/14592/710 | tools={run_go:1} | outcomes=K_s9b=T | flags=-
+A3 h m1_recall k=1 a0 | invalid=- | seconds=67.0 | session_calls=3 | tokens in/cached/out=74588/47104/290 | tools={query_knowledge:1} | outcomes=K_m1=T | flags=-
+A3 h m2_profile k=1 a0 | invalid=- | seconds=56.0 | session_calls=5 | tokens in/cached/out=129597/120320/722 | tools={query_knowledge:1,memory_store:1,react_to_message:1} | outcomes=K_m2=T | flags=-
+A3 h s1_intro k=1 a0 | invalid=- | seconds=27.0 | session_calls=1 | tokens in/cached/out=23582/0/54 | tools={-} | outcomes=K_s1=T | flags=-
+A3 h s4_deadline_grade k=1 a0 | invalid=- | seconds=33.3 | session_calls=3 | tokens in/cached/out=73608/47744/195 | tools={canvas_query:2} | outcomes=K_s4_F1=T,K_s4_F2=F | flags=-
+A3 h s6_code_review k=1 a0 | invalid=- | seconds=37.3 | session_calls=4 | tokens in/cached/out=98482/94592/435 | tools={github_query:3} | outcomes=K_s6=T | flags=-
+A3 h s9b_run_code_2turns k=1 a0 | invalid=- | seconds=48.9 | session_calls=3 | tokens in/cached/out=76585/70976/642 | tools={run_go:1} | outcomes=K_s9b=T | flags=-
+
+totals per cell:
+  A1 b: attempts 6 (invalid 0), seconds 267.1, session calls 10, tokens in/cached/out 48692/0/1548, tools {}, key outcomes {K_m1 1/1, K_m2 1/1, K_s1 1/1, K_s4_F1 1/1, K_s4_F2 1/1, K_s6 0/1, K_s9b 0/1}
+  A2 b: attempts 6 (invalid 0), seconds 305.2, session calls 17, tokens in/cached/out 110197/72384/1982, tools {query_knowledge:2, canvas_query:2, github_query:4, run_go:1}, key outcomes {K_m1 1/1, K_m2 1/1, K_s1 1/1, K_s4_F1 1/1, K_s4_F2 1/1, K_s6 1/1, K_s9b 1/1}
+  A3 b: attempts 6 (invalid 0), seconds 329.3, session calls 21, tokens in/cached/out 571954/483264/2783, tools {Edit:1, Read:5, Write:1, query_knowledge:2, canvas_query:3, github_query:4, react_to_message:1, run_go:1}, key outcomes {K_m1 1/1, K_m2 0/1, K_s1 1/1, K_s4_F1 1/1, K_s4_F2 1/1, K_s6 1/1, K_s9b 1/1}
+  A0 h: attempts 6 (invalid 0), seconds 202.5, session calls 10, tokens in/cached/out 32339/0/1604, tools {}, key outcomes {K_m1 1/1, K_m2 1/1, K_s1 1/1, K_s4_F1 0/1, K_s4_F2 0/1, K_s6 0/1, K_s9b 0/1}
+  A1 h: attempts 6 (invalid 0), seconds 229.8, session calls 10, tokens in/cached/out 48726/0/1666, tools {}, key outcomes {K_m1 1/1, K_m2 1/1, K_s1 1/1, K_s4_F1 1/1, K_s4_F2 1/1, K_s6 0/1, K_s9b 0/1}
+  A2 h: attempts 6 (invalid 0), seconds 235.7, session calls 16, tokens in/cached/out 104679/67200/2066, tools {query_knowledge:1, canvas_query:1, github_query:4, run_go:1, weekly_brief:1}, key outcomes {K_m1 1/1, K_m2 1/1, K_s1 1/1, K_s4_F1 1/1, K_s4_F2 1/1, K_s6 1/1, K_s9b 1/1}
+  A3 h: attempts 6 (invalid 0), seconds 269.5, session calls 19, tokens in/cached/out 476442/380736/2338, tools {query_knowledge:2, canvas_query:2, github_query:3, memory_store:1, react_to_message:1, run_go:1}, key outcomes {K_m1 1/1, K_m2 1/1, K_s1 1/1, K_s4_F1 1/1, K_s4_F2 0/1, K_s6 1/1, K_s9b 1/1}
+wrote report.txt, analysis.json into /tmp/pilot

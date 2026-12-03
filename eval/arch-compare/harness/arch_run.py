@@ -55,6 +55,12 @@ HOSTED = ("h", "b", "bmax")                              # z.ai's GLM-5.3-Flash 
                                                          # content filter (finish_reason content_filter/sensitive, or HTTP 400 code 1301) is the model's result, a request the API rejects is not
 EFFORT = {"h": "low", "b": "low", "bmax": "max"}         # the reasoning_effort every request of a hosted cell must carry (V3; config.yaml's extra_body holds it, the gateway's log proves what was sent)
 BILLING = "list-price estimate: the Coding Plan is not billed per token; every money number is the tokens measured times the price list (results/prices-20261203.json)"
+# what the gateway logs about an answered call and about a request, as far as the run's record keeps it (the pilot of 2026-12-03 found `reasoning_chars` and `replay` missing here: the gateway had
+# them, the record did not): `reasoning` is the provider's own count, which on the Coding Plan endpoint includes the answer's tokens when no reasoning text comes back; `reasoning_chars` is the
+# length of the reasoning text the answer actually carried; `replay` says how many assistant messages a request sent back and how many of them carried reasoning
+CALL_FIELDS = ("reasoning", "reasoning_chars", "finish_reason", "raw_usage", "extra_body")
+REQUEST_FIELDS = ("ts", "alias", "role", "call_id", "system_bytes", "tools_bytes", "messages_bytes", "n_messages", "n_tools", "tool_names", "call_type", "changes", "tool_choice", "thinking",
+                  "reasoning_effort", "max_tokens", "max_completion_tokens", "replay")
 TURN_WAIT = {"h": 600, "b": 900, "bmax": 900, "q": 3600, "mock": 300}          # "mock" is the plumbing pass only (stack/openai_mock.py), never a cell
 WRITER_WAIT = {"h": 180, "b": 180, "bmax": 180, "q": 900, "mock": 60}
 A2_TOOLS = ["mcp__nanoclaw__canvas_query", "mcp__nanoclaw__github_query", "mcp__nanoclaw__run_go", "mcp__nanoclaw__weekly_brief", "mcp__leanrag__query_knowledge"]
@@ -469,10 +475,9 @@ def do_turn(chat, folder, text, checks, idx, model, exempt_question=False):
     grows = gateway_rows(t_send - 0.5, t_writer + 1.0)
     calls = [{"ts": r.get("ts"), "event": r.get("event"), "alias": r.get("alias"), "role": r.get("role") or ("session" if r.get("alias") else "other"), "model": r.get("model"),
               "seconds": r.get("seconds"), "in": r.get("in"), "cached": r.get("cached"), "out": r.get("out"), "status": r.get("status"), "error": r.get("error"),
-              "call_id": r.get("call_id"), **{k: r[k] for k in ("reasoning", "finish_reason", "raw_usage", "extra_body") if r.get(k) is not None}}
+              "call_id": r.get("call_id"), **{k: r[k] for k in CALL_FIELDS if r.get(k) is not None}}
              for r in grows if r.get("event") in ("ok", "fail")]
-    requests = [{k: r.get(k) for k in ("ts", "alias", "role", "call_id", "system_bytes", "tools_bytes", "messages_bytes", "n_messages", "n_tools", "tool_names",
-                                       "call_type", "changes", "tool_choice", "thinking", "reasoning_effort", "max_tokens", "max_completion_tokens") if r.get(k) is not None or k in ("alias", "role", "call_id")}
+    requests = [{k: r.get(k) for k in REQUEST_FIELDS if r.get(k) is not None or k in ("alias", "role", "call_id")}
                 for r in grows if r.get("event") == "request"]
     return {"user": text, "visible": tai.mask(reply.text), "texts": [tai.mask(x) for x in reply.texts], "raw_texts": [tai.mask(x) for x in raw_texts(folder, ids0)],
             "raw_last": tai.mask((raw_texts(folder, ids0) or [""])[-1]), "seconds": round(reply.seconds, 1), "timed_out": reply.timed_out,

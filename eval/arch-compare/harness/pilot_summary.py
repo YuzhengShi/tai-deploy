@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """The pilot's numbers, per run and per model cell, from the raw records (not the analysis: the pilot is not counted and its files may hold a model cell the analysis does not know, bmax).
 
-  python3 pilot_summary.py RESULTS.jsonl [RESULTS2.jsonl ...] [--prices ~/tai-arch/prices.json]
+  python3 pilot_summary.py RESULTS.jsonl [RESULTS2.jsonl ...] [--prices ~/tai-arch/prices.json] [--gateway ~/tai-arch/logs/gateway.jsonl]
+
+--gateway fills `reasoning_chars` and `replay` (matched by call_id) into runs whose records lack them, in memory only: the pilot's records predate those fields.
 
 What the design session asked for after the pilot (design 8.5), for H, B (effort low) and B-max:
   - seconds: of each model call (the gateway's), and what the student waited (a turn's);
@@ -30,6 +32,43 @@ def load(paths):
                     except ValueError:
                         pass
     return [r for r in rows if r.get("kind") != "env"]
+
+
+def gateway_index(path):
+    """call_id -> {reasoning_chars, replay} from the gateway's own log (read-only), for run records that predate those two fields (the pilot of 2026-12-03: the gateway logged them, the record did not)."""
+    idx = {}
+    with open(os.path.expanduser(path), encoding="utf-8") as f:
+        for line in f:
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            cid = r.get("call_id")
+            if not cid:
+                continue
+            if r.get("event") == "ok" and "reasoning_chars" in r:
+                idx.setdefault(cid, {})["reasoning_chars"] = r["reasoning_chars"]
+            elif r.get("event") == "request" and r.get("replay") is not None:
+                idx.setdefault(cid, {})["replay"] = r["replay"]
+    return idx
+
+
+def enrich(runs, idx):
+    """Fill `reasoning_chars` on the answered calls and `replay` on the requests that lack them, in memory only (the raw records are not touched). Returns how many fields were filled."""
+    n = 0
+    for r in runs:
+        for t in r.get("turns") or []:
+            for c in t.get("gateway_calls") or []:
+                found = idx.get(c.get("call_id")) or {}
+                if c.get("event") == "ok" and "reasoning_chars" not in c and "reasoning_chars" in found:
+                    c["reasoning_chars"] = found["reasoning_chars"]
+                    n += 1
+            for q in t.get("gateway_requests") or []:
+                found = idx.get(q.get("call_id")) or {}
+                if "replay" not in q and "replay" in found:
+                    q["replay"] = found["replay"]
+                    n += 1
+    return n
 
 
 def median(xs):
@@ -71,8 +110,16 @@ def main():
         with open(os.path.expanduser(args[i + 1]), encoding="utf-8") as f:
             prices = json.load(f)
         del args[i:i + 2]
+    gateway = None
+    if "--gateway" in args:
+        i = args.index("--gateway")
+        gateway = args[i + 1]
+        del args[i:i + 2]
     runs = load(args)
+    filled = enrich(runs, gateway_index(gateway)) if gateway else 0
     print("%d run attempts in %s" % (len(runs), ", ".join(os.path.basename(a) for a in args)))
+    if gateway:
+        print("(%d fields, reasoning_chars and replay, filled in memory from the gateway log: these records predate them)" % filled)
     print("MONEY = LIST-PRICE ESTIMATE: the Coding Plan is not billed per token; every $ below is the tokens measured times the price list (%s)\n" % (prices.get("billing") and "results/prices-20261203.json" or "no price list given"))
     by_cell = defaultdict(list)
     print("%-6s %-3s %-22s %3s %-8s %7s | %5s %6s %8s %8s %6s %6s %7s | %4s %5s %-9s | %8s %8s" % ("model", "arch", "scenario", "try", "valid", "wait s", "calls", "med s", "in", "cached", "out", "think", "thinkch", "len", "block", "replay", "$cache", "$nocache"))

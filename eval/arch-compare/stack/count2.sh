@@ -10,6 +10,10 @@
 #   count2.sh ack a2h|a2b "NOTE"     end the pause after that block at once: run it ONLY when the owner has said go; NOTE says what the owner said
 #   count2.sh summary                seconds, tokens, money and validity of every attempt so far (harness/pilot_summary.py: it prints no outcome)
 #
+# THE TIME GATE (design session, 2026-12-03): the plan's quota is shared with the live service, whose students use it in the US Eastern day. So a hosted tier-2 block is not opened before
+# $COUNT2_NOT_BEFORE (default 2026-12-04T04:00:00Z, 23:00 US Eastern) and, from then on, only when the hour in UTC is in [$COUNT2_WINDOW_FROM, $COUNT2_WINDOW_TO) (default 4 to 12). A block that has begun runs
+# to its end; the gate is checked when a step is asked for and again just before the runner starts (after the usage pause). COUNT2_ANYTIME=1 overrides it (say why in the criteria's section 11).
+#
 # The usage pause is count.sh's: after a block the batch stops, the numbers (harness/count_report.py) are saved in results/gate-t2-after-STEP.txt and go to the owner and the design session, and the next block
 # starts after $COUNT_GATE_SECONDS (default 900) or at once after an ack. The runner's stop rules (any 429, a limit's wording, a status no retry can change) are the runner's own. A tier-2 batch is started
 # with the label `arch_run.py run (tier 2 ...)` in its command line, so that count.sh and qrun.sh, which look for a running batch with `pgrep -f "arch_run.py run"`, see it. Never prints a key.
@@ -27,6 +31,16 @@ LABEL="arch_run.py run (tier 2, through arch_tier2.py)"
 stamp() { date -u +"%Y-%m-%dT%H:%M:%SZ"; }
 gate_file() { echo "$RESULTS/gate-t2-after-$1.txt"; }
 ok_file() { echo "$RESULTS/usage-ok-t2-$1"; }
+
+time_gate() {   # no new hosted tier-2 block before COUNT2_NOT_BEFORE, and then only inside the UTC hours [COUNT2_WINDOW_FROM, COUNT2_WINDOW_TO)
+  local not_before="${COUNT2_NOT_BEFORE:-2026-12-04T04:00:00Z}" from="${COUNT2_WINDOW_FROM:-4}" to="${COUNT2_WINDOW_TO:-12}" now_s nb_s hour
+  if [ "${COUNT2_ANYTIME:-0}" = 1 ]; then echo "time gate overridden (COUNT2_ANYTIME=1) at UTC $(stamp)"; return 0; fi
+  now_s=$(date -u +%s); nb_s=$(date -u -d "$not_before" +%s 2>/dev/null) || { echo "TIME GATE: COUNT2_NOT_BEFORE=$not_before is not a date"; return 1; }
+  if [ "$now_s" -lt "$nb_s" ]; then echo "TIME GATE: no tier-2 hosted block starts before $not_before (now $(stamp)); COUNT2_ANYTIME=1 overrides"; return 1; fi
+  hour=$((10#$(date -u +%H)))
+  if [ "$hour" -lt "$from" ] || [ "$hour" -ge "$to" ]; then echo "TIME GATE: a new tier-2 hosted block opens only between UTC $from:00 and $to:00 (now $(stamp)); COUNT2_ANYTIME=1 overrides"; return 1; fi
+  return 0
+}
 
 need_gate() {   # need_gate WHAT GATE_FILE OK_FILE PASSED_FILE: the previous block finished, its numbers were saved, and the pause has passed (or an ack ended it)
   local what="$1" gate="$2" okf="$3" passed="$4" wait_s
@@ -63,6 +77,7 @@ run_block() {   # run_block STEP MODEL ARCH RUNNER_ARGS...
   local step="$1" model="$2" arch="$3"; shift 3
   case " $* " in *" --resume "*) ;; *) if [ -s "$OUT" ] && grep -q "\"arch\": \"$arch\", \"model_alias\": \"$model\"" "$OUT" 2>/dev/null; then echo "$OUT already holds runs of $arch x $model: use --resume (a second start would repeat them)"; return 1; fi ;; esac
   pgrep -f "arch_run.py run" >/dev/null 2>&1 && { echo "a batch of the runner is running: Q and a hosted block never run together, and two hosted blocks never at once"; return 1; }
+  time_gate || return 1                    # again, right before the start: the usage pause may have carried the clock past the window
   bash "$HERE/count.sh" guard || return 1
   echo "count2 $step started UTC $(stamp)"
   ( cd "$HARNESS" && python3 -B arch_tier2.py run --step "$step" --process-label "$LABEL" "$@" ) 2>&1 | tee -a "$W/logs/count2_$step.log"
@@ -75,11 +90,14 @@ run_block() {   # run_block STEP MODEL ARCH RUNNER_ARGS...
 step="${1:-}"; [ $# -gt 0 ] && shift
 case "$step" in
   guard) bash "$HERE/count.sh" guard ;;
-  a2h) need_gate "the 2b block (the last of tier 1 on the hosted models)" "$RESULTS/gate-after-bmax.txt" "$(ok_file bmax)" "$RESULTS/usage-gate-passed-t2-a2h.txt" || exit 1
+  a2h) time_gate || exit 1
+       need_gate "the 2b block (the last of tier 1 on the hosted models)" "$RESULTS/gate-after-bmax.txt" "$(ok_file bmax)" "$RESULTS/usage-gate-passed-t2-a2h.txt" || exit 1
        run_block a2h h A2 --budget-h "$BUDGET_H" "$@" && finish_block a2h h ;;
-  a2b) need_gate "the a2h block" "$(gate_file a2h)" "$(ok_file a2h)" "$RESULTS/usage-gate-passed-t2-a2b.txt" || exit 1
+  a2b) time_gate || exit 1
+       need_gate "the a2h block" "$(gate_file a2h)" "$(ok_file a2h)" "$RESULTS/usage-gate-passed-t2-a2b.txt" || exit 1
        run_block a2b b A2 --budget-b "$BUDGET_B" "$@" && finish_block a2b b ;;
-  a0h) need_gate "the a2b block" "$(gate_file a2b)" "$(ok_file a2b)" "$RESULTS/usage-gate-passed-t2-a0h.txt" || exit 1
+  a0h) time_gate || exit 1
+       need_gate "the a2b block" "$(gate_file a2b)" "$(ok_file a2b)" "$RESULTS/usage-gate-passed-t2-a0h.txt" || exit 1
        run_block a0h h A0 --budget-h "$BUDGET_H" "$@" && finish_block a0h h ;;
   ack)
     blk="${1:-}"; note="${2:-}"

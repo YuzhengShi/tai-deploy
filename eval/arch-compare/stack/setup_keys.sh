@@ -5,7 +5,7 @@
 # was dropped on 2026-12-03):
 #   ZAI_API_KEY   a key of the owner's z.ai account that can call the GLM Coding Plan endpoint. Since 2026-12-03 (the owner's decision "请使用Coding Plan") both models go to
 #                 https://api.z.ai/api/coding/paas/v4, the endpoint the live gateway's `glm` alias uses. This script never reads or copies the live gateway's key; whether to type the same key
-#                 or a separate one made for the experiment (revoked afterwards) is the owner's choice. The plan's quota is SHARED with the live service (and Nora).
+#                 or a separate one made for the experiment (revoked afterwards) is the owner's choice. The plan's quota is SHARED with the live service.
 # The key goes to ~/tai-arch/keys.env (mode 600), which only the scratch gateway's `docker run --env-file` and the observation script read. Nothing here prints a key. Press Enter on an empty line
 # to keep the key already saved (and just run the check again). The endpoint is NOT stored in keys.env: it is written in the gateway's config.yaml (a stale ZAI_API_BASE line here is ignored).
 # The check: ONE request of a few tokens to each of the two models straight to z.ai, with the settings the experiment uses (thinking enabled, reasoning_effort low, which every endpoint takes);

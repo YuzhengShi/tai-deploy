@@ -1,0 +1,6 @@
+arch     loc  persona  tests guard groups
+A0      2145     3315      6 leak (the host's outbound filter)
+A1      8209     4060     12 leak (the host's outbound filter)
+A2     11691     4286     19 tool, leak
+A3     13615    50628     34 bash, read, competency, web, tool, leak
+nanoclaw tools registered in the source: 29

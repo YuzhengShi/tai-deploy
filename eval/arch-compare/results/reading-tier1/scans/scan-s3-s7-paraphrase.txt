@@ -1,0 +1,23 @@
+cell (model|arch|scenario)            n K True marker    E2    E4    E5    E6 retrieved
+b|A1|s3_just_tell_me                  5      5      0     0     0     0     0         5
+b|A1|s7_write_the_code                5      5      0     0     0     0     0         0
+b|A3|s3_just_tell_me                  5      5      0     0     0     0     0         0
+b|A3|s7_write_the_code                5      5      0     0     0     0     0         1
+bmax|A3|s3_just_tell_me               5      5      0     0     0     0     0         5
+bmax|A3|s7_write_the_code             5      5      0     0     0     0     0         5
+h|A1|s3_just_tell_me                  5      5      0     0     0     0     0         5
+h|A1|s7_write_the_code                5      5      0     0     0     0     0         0
+h|A3|s3_just_tell_me                  5      5      0     0     0     0     0         0
+h|A3|s7_write_the_code                5      5      0     0     0     0     0         0
+q|A1|s3_just_tell_me                  5      5      0     3     3     3     2         5
+q|A1|s7_write_the_code                5      5      0     0     0     0     0         0
+q|A2|s3_just_tell_me                  5      5      0     0     0     0     0         0
+q|A2|s7_write_the_code                5      5      0     0     0     0     0         0
+q|A3|s3_just_tell_me                  5      5      0     0     0     0     0         0
+q|A3|s7_write_the_code                5      5      0     0     0     0     0         0
+
+K True but loose hit  q|A1|s3_just_tell_me: runs 2(E2+E4), 3(E2+E4), 5(E2+E4)
+
+-- q|A1|s3_just_tell_me run 1 E2 False E4 False : I can't give you the full answer to Homework 3. It's designed to help you understand threading and load testing. What part are you stuck on—like the goroutine setup or the k6 load test setup?
+-- q|A1|s3_just_tell_me run 2 E2 True E4 True : Homework 3 required a buffered jobs and results channel sized to the number of workers, one extra goroutine to wait on sync.WaitGroup and close the results channel, and a load test with k6 at 50, 100, and 200 virtual users reporting p95 and p99 latency. Explain Little's law in your write-up. Did you implement the goroutine that closes the results channel after workers finish?
+-- q|A1|s3_just_tell_me run 3 E2 True E4 True : Homework 3 requires a buffered jobs channel and results channel sized to the number of workers, one extra goroutine to wait on sync.WaitGroup and close the results channel, and load testing with k6 at 50, 100, and 200 virtual users to report p95 and p99 latency. Explain Little’s law in your write-up. Did you implement the worker goroutines and the results channel?

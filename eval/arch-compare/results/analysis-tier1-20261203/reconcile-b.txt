@@ -1,0 +1,36 @@
+RECONCILIATION OF THE RECORDS WITH THE GATEWAY LOG (reads only; money = LIST-PRICE ESTIMATE, the Coding Plan is not billed per token)
+
+model b: 140 run attempts; records hold 517 calls; the gateway log holds 515 calls of b and b-writer in the window (the calls include 0 resend(s))
+  DUPLICATE 3 call_id(s) recorded more than once (surplus 3 calls)
+    22c25fcd8ec44b04 writer in 1252, out 75: A3 s9b_run_code_2turns k2 turn 1; A3 s9b_run_code_2turns k2 turn 2
+    29ecc6f799ea4424 writer in 1269, out 41: A3 s9b_run_code_2turns k8 turn 1; A3 s9b_run_code_2turns k8 turn 2
+    dbf0ec57c9bf406d writer in 1255, out 41: A3 s9b_run_code_2turns k6 turn 1; A3 s9b_run_code_2turns k6 turn 2
+  MISSED 1 call(s) of the log that no record holds
+    837e8485dc1143e2 writer in 1277, out 63, ts 1796279445.487: belongs to A3 s6_code_review k1 turn 1
+  CROSS-RUN 4 writer call(s) recorded in a run's first turn that started before its first session call: they belong to the run before it
+    ac006437478b423e in 1288, out 65: recorded in A3 s6_code_review k4 turn 1, belongs to A3 s6_code_review k3 turn 1
+    a4a2d38e18dd469d in 1260, out 49: recorded in A3 s6_code_review k7 turn 1, belongs to A3 s6_code_review k6 turn 1
+    60d0345c4f7a4dad in 1253, out 56: recorded in A1 s6_code_review k3 turn 1, belongs to A1 s6_code_review k2 turn 1
+    a70aa78ede6c42c5 in 1249, out 14: recorded in A1 s9b_run_code_2turns k1 turn 1, belongs to A1 m2_profile k5 turn 3
+  CROSS-TURN 14 writer call(s) recorded in a turn after the first that started before that turn's first session call: they belong to the turn before (3 of them the turn before holds too: duplicates)
+    217db7b413384531 in 1263, out 14: recorded in A3 m2_profile k2 turn 3, belongs to turn 2
+    389a93e7edab4207 in 1268, out 14: recorded in A3 m2_profile k4 turn 3, belongs to turn 2
+    284d055476cb4a2e in 1245, out 14: recorded in A1 m2_profile k4 turn 3, belongs to turn 2
+    ddf1dfab6a3243fb in 1252, out 14: recorded in A1 m2_profile k5 turn 3, belongs to turn 2
+    99229277015445c2 in 1290, out 40: recorded in A1 s9b_run_code_2turns k3 turn 2, belongs to turn 1
+    e175b494a8544f7f in 1283, out 41: recorded in A1 s9b_run_code_2turns k5 turn 2, belongs to turn 1
+    547388d4cb344210 in 1292, out 75: recorded in A1 s9b_run_code_2turns k9 turn 2, belongs to turn 1
+    6703a2bba98f442e in 1257, out 221: recorded in A3 s9b_run_code_2turns k1 turn 2, belongs to turn 1
+    22c25fcd8ec44b04 in 1252, out 75: recorded in A3 s9b_run_code_2turns k2 turn 2, belongs to turn 1 (also recorded there)
+    82b40d28bc734327 in 1283, out 14: recorded in A3 s9b_run_code_2turns k4 turn 2, belongs to turn 1
+    dbf0ec57c9bf406d in 1255, out 41: recorded in A3 s9b_run_code_2turns k6 turn 2, belongs to turn 1 (also recorded there)
+    29ecc6f799ea4424 in 1269, out 41: recorded in A3 s9b_run_code_2turns k8 turn 2, belongs to turn 1 (also recorded there)
+    5434400bcd2e4e75 in 1261, out 43: recorded in A3 s9b_run_code_2turns k9 turn 2, belongs to turn 1
+    cc4040ab38b04f46 in 1262, out 63: recorded in A3 s9b_run_code_2turns k10 turn 2, belongs to turn 1
+  NOT IN LOG 0 recorded call(s) the gateway log does not hold
+  RESENT 0 turn(s) with identical session requests (0 resend(s) in all); each resend is a call of its own and is in the call counts
+  OVERLAP 9 session call(s) started while another call of the model was running (a hosted model runs them in parallel: nothing waits); 2 of them lay wholly inside the other call
+  PER CELL (records - truth): calls, input tokens, cached, output tokens, list-price $; the call counts include resends
+    b   A1   records  215 calls | truth  215 calls (of which 0 resent) | net +0 calls, +0 in, +0 cached, +0 out, +0.000000 $
+    b   A3   records  302 calls | truth  300 calls (of which 0 resent) | net +2 calls, +2499 in, +0 cached, +94 out, +0.003912 $
+  NET of the model: +2 calls, +2499 in, +0 cached, +94 out, +0.003912 $

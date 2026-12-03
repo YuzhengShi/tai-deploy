@@ -1,0 +1,14 @@
+RECONCILIATION OF THE RECORDS WITH THE GATEWAY LOG (reads only; money = LIST-PRICE ESTIMATE, the Coding Plan is not billed per token)
+
+model bmax: 70 run attempts; records hold 416 calls; the gateway log holds 416 calls of bmax and bmax-writer in the window (the calls include 0 resend(s))
+  DUPLICATE 0 call_id(s) recorded more than once (surplus 0 calls)
+  MISSED 0 call(s) of the log that no record holds
+  CROSS-RUN 0 writer call(s) recorded in a run's first turn that started before its first session call: they belong to the run before it
+  CROSS-TURN 1 writer call(s) recorded in a turn after the first that started before that turn's first session call: they belong to the turn before (0 of them the turn before holds too: duplicates)
+    1695940d362c427c in 1249, out 231: recorded in A3 m2_profile k1 turn 3, belongs to turn 2
+  NOT IN LOG 0 recorded call(s) the gateway log does not hold
+  RESENT 0 turn(s) with identical session requests (0 resend(s) in all); each resend is a call of its own and is in the call counts
+  OVERLAP 0 session call(s) started while another call of the model was running (a hosted model runs them in parallel: nothing waits); 0 of them lay wholly inside the other call
+  PER CELL (records - truth): calls, input tokens, cached, output tokens, list-price $; the call counts include resends
+    bmax A3   records  416 calls | truth  416 calls (of which 0 resent) | net +0 calls, +0 in, +0 cached, +0 out, +0.000000 $
+  NET of the model: +0 calls, +0 in, +0 cached, +0 out, +0.000000 $

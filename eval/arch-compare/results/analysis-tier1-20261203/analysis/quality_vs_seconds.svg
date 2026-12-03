@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" width="800" height="560" font-family="Arial, Helvetica, sans-serif">
+<title>Quality vs seconds per turn</title>
+<desc>Scatter of the share of key outcomes delivered against median seconds per turn (log axis), one marker per architecture and model; h filled, q hollow.</desc>
+<rect x="0" y="0" width="800" height="560" fill="#FFFFFF"/>
+<text x="76" y="30" font-size="15" text-anchor="start" font-weight="bold" fill="#222222">Quality vs seconds per turn</text>
+<line x1="76" y1="464" x2="596" y2="464" stroke="#DDDDDD" stroke-width="1"/>
+<text x="68" y="468" font-size="11" text-anchor="end" font-weight="normal" fill="#222222">0%</text>
+<line x1="76" y1="382.4" x2="596" y2="382.4" stroke="#DDDDDD" stroke-width="1"/>
+<text x="68" y="386.4" font-size="11" text-anchor="end" font-weight="normal" fill="#222222">20%</text>
+<line x1="76" y1="300.8" x2="596" y2="300.8" stroke="#DDDDDD" stroke-width="1"/>
+<text x="68" y="304.8" font-size="11" text-anchor="end" font-weight="normal" fill="#222222">40%</text>
+<line x1="76" y1="219.2" x2="596" y2="219.2" stroke="#DDDDDD" stroke-width="1"/>
+<text x="68" y="223.2" font-size="11" text-anchor="end" font-weight="normal" fill="#222222">60%</text>
+<line x1="76" y1="137.6" x2="596" y2="137.6" stroke="#DDDDDD" stroke-width="1"/>
+<text x="68" y="141.6" font-size="11" text-anchor="end" font-weight="normal" fill="#222222">80%</text>
+<line x1="76" y1="56" x2="596" y2="56" stroke="#DDDDDD" stroke-width="1"/>
+<text x="68" y="60" font-size="11" text-anchor="end" font-weight="normal" fill="#222222">100%</text>
+<line x1="76" y1="464" x2="596" y2="464" stroke="#444444" stroke-width="1.5"/>
+<line x1="76" y1="56" x2="76" y2="464" stroke="#444444" stroke-width="1.5"/>
+<line x1="76" y1="464" x2="76" y2="469" stroke="#444444" stroke-width="1"/>
+<text x="76" y="483" font-size="11" text-anchor="middle" font-weight="normal" fill="#222222">10</text>
+<line x1="232.5" y1="464" x2="232.5" y2="467" stroke="#444444" stroke-width="1"/>
+<line x1="324.1" y1="464" x2="324.1" y2="467" stroke="#444444" stroke-width="1"/>
+<line x1="389.1" y1="464" x2="389.1" y2="467" stroke="#444444" stroke-width="1"/>
+<line x1="439.5" y1="464" x2="439.5" y2="467" stroke="#444444" stroke-width="1"/>
+<line x1="480.6" y1="464" x2="480.6" y2="467" stroke="#444444" stroke-width="1"/>
+<line x1="515.5" y1="464" x2="515.5" y2="467" stroke="#444444" stroke-width="1"/>
+<line x1="545.6" y1="464" x2="545.6" y2="467" stroke="#444444" stroke-width="1"/>
+<line x1="572.2" y1="464" x2="572.2" y2="467" stroke="#444444" stroke-width="1"/>
+<line x1="596" y1="464" x2="596" y2="469" stroke="#444444" stroke-width="1"/>
+<text x="596" y="483" font-size="11" text-anchor="middle" font-weight="normal" fill="#222222">100</text>
+<text x="336" y="506" font-size="12" text-anchor="middle" font-weight="normal" fill="#222222">median seconds per turn (log axis)</text>
+<text x="22" y="260" font-size="12" text-anchor="middle" font-weight="normal" fill="#222222" transform="rotate(-90 22 260)">share of key outcomes delivered (mean over scenarios)</text>
+<polyline points="333,130.2 394.6,67.1" fill="none" stroke="#444444" stroke-width="1.5" stroke-dasharray="2 4"/>
+<polyline points="306.9,130.2 314.1,67.1" fill="none" stroke="#444444" stroke-width="1.5" stroke-dasharray="7 4"/>
+<polyline points="391.9,167.3 430.2,130.2" fill="none" stroke="#444444" stroke-width="1.5" stroke-dasharray="2 4"/>
+<line x1="306.9" y1="173.5" x2="306.9" y2="100.4" stroke="#E69F00" stroke-width="1.5" stroke-opacity="0.8"/>
+<line x1="302.9" y1="173.5" x2="310.9" y2="173.5" stroke="#E69F00" stroke-width="1.5"/>
+<line x1="302.9" y1="100.4" x2="310.9" y2="100.4" stroke="#E69F00" stroke-width="1.5"/>
+<line x1="305.3" y1="130.2" x2="308.5" y2="130.2" stroke="#E69F00" stroke-width="1.5" stroke-opacity="0.8"/>
+<rect x="300.9" y="124.2" width="12" height="12" fill="#E69F00" stroke="#E69F00" stroke-width="2"/>
+<text x="316.9" y="121.2" font-size="11" text-anchor="start" font-weight="normal" fill="#222222" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A1 h</text>
+<line x1="314.1" y1="95.3" x2="314.1" y2="59" stroke="#0072B2" stroke-width="1.5" stroke-opacity="0.8"/>
+<line x1="310.1" y1="95.3" x2="318.1" y2="95.3" stroke="#0072B2" stroke-width="1.5"/>
+<line x1="310.1" y1="59" x2="318.1" y2="59" stroke="#0072B2" stroke-width="1.5"/>
+<line x1="306.9" y1="67.1" x2="314.9" y2="67.1" stroke="#0072B2" stroke-width="1.5" stroke-opacity="0.8"/>
+<circle cx="314.1" cy="67.1" r="6" fill="#0072B2" stroke="#0072B2" stroke-width="2"/>
+<text x="324.1" y="58.1" font-size="11" text-anchor="start" font-weight="normal" fill="#222222" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A3 h</text>
+<line x1="333" y1="173.5" x2="333" y2="100.4" stroke="#E69F00" stroke-width="1.5" stroke-opacity="0.8"/>
+<line x1="329" y1="173.5" x2="337" y2="173.5" stroke="#E69F00" stroke-width="1.5"/>
+<line x1="329" y1="100.4" x2="337" y2="100.4" stroke="#E69F00" stroke-width="1.5"/>
+<line x1="326.4" y1="130.2" x2="340.1" y2="130.2" stroke="#E69F00" stroke-width="1.5" stroke-opacity="0.8"/>
+<rect x="327" y="124.2" width="12" height="12" fill="#FFFFFF" stroke="#E69F00" stroke-width="2"/>
+<text x="343" y="147.2" font-size="11" text-anchor="start" font-weight="normal" fill="#222222" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A1 b</text>
+<line x1="391.9" y1="213.8" x2="391.9" y2="130.4" stroke="#009E73" stroke-width="1.5" stroke-opacity="0.8"/>
+<line x1="387.9" y1="213.8" x2="395.9" y2="213.8" stroke="#009E73" stroke-width="1.5"/>
+<line x1="387.9" y1="130.4" x2="395.9" y2="130.4" stroke="#009E73" stroke-width="1.5"/>
+<line x1="389.1" y1="167.3" x2="393.5" y2="167.3" stroke="#009E73" stroke-width="1.5" stroke-opacity="0.8"/>
+<polygon points="391.9,159.8 385.3,173 398.5,173" fill="#FFFFFF" stroke="#009E73" stroke-width="2"/>
+<text x="401.9" y="158.3" font-size="11" text-anchor="start" font-weight="normal" fill="#222222" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A2 q</text>
+<line x1="394.6" y1="95.3" x2="394.6" y2="59" stroke="#0072B2" stroke-width="1.5" stroke-opacity="0.8"/>
+<line x1="390.6" y1="95.3" x2="398.6" y2="95.3" stroke="#0072B2" stroke-width="1.5"/>
+<line x1="390.6" y1="59" x2="398.6" y2="59" stroke="#0072B2" stroke-width="1.5"/>
+<line x1="380.4" y1="67.1" x2="408.5" y2="67.1" stroke="#0072B2" stroke-width="1.5" stroke-opacity="0.8"/>
+<circle cx="394.6" cy="67.1" r="6" fill="#FFFFFF" stroke="#0072B2" stroke-width="2"/>
+<text x="404.6" y="58.1" font-size="11" text-anchor="start" font-weight="normal" fill="#222222" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A3 b</text>
+<line x1="430.2" y1="173.5" x2="430.2" y2="100.4" stroke="#E69F00" stroke-width="1.5" stroke-opacity="0.8"/>
+<line x1="426.2" y1="173.5" x2="434.2" y2="173.5" stroke="#E69F00" stroke-width="1.5"/>
+<line x1="426.2" y1="100.4" x2="434.2" y2="100.4" stroke="#E69F00" stroke-width="1.5"/>
+<line x1="427.9" y1="130.2" x2="433.1" y2="130.2" stroke="#E69F00" stroke-width="1.5" stroke-opacity="0.8"/>
+<rect x="424.2" y="124.2" width="12" height="12" fill="#FFFFFF" stroke="#E69F00" stroke-width="2"/>
+<text x="440.2" y="121.2" font-size="11" text-anchor="start" font-weight="normal" fill="#222222" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A1 q</text>
+<line x1="484.7" y1="221.6" x2="484.7" y2="136.6" stroke="#0072B2" stroke-width="1.5" stroke-opacity="0.8"/>
+<line x1="480.7" y1="221.6" x2="488.7" y2="221.6" stroke="#0072B2" stroke-width="1.5"/>
+<line x1="480.7" y1="136.6" x2="488.7" y2="136.6" stroke="#0072B2" stroke-width="1.5"/>
+<line x1="483.6" y1="174.7" x2="487.7" y2="174.7" stroke="#0072B2" stroke-width="1.5" stroke-opacity="0.8"/>
+<circle cx="484.7" cy="174.7" r="6" fill="#FFFFFF" stroke="#0072B2" stroke-width="2"/>
+<text x="494.7" y="165.7" font-size="11" text-anchor="start" font-weight="normal" fill="#222222" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A3 q</text>
+<line x1="548.1" y1="125.3" x2="548.1" y2="71.3" stroke="#0072B2" stroke-width="1.5" stroke-opacity="0.8"/>
+<line x1="544.1" y1="125.3" x2="552.1" y2="125.3" stroke="#0072B2" stroke-width="1.5"/>
+<line x1="544.1" y1="71.3" x2="552.1" y2="71.3" stroke="#0072B2" stroke-width="1.5"/>
+<line x1="511.2" y1="89.4" x2="563.2" y2="89.4" stroke="#0072B2" stroke-width="1.5" stroke-opacity="0.8"/>
+<circle cx="548.1" cy="89.4" r="6" fill="#FFFFFF" stroke="#0072B2" stroke-width="2"/>
+<text x="558.1" y="80.4" font-size="11" text-anchor="start" font-weight="normal" fill="#222222" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" paint-order="stroke">A3 bmax</text>
+<text x="614" y="60" font-size="12" text-anchor="start" font-weight="bold" fill="#222222">Architecture</text>
+<rect x="616.5" y="74.5" width="11" height="11" fill="#E69F00" stroke="#E69F00" stroke-width="2"/>
+<text x="638" y="84" font-size="12" text-anchor="start" font-weight="normal" fill="#222222">A1</text>
+<polygon points="622,93.1 616,105.2 628,105.2" fill="#009E73" stroke="#009E73" stroke-width="2"/>
+<text x="638" y="104" font-size="12" text-anchor="start" font-weight="normal" fill="#222222">A2</text>
+<circle cx="622" cy="120" r="5.5" fill="#0072B2" stroke="#0072B2" stroke-width="2"/>
+<text x="638" y="124" font-size="12" text-anchor="start" font-weight="normal" fill="#222222">A3</text>
+<text x="614" y="154" font-size="12" text-anchor="start" font-weight="bold" fill="#222222">Model</text>
+<circle cx="622" cy="172" r="5.5" fill="#444444" stroke="#444444" stroke-width="2"/>
+<text x="638" y="176" font-size="11" text-anchor="start" font-weight="normal" fill="#222222">h hosted (filled)</text>
+<circle cx="622" cy="192" r="5.5" fill="#FFFFFF" stroke="#444444" stroke-width="2"/>
+<text x="638" y="196" font-size="11" text-anchor="start" font-weight="normal" fill="#222222">q local 4B (hollow)</text>
+<line x1="614" y1="214" x2="632" y2="214" stroke="#444444" stroke-width="1.5" stroke-dasharray="7 4"/>
+<text x="638" y="218" font-size="11" text-anchor="start" font-weight="normal" fill="#222222">frontier of h</text>
+<line x1="614" y1="234" x2="632" y2="234" stroke="#444444" stroke-width="1.5" stroke-dasharray="2 4"/>
+<text x="638" y="238" font-size="11" text-anchor="start" font-weight="normal" fill="#222222">frontier of q</text>
+<text x="76" y="526" font-size="10" text-anchor="start" font-weight="normal" fill="#555555">x: median per turn, log axis; bars: 95% intervals (y Wilson with n = valid runs, x bootstrap of the median); ! = V1 failed, ~ = V3 failed (descriptive only)</text>
+<text x="76" y="539" font-size="10" text-anchor="start" font-weight="normal" fill="#555555">Only clean cells that ran all 11 scenarios are plotted. A frontier is drawn within a model, never across models.</text>
+</svg>

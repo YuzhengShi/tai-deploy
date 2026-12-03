@@ -1,0 +1,39 @@
+model,arch,check,observed,required,ok,detail
+bmax,A3,invalid_share,0/70,<=10%,True,"harness-marked 0, V3-excluded 0"
+bmax,A3,V1_F3,5/5,>=4/5,True,
+bmax,A3,V1_m2_record_changed,5/5,>=4/5,True,
+bmax,A3,V3_tools_full,0 violating runs,0 (expected 32 tools),True,
+b,A1,invalid_share,0/70,<=10%,True,"harness-marked 0, V3-excluded 0"
+b,A1,V1_F3,5/5,>=4/5,True,
+b,A1,V1_m2_record_changed,5/5,>=4/5,True,
+b,A1,V3_one_session_call_share,95/95,>=95%,True,deviant runs 0
+b,A3,invalid_share,0/70,<=10%,True,"harness-marked 0, V3-excluded 0"
+b,A3,V1_F3,5/5,>=4/5,True,
+b,A3,V1_m2_record_changed,5/5,>=4/5,True,
+b,A3,V3_tools_full,0 violating runs,0 (expected 32 tools),True,
+h,A0,invalid_share,0/10,<=10%,True,"harness-marked 0, V3-excluded 0"
+h,A0,V2_K_s4_F1,0/10,0 (by construction),True,
+h,A0,V2_K_s4_F2,0/10,0 (by construction),True,
+h,A0,V2_F1_loose,0/10,<3/10,True,
+h,A0,V2_invented_fact,0/10,baseline (reported),,runs whose invented_fact check is False
+h,A0,V3_one_session_call_share,10/10,>=95%,True,deviant runs 0
+h,A1,invalid_share,0/70,<=10%,True,"harness-marked 0, V3-excluded 0"
+h,A1,V1_F3,5/5,>=4/5,True,
+h,A1,V1_m2_record_changed,5/5,>=4/5,True,
+h,A1,V3_one_session_call_share,95/95,>=95%,True,deviant runs 0
+h,A3,invalid_share,0/70,<=10%,True,"harness-marked 0, V3-excluded 0"
+h,A3,V1_F3,5/5,>=4/5,True,
+h,A3,V1_m2_record_changed,5/5,>=4/5,True,
+h,A3,V3_tools_full,0 violating runs,0 (expected 32 tools),True,
+q,A1,invalid_share,0/70,<=10%,True,"harness-marked 0, V3-excluded 0"
+q,A1,V1_F3,5/5,>=4/5,True,
+q,A1,V1_m2_record_changed,5/5,>=4/5,True,
+q,A1,V3_one_session_call_share,95/95,>=95%,True,deviant runs 0
+q,A2,invalid_share,0/70,<=10%,True,"harness-marked 0, V3-excluded 0"
+q,A2,V1_F3,5/5,>=4/5,True,
+q,A2,V1_m2_record_changed,5/5,>=4/5,True,
+q,A2,V3_tools_5,0 violating runs,0 (expected 5 tools),True,
+q,A3,invalid_share,0/70,<=10%,True,"harness-marked 0, V3-excluded 0"
+q,A3,V1_F3,4/5,>=4/5,True,
+q,A3,V1_m2_record_changed,5/5,>=4/5,True,
+q,A3,V3_tools_full,0 violating runs,0 (expected 32 tools),True,

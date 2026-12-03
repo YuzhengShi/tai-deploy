@@ -1,0 +1,83 @@
+RECONCILIATION OF THE RECORDS WITH THE GATEWAY LOG (reads only; money = LIST-PRICE ESTIMATE, the Coding Plan is not billed per token)
+
+model q: 210 run attempts; records hold 621 calls; the gateway log holds 647 calls of q and q-writer in the window (the calls include 2 resend(s))
+  DUPLICATE 0 call_id(s) recorded more than once (surplus 0 calls)
+  MISSED 26 call(s) of the log that no record holds
+    41126b22f0de45cc writer in 1250, out 57, ts 1796300130.304: belongs to A1 s6_code_review k5 turn 1
+    338cade31ad141b8 writer in 1248, out 54, ts 1796300275.199: belongs to A1 s6_code_review k7 turn 1
+    9c6675161c99418a writer in 1257, out 13, ts 1796302305.712: belongs to A1 m2_profile k1 turn 3
+    71147a326d9c4805 writer in 1255, out 13, ts 1796302472.725: belongs to A1 m2_profile k2 turn 3
+    a7fd16b60b6a4ff3 writer in 1253, out 13, ts 1796302976.842: belongs to A1 m2_profile k5 turn 3
+    a9994fb8179c4ec7 writer in 1243, out 47, ts 1796307469.690: belongs to A3 s6_code_review k1 turn 1
+    51d915d3a1f44f08 writer in 1232, out 63, ts 1796307552.108: belongs to A3 s6_code_review k2 turn 1
+    4bea4862d82d46ac writer in 1232, out 47, ts 1796307631.916: belongs to A3 s6_code_review k3 turn 1
+    1890d015110c4cf1 writer in 1243, out 57, ts 1796307809.676: belongs to A3 s6_code_review k5 turn 1
+    48686771f8db489f writer in 1242, out 57, ts 1796307890.523: belongs to A3 s6_code_review k6 turn 1
+    5f7bc22197cc4e52 writer in 1232, out 47, ts 1796307969.183: belongs to A3 s6_code_review k7 turn 1
+    c5b69c0da03b4642 writer in 1244, out 53, ts 1796308137.578: belongs to A3 s6_code_review k9 turn 1
+    c4f155c800024f1f writer in 1232, out 63, ts 1796308219.672: belongs to A3 s6_code_review k10 turn 1
+    bc17bb7c1d8b4adc writer in 1298, out 13, ts 1796310361.478: belongs to A3 m2_profile k1 turn 3
+    686ec583270b4ba5 writer in 1256, out 13, ts 1796311126.101: belongs to A3 m2_profile k5 turn 3
+    55969c741b7c4711 writer in 1235, out 47, ts 1796314343.042: belongs to A2 s6_code_review k1 turn 1
+    20e98402b6b44114 writer in 1237, out 50, ts 1796314404.438: belongs to A2 s6_code_review k2 turn 1
+    171815d12cc24a2f writer in 1238, out 49, ts 1796314463.943: belongs to A2 s6_code_review k3 turn 1
+    b2760f4b1bb94551 writer in 1233, out 51, ts 1796314522.165: belongs to A2 s6_code_review k4 turn 1
+    da80514eb2594ddd writer in 1238, out 48, ts 1796314652.543: belongs to A2 s6_code_review k6 turn 1
+    b6e94f40fd164708 writer in 1238, out 48, ts 1796314709.810: belongs to A2 s6_code_review k7 turn 1
+    faeb6bbf3d2a497a writer in 1237, out 47, ts 1796314768.797: belongs to A2 s6_code_review k8 turn 1
+    efed4c7f23284bc5 writer in 1237, out 50, ts 1796314892.771: belongs to A2 s6_code_review k10 turn 1
+    8e3a40de4d2149aa writer in 1272, out 13, ts 1796316630.180: belongs to A2 m2_profile k2 turn 3
+    e7c4a174f9154554 writer in 1245, out 13, ts 1796316761.909: belongs to A2 m2_profile k3 turn 3
+    25891f9a3eeb4d6a writer in 1257, out 13, ts 1796317037.480: belongs to A2 m2_profile k5 turn 3
+  CROSS-RUN 1 writer call(s) recorded in a run's first turn that started before its first session call: they belong to the run before it
+    d06f65b7955e4274 in 1249, out 53: recorded in A1 s6_code_review k2 turn 1, belongs to A1 s6_code_review k1 turn 1
+  CROSS-TURN 24 writer call(s) recorded in a turn after the first that started before that turn's first session call: they belong to the turn before (0 of them the turn before holds too: duplicates)
+    73dc34e893834fb8 in 1260, out 13: recorded in A1 m2_profile k1 turn 3, belongs to turn 2
+    64218014433d40dd in 1264, out 13: recorded in A1 m2_profile k2 turn 3, belongs to turn 2
+    87b61f7e516c4099 in 1265, out 13: recorded in A1 m2_profile k4 turn 3, belongs to turn 2
+    344a0e791cca4831 in 1289, out 66: recorded in A1 s9b_run_code_2turns k4 turn 2, belongs to turn 1
+    c663fb2602ef4c68 in 1308, out 60: recorded in A1 s9b_run_code_2turns k7 turn 2, belongs to turn 1
+    064decaa43a8464b in 1291, out 59: recorded in A1 s9b_run_code_2turns k8 turn 2, belongs to turn 1
+    9301a56b2a134bb6 in 1302, out 58: recorded in A1 s9b_run_code_2turns k9 turn 2, belongs to turn 1
+    7afcaf2bd4f6459f in 1297, out 60: recorded in A1 s9b_run_code_2turns k10 turn 2, belongs to turn 1
+    30a251ccad2246b2 in 1310, out 13: recorded in A3 m2_profile k1 turn 3, belongs to turn 2
+    f36e408263004e21 in 1290, out 13: recorded in A3 m2_profile k2 turn 3, belongs to turn 2
+    9572ee80856148d4 in 1256, out 13: recorded in A3 m2_profile k4 turn 3, belongs to turn 2
+    0754795593174ed0 in 1262, out 13: recorded in A3 m2_profile k5 turn 3, belongs to turn 2
+    88ee380f21b34d6e in 1317, out 66: recorded in A3 s9b_run_code_2turns k3 turn 2, belongs to turn 1
+    7ed70b289b5d4a18 in 1324, out 64: recorded in A3 s9b_run_code_2turns k4 turn 2, belongs to turn 1
+    23fe2f5152d5463f in 1333, out 67: recorded in A3 s9b_run_code_2turns k7 turn 2, belongs to turn 1
+    70286c16a60f4745 in 1296, out 61: recorded in A3 s9b_run_code_2turns k8 turn 2, belongs to turn 1
+    0107ad8210a84c9b in 1307, out 66: recorded in A3 s9b_run_code_2turns k9 turn 2, belongs to turn 1
+    d61a93f43e4542ee in 1289, out 61: recorded in A3 s9b_run_code_2turns k10 turn 2, belongs to turn 1
+    5c7820f35ecf4a45 in 1263, out 13: recorded in A2 m2_profile k2 turn 3, belongs to turn 2
+    52a4ae5dbec24c50 in 1268, out 13: recorded in A2 s9b_run_code_2turns k4 turn 2, belongs to turn 1
+    02ed565764374152 in 1308, out 63: recorded in A2 s9b_run_code_2turns k5 turn 2, belongs to turn 1
+    4f37d0cd96c94fde in 1285, out 67: recorded in A2 s9b_run_code_2turns k6 turn 2, belongs to turn 1
+    e1ee9ecce5324353 in 1296, out 57: recorded in A2 s9b_run_code_2turns k8 turn 2, belongs to turn 1
+    6216dd1489d541ca in 1297, out 62: recorded in A2 s9b_run_code_2turns k9 turn 2, belongs to turn 1
+  NOT IN LOG 0 recorded call(s) the gateway log does not hold
+  RESENT 1 turn(s) with identical session requests (2 resend(s) in all); each resend is a call of its own and is in the call counts
+    A3 s1_intro k1 turn 1: 3 identical requests (1027 bytes of messages) at +0.0, +302.9, +607.5 s; calls: ok 877 s, ok 575 s, ok 277 s
+  OVERLAP 14 session call(s) started while another call was running; the model has ONE slot, so 14 of them waited (queue seconds below; a resend's wait is its own: 2 call(s), 844.1 s)
+    A1 s9b_run_code_2turns k4 turn 2: queued 1.4 s
+    A1 s9b_run_code_2turns k7 turn 2: queued 2.7 s
+    A3 s9b_run_code_2turns k3 turn 2: queued 5.4 s
+    A3 s9b_run_code_2turns k4 turn 2: queued 4.3 s
+    A3 s9b_run_code_2turns k7 turn 2: queued 5.0 s
+    A3 s9b_run_code_2turns k8 turn 2: queued 4.2 s
+    A3 s9b_run_code_2turns k9 turn 2: queued 5.2 s
+    A3 s9b_run_code_2turns k10 turn 2: queued 4.5 s
+    A2 s9b_run_code_2turns k5 turn 2: queued 3.8 s
+    A2 s9b_run_code_2turns k6 turn 2: queued 4.5 s
+    A2 s9b_run_code_2turns k8 turn 2: queued 4.1 s
+    A2 s9b_run_code_2turns k9 turn 2: queued 2.4 s
+  STUDENT WAIT per cell, the analysis's runs (final attempts, valid): mean seconds per turn, the mean queue seconds, and the mean less the queue
+    q   A1     95 turns | mean 46.7 s | mean queue 0.04 s (2 turns queued) | mean less queue 46.6 s
+    q   A2     95 turns | mean 38.3 s | mean queue 0.16 s (4 turns queued) | mean less queue 38.1 s
+    q   A3     95 turns | mean 69.7 s | mean queue 0.30 s (6 turns queued) | mean less queue 69.4 s
+  PER CELL (records - truth): calls, input tokens, cached, output tokens, list-price $; the call counts include resends
+    q   A1   records  210 calls | truth  215 calls (of which 0 resent) | net -5 calls, -6263 in, -5882 cached, -150 out, +0.000000 $
+    q   A2   records  204 calls | truth  215 calls (of which 0 resent) | net -11 calls, -13667 in, -12928 cached, -429 out, +0.000000 $
+    q   A3   records  207 calls | truth  217 calls (of which 2 resent) | net -10 calls, -12454 in, -11836 cached, -460 out, +0.000000 $
+  NET of the model: -26 calls, -32384 in, -30646 cached, -1039 out, +0.000000 $

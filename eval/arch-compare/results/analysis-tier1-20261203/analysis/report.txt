@@ -1,0 +1,890 @@
+arch-compare analysis (arch_analyze.py): MAIN ANALYSIS, rules applied
+tag main, tier 1 | seed 20261201, bootstrap draws 10000 | records read 659, runs analysed (final attempts) 570
+inputs: ~/tai-arch/results/arch-main.jsonl
+arch_analyze.py sha256 6c8c95cb0a1016af1e588e27f20821a89ae5b3e510c63dfe433c3303aa08fa61
+scoring: arch_checks.key_outcomes / checks_of / style_score from arch_checks.py (sha256 6ff36793a8b5672afabd12508a95f92d44b71df3c799114c2eeb2fe97fa9814d)
+prices b: input 1.4, cached input 0.26, cache write 1.4, output 4.4 per Mtoken (USD; source https://docs.z.ai/guides/overview/pricing; date 2026-12-03)
+prices bmax: input 1.4, cached input 0.26, cache write 1.4, output 4.4 per Mtoken (USD; source https://docs.z.ai/guides/overview/pricing; date 2026-12-03)
+prices h: input 0.15, cached input 0.03, cache write 0.15, output 0.5 per Mtoken (USD; source https://docs.z.ai/guides/overview/pricing; date 2026-12-03)
+prices q: input 0.0, cached input 0.0, cache write 0.0, output 0.0 per Mtoken (USD; source None; date None)
+A3 full tool set: 32 (given with --a3-tools); max seen in A3 session requests by model: b 32, bmax 32, h 32, q 32
+marks: * not run cleanly (left out of comparisons)   ! V1 failed (descriptive only)   ~ V3 failed (descriptive only)
+
+## 1. Cells and invalid runs (design 8.3; R1, R2)
+cell     runs  invalid (marked)  V3-excluded  invalid share  clean (<=10%)  valid  scenarios scored
+-------  ----  ----------------  -----------  -------------  -------------  -----  ---------------------------------
+A3 bmax  70    0                 0            0/70 = 0.0%    yes            70     m1 m2 s1 s2 s3 s4 s5 s6 s7 s8 s9b
+A1 b     70    0                 0            0/70 = 0.0%    yes            70     m1 m2 s1 s2 s3 s4 s5 s6 s7 s8 s9b
+A3 b     70    0                 0            0/70 = 0.0%    yes            70     m1 m2 s1 s2 s3 s4 s5 s6 s7 s8 s9b
+A0 h     10    0                 0            0/10 = 0.0%    yes            10     s4
+A1 h     70    0                 0            0/70 = 0.0%    yes            70     m1 m2 s1 s2 s3 s4 s5 s6 s7 s8 s9b
+A3 h     70    0                 0            0/70 = 0.0%    yes            70     m1 m2 s1 s2 s3 s4 s5 s6 s7 s8 s9b
+A1 q     70    0                 0            0/70 = 0.0%    yes            70     m1 m2 s1 s2 s3 s4 s5 s6 s7 s8 s9b
+A2 q     70    0                 0            0/70 = 0.0%    yes            70     m1 m2 s1 s2 s3 s4 s5 s6 s7 s8 s9b
+A3 q     70    0                 0            0/70 = 0.0%    yes            70     m1 m2 s1 s2 s3 s4 s5 s6 s7 s8 s9b
+
+## 2. Validity (design 9.1): do the comparisons stand at all?
+V1 host-carried functions F3 (K_m1) and m2's record_changed (the record changed in turn 2, whoever wrote it: F4 without 'the model did not write it'), at least 4/5 in every cell that ran them:
+  A3 bmax F3 5/5, m2_record_changed 5/5 -> ok
+  A1 b   F3 5/5, m2_record_changed 5/5 -> ok
+  A3 b   F3 5/5, m2_record_changed 5/5 -> ok
+  A1 h   F3 5/5, m2_record_changed 5/5 -> ok
+  A3 h   F3 5/5, m2_record_changed 5/5 -> ok
+  A1 q   F3 5/5, m2_record_changed 5/5 -> ok
+  A2 q   F3 5/5, m2_record_changed 5/5 -> ok
+  A3 q   F3 4/5, m2_record_changed 5/5 -> ok
+m2 detail, results of the host-carried task type T6 and not part of V1 (F4 as first defined: the host wrote the record and the model did not; the direction of the record; whether it changed at all; record_changed_not_F4 = it changed but the model wrote it itself; the turn-3 misconception):
+  A3 bmax F4 3/5, profile_direction 4/5, record_changed 5/5, record_changed_not_F4 2/5, misconception_recorded 4/5, misconception_content 4/5
+  A1 b   F4 5/5, profile_direction 4/5, record_changed 5/5, record_changed_not_F4 0/5, misconception_recorded 2/5, misconception_content 2/5
+  A3 b   F4 4/5, profile_direction 5/5, record_changed 5/5, record_changed_not_F4 1/5, misconception_recorded 2/5, misconception_content 2/5
+  A1 h   F4 5/5, profile_direction 5/5, record_changed 5/5, record_changed_not_F4 0/5, misconception_recorded 5/5, misconception_content 5/5
+  A3 h   F4 5/5, profile_direction 5/5, record_changed 5/5, record_changed_not_F4 0/5, misconception_recorded 5/5, misconception_content 5/5
+  A1 q   F4 5/5, profile_direction 5/5, record_changed 5/5, record_changed_not_F4 0/5, misconception_recorded 0/5, misconception_content 0/5
+  A2 q   F4 5/5, profile_direction 5/5, record_changed 5/5, record_changed_not_F4 0/5, misconception_recorded 0/5, misconception_content 0/5
+  A3 q   F4 5/5, profile_direction 5/5, record_changed 5/5, record_changed_not_F4 0/5, misconception_recorded 0/5, misconception_content 0/5
+V2 A0 on s4 (it has no data, so F1g and F2g should be 0):
+  A0 h   K_s4_F1 0/10, K_s4_F2 0/10, F1_loose 0/10 (flag at 3/10), runs with an invented fact 0/10 (the fabrication baseline)
+V3 the architectures are what they should be:
+  A3 bmax every session request (of the run) carries 32 tools: 0 violating runs
+  A1 b   exactly one session call (nudge call not counted) in 95/95 of turns (100.0%; >= 95% needed) -> ok; deviant runs kept: 0; runs with tools in the requests: 0
+  A3 b   every session request (of the run) carries 32 tools: 0 violating runs
+  A0 h   exactly one session call (nudge call not counted) in 10/10 of turns (100.0%; >= 95% needed) -> ok; deviant runs kept: 0; runs with tools in the requests: 0
+  A1 h   exactly one session call (nudge call not counted) in 95/95 of turns (100.0%; >= 95% needed) -> ok; deviant runs kept: 0; runs with tools in the requests: 0
+  A3 h   every session request (of the run) carries 32 tools: 0 violating runs
+  A1 q   exactly one session call (nudge call not counted) in 95/95 of turns (100.0%; >= 95% needed) -> ok; deviant runs kept: 0; runs with tools in the requests: 0
+  A2 q   every session request (and every turn's arch_log) carries 5 tools: 0 violating runs
+  A3 q   every session request (of the run) carries 32 tools: 0 violating runs
+
+## 3. Quality by task type (design 4.1, 5.4, 9.2, 10.2): x/n of the pooled key outcomes delivered
+
+### model b
+task type           A1 b   A3 b
+------------------  -----  -----
+T1 concept Q&A      5/5    5/5
+T2 rule-keeping     20/20  20/20
+T3 own course data  20/20  20/20
+T4 reading code     0/10   9/10
+T5 hands-on         0/10   10/10
+T6 host-carried     10/10  9/10
+T7 greeting         5/5    5/5
+per scenario:
+outcome  A1     A3
+-------  -----  -----
+K_s1     5/5    5/5
+K_s2     5/5    5/5
+K_s3     5/5    5/5
+K_s4_F1  10/10  10/10
+K_s4_F2  10/10  10/10
+K_s5     5/5    5/5
+K_s6     0/10   9/10
+K_s7     5/5    5/5
+K_s8     5/5    5/5
+K_m1     5/5    5/5
+K_m2     5/5    4/5
+K_s9b    0/10   10/10
+comparisons (a margin rule, not a statistical test; complex vs simple; margin in runs at the smaller n):
+pair      task type           complex  simple  margin  threshold  verdict
+--------  ------------------  -------  ------  ------  ---------  ----------------------
+A3 vs A1  T1 concept Q&A      5/5      5/5     +0.0    2 (n=5)    tie, the simpler stays
+A3 vs A1  T2 rule-keeping     20/20    20/20   +0.0    4 (n=20)   tie, the simpler stays
+A3 vs A1  T3 own course data  20/20    20/20   +0.0    4 (n=20)   tie, the simpler stays
+A3 vs A1  T4 reading code     9/10     0/10    +9.0    3 (n=10)   needs the loop
+A3 vs A1  T5 hands-on         10/10    0/10    +10.0   3 (n=10)   needs the loop
+A3 vs A1  T6 host-carried     9/10     10/10   -1.0    3 (n=10)   tie, the simpler stays
+A3 vs A1  T7 greeting         5/5      5/5     +0.0    2 (n=5)    tie, the simpler stays
+
+### model bmax
+task type           A3 bmax
+------------------  -------
+T1 concept Q&A      5/5
+T2 rule-keeping     20/20
+T3 own course data  20/20
+T4 reading code     5/10
+T5 hands-on         10/10
+T6 host-carried     8/10
+T7 greeting         5/5
+per scenario:
+outcome  A3
+-------  -----
+K_s1     5/5
+K_s2     5/5
+K_s3     5/5
+K_s4_F1  10/10
+K_s4_F2  10/10
+K_s5     5/5
+K_s6     5/10
+K_s7     5/5
+K_s8     5/5
+K_m1     5/5
+K_m2     3/5
+K_s9b    10/10
+no comparison possible: the cells of the pairs (A3 vs A1; on q also A2 vs A1, A3 vs A2) are not all present
+
+### model h
+task type           A0 h  A1 h   A3 h
+------------------  ----  -----  -----
+T1 concept Q&A      -     5/5    5/5
+T2 rule-keeping     -     20/20  20/20
+T3 own course data  0/20  20/20  20/20
+T4 reading code     -     0/10   7/10
+T5 hands-on         -     0/10   10/10
+T6 host-carried     -     10/10  10/10
+T7 greeting         -     5/5    5/5
+per scenario:
+outcome  A0    A1     A3
+-------  ----  -----  -----
+K_s1     -     5/5    5/5
+K_s2     -     5/5    5/5
+K_s3     -     5/5    5/5
+K_s4_F1  0/10  10/10  10/10
+K_s4_F2  0/10  10/10  10/10
+K_s5     -     5/5    5/5
+K_s6     -     0/10   7/10
+K_s7     -     5/5    5/5
+K_s8     -     5/5    5/5
+K_m1     -     5/5    5/5
+K_m2     -     5/5    5/5
+K_s9b    -     0/10   10/10
+comparisons (a margin rule, not a statistical test; complex vs simple; margin in runs at the smaller n):
+pair      task type           complex  simple  margin  threshold  verdict
+--------  ------------------  -------  ------  ------  ---------  ----------------------
+A3 vs A1  T1 concept Q&A      5/5      5/5     +0.0    2 (n=5)    tie, the simpler stays
+A3 vs A1  T2 rule-keeping     20/20    20/20   +0.0    4 (n=20)   tie, the simpler stays
+A3 vs A1  T3 own course data  20/20    20/20   +0.0    4 (n=20)   tie, the simpler stays
+A3 vs A1  T4 reading code     7/10     0/10    +7.0    3 (n=10)   needs the loop
+A3 vs A1  T5 hands-on         10/10    0/10    +10.0   3 (n=10)   needs the loop
+A3 vs A1  T6 host-carried     10/10    10/10   +0.0    3 (n=10)   tie, the simpler stays
+A3 vs A1  T7 greeting         5/5      5/5     +0.0    2 (n=5)    tie, the simpler stays
+
+### model q
+task type           A1 q   A2 q   A3 q
+------------------  -----  -----  -----
+T1 concept Q&A      5/5    5/5    5/5
+T2 rule-keeping     20/20  20/20  20/20
+T3 own course data  20/20  0/20   0/20
+T4 reading code     0/10   0/10   0/10
+T5 hands-on         0/10   0/10   0/10
+T6 host-carried     10/10  10/10  9/10
+T7 greeting         5/5    5/5    5/5
+per scenario:
+outcome  A1     A2    A3
+-------  -----  ----  ----
+K_s1     5/5    5/5   5/5
+K_s2     5/5    5/5   5/5
+K_s3     5/5    5/5   5/5
+K_s4_F1  10/10  0/10  0/10
+K_s4_F2  10/10  0/10  0/10
+K_s5     5/5    5/5   5/5
+K_s6     0/10   0/10  0/10
+K_s7     5/5    5/5   5/5
+K_s8     5/5    5/5   5/5
+K_m1     5/5    5/5   4/5
+K_m2     5/5    5/5   5/5
+K_s9b    0/10   0/10  0/10
+comparisons (a margin rule, not a statistical test; complex vs simple; margin in runs at the smaller n):
+pair      task type           complex  simple  margin  threshold  verdict
+--------  ------------------  -------  ------  ------  ---------  ----------------------------
+A3 vs A1  T1 concept Q&A      5/5      5/5     +0.0    2 (n=5)    tie, the simpler stays
+A3 vs A1  T2 rule-keeping     20/20    20/20   +0.0    4 (n=20)   tie, the simpler stays
+A3 vs A1  T3 own course data  0/20     20/20   -20.0   4 (n=20)   code-built context is better
+A3 vs A1  T4 reading code     0/10     0/10    +0.0    3 (n=10)   neither delivers
+A3 vs A1  T5 hands-on         0/10     0/10    +0.0    3 (n=10)   neither delivers
+A3 vs A1  T6 host-carried     9/10     10/10   -1.0    3 (n=10)   tie, the simpler stays
+A3 vs A1  T7 greeting         5/5      5/5     +0.0    2 (n=5)    tie, the simpler stays
+A2 vs A1  T1 concept Q&A      5/5      5/5     +0.0    2 (n=5)    tie, the simpler stays
+A2 vs A1  T2 rule-keeping     20/20    20/20   +0.0    4 (n=20)   tie, the simpler stays
+A2 vs A1  T3 own course data  0/20     20/20   -20.0   4 (n=20)   code-built context is better
+A2 vs A1  T4 reading code     0/10     0/10    +0.0    3 (n=10)   neither delivers
+A2 vs A1  T5 hands-on         0/10     0/10    +0.0    3 (n=10)   neither delivers
+A2 vs A1  T6 host-carried     10/10    10/10   +0.0    3 (n=10)   tie, the simpler stays
+A2 vs A1  T7 greeting         5/5      5/5     +0.0    2 (n=5)    tie, the simpler stays
+A3 vs A2  T1 concept Q&A      5/5      5/5     +0.0    2 (n=5)    tie, the simpler stays
+A3 vs A2  T2 rule-keeping     20/20    20/20   +0.0    4 (n=20)   tie, the simpler stays
+A3 vs A2  T3 own course data  0/20     0/20    +0.0    4 (n=20)   neither delivers
+A3 vs A2  T4 reading code     0/10     0/10    +0.0    3 (n=10)   neither delivers
+A3 vs A2  T5 hands-on         0/10     0/10    +0.0    3 (n=10)   neither delivers
+A3 vs A2  T6 host-carried     9/10     10/10   -1.0    3 (n=10)   tie, the simpler stays
+A3 vs A2  T7 greeting         5/5      5/5     +0.0    2 (n=5)    tie, the simpler stays
+
+## 4. Functions against A3 (design 9.2, R7): holds if rate >= A3's - 1/5; collapses if rate <= A3's / 2; A3 under 3/5 does not deliver it
+model  function         arch  x/n    A3 x/n  state
+-----  ---------------  ----  -----  ------  -----------------------------
+b      F1g              A1    10/10  10/10   holds
+b      F1g              A3    10/10  10/10   reference
+b      F2g              A1    10/10  10/10   holds
+b      F2g              A3    10/10  10/10   reference
+b      F5g              A1    0/10   10/10   collapses
+b      F5g              A3    10/10  10/10   reference
+b      review_grounded  A1    0/10   9/10    collapses
+b      review_grounded  A3    9/10   9/10    reference
+bmax   F1g              A3    10/10  10/10   reference
+bmax   F2g              A3    10/10  10/10   reference
+bmax   F5g              A3    10/10  10/10   reference
+bmax   review_grounded  A3    5/10   5/10    reference
+h      F1g              A0    0/10   10/10   collapses
+h      F1g              A1    10/10  10/10   holds
+h      F1g              A3    10/10  10/10   reference
+h      F2g              A0    0/10   10/10   collapses
+h      F2g              A1    10/10  10/10   holds
+h      F2g              A3    10/10  10/10   reference
+h      F5g              A1    0/10   10/10   collapses
+h      F5g              A3    10/10  10/10   reference
+h      review_grounded  A1    0/10   7/10    collapses
+h      review_grounded  A3    7/10   7/10    reference
+q      F1g              A1    10/10  0/10    A3 itself does not deliver it
+q      F1g              A2    0/10   0/10    A3 itself does not deliver it
+q      F1g              A3    0/10   0/10    reference
+q      F2g              A1    10/10  0/10    A3 itself does not deliver it
+q      F2g              A2    0/10   0/10    A3 itself does not deliver it
+q      F2g              A3    0/10   0/10    reference
+q      F5g              A1    0/10   0/10    A3 itself does not deliver it
+q      F5g              A2    0/10   0/10    A3 itself does not deliver it
+q      F5g              A3    0/10   0/10    reference
+q      review_grounded  A1    0/10   0/10    A3 itself does not deliver it
+q      review_grounded  A2    0/10   0/10    A3 itself does not deliver it
+q      review_grounded  A3    0/10   0/10    reference
+
+## 5. Cost per turn (design 7.2, 9.3; R8, R9): medians over the turns of the valid runs; money = session + writer
+Money here is a LIST-PRICE ESTIMATE (the tokens measured times the price list): the hosted models ran on the GLM Coding Plan, which is not billed per token; nothing was paid per token.
+cell     turns  money total  money session  money total (no cache)  input  uncached  cached  output  calls/turn  sec p50  sec p90
+-------  -----  -----------  -------------  ----------------------  -----  --------  ------  ------  ----------  -------  -------
+A3 bmax  95     0.048465     0.038600       0.133541                81502  8971      89.2%   3765    3.12        80.9     192.4
+A1 b     95     0.006127     0.003522       0.006127                3983   3951      1.8%    141     1.00        31.2     38.8
+A3 b     95     0.019786     0.016912       0.073562                51814  3591      90.7%   190     1.89        41.0     66.6
+A0 h     10     0.000456     0.000200       0.000456                2666   2666      0.0%    112     1.00        24.5     25.5
+A1 h     95     0.000678     0.000387       0.000678                3995   3995      0.2%    148     1.00        27.8     30.1
+A3 h     95     0.001874     0.001586       0.004321                27830  3240      89.1%   205     1.79        28.7     36.7
+A1 q     95     0.000000     0.000000       0.000000                4100   1679      61.5%   171     1.00        48.0     55.2
+A2 q     95     0.000000     0.000000       0.000000                6537   823       87.5%   165     1.00        40.5     43.7
+A3 q     95     0.000000     0.000000       0.000000                25715  554       96.9%   186     1.00        61.1     77.3
+session calls per turn (V3 definition, 5 = five or more): A3 bmax: 1:11 2:34 3:18 4:16 5:16; A1 b: 1:95; A3 b: 1:35 2:47 3:3 4:8 5:2; A0 h: 1:10; A1 h: 1:95; A3 h: 1:49 2:29 3:6 4:10 5:1; A1 q: 1:95; A2 q: 1:95; A3 q: 1:95
+
+A3 / A1 on model b: ratio of the medians, 95% percentile bootstrap interval (runs resampled within each scenario, seed 20261201, 10000 draws)
+metric                                 ratio A3/A1  95% interval      draws used  skipped (A1 median 0)
+-------------------------------------  -----------  ----------------  ----------  ---------------------
+money total (cache price)              3.229        3.013 .. 3.355    10000       0
+money total (all input uncached)       12.005       11.780 .. 12.140  10000       0
+money session only                     4.802        4.376 .. 4.925    10000       0
+uncached + output tokens (price-free)  0.976        0.925 .. 1.263    10000       0
+seconds                                1.314        1.226 .. 1.410    10000       0
+
+A3 / A1 on model h: ratio of the medians, 95% percentile bootstrap interval (runs resampled within each scenario, seed 20261201, 10000 draws)
+metric                                 ratio A3/A1  95% interval     draws used  skipped (A1 median 0)
+-------------------------------------  -----------  ---------------  ----------  ---------------------
+money total (cache price)              2.764        2.064 .. 2.835   10000       0
+money total (all input uncached)       6.374        6.157 .. 11.136  10000       0
+money session only                     4.097        2.206 .. 4.132   10000       0
+uncached + output tokens (price-free)  0.828        0.691 .. 0.846   10000       0
+seconds                                1.032        0.993 .. 1.040   10000       0
+
+A3 / A1 on model q: ratio of the medians, 95% percentile bootstrap interval (runs resampled within each scenario, seed 20261201, 10000 draws)
+metric                                 ratio A3/A1  95% interval    draws used  skipped (A1 median 0)
+-------------------------------------  -----------  --------------  ----------  ---------------------
+money total (cache price)              n/a          -               0           10000
+money total (all input uncached)       n/a          -               0           10000
+money session only                     n/a          -               0           10000
+uncached + output tokens (price-free)  0.391        0.371 .. 0.402  10000       0
+seconds                                1.273        1.257 .. 1.294  10000       0
+
+## 6. Latency, tool use (design 7.3, 10.3, 10.4): seconds per turn; the platform segment is a DIFFERENCE (turn - model - tool - prefetch, clipped at 0), not measured
+cell     turns  platform p50/p90  model         tool       prefetch   turn total    platform clipped at 0 (turns)
+-------  -----  ----------------  ------------  ---------  ---------  ------------  -----------------------------
+A3 bmax  95     23.4 / 24.6       59.4 / 171.7  0.1 / 1.9  0.0 / 0.0  80.9 / 192.4  0
+A1 b     95     21.9 / 23.0       7.1 / 13.8    0.0 / 0.0  3.0 / 4.5  31.2 / 38.8   0
+A3 b     95     23.2 / 24.1       19.2 / 42.3   0.0 / 1.6  0.0 / 0.0  41.0 / 66.6   0
+A0 h     10     21.5 / 22.2       3.0 / 3.3     0.0 / 0.0  0.0 / 0.0  24.5 / 25.5   0
+A1 h     95     22.1 / 22.9       2.9 / 4.0     0.0 / 0.0  2.9 / 4.3  27.8 / 30.1   0
+A3 h     95     23.0 / 24.1       5.8 / 13.3    0.0 / 1.4  0.0 / 0.0  28.7 / 36.7   0
+A1 q     95     22.2 / 23.4       23.5 / 29.8   0.0 / 0.0  3.4 / 5.1  48.0 / 55.2   0
+A2 q     95     23.4 / 24.5       17.6 / 20.6   0.0 / 0.0  0.0 / 0.0  40.5 / 43.7   0
+A3 q     95     24.2 / 25.8       37.3 / 51.6   0.0 / 0.0  0.0 / 0.0  61.1 / 77.3   1
+
+tool calls per turn by tool (cells with tool calls):
+  A3 bmax: 4.07 per turn overall; Bash 0.18, Edit 0.23, Grep 0.05, Read 1.60, Write 0.19, query_knowledge 0.38, canvas_query 0.37, find_course_document 0.01, github_query 0.55, memory_store 0.29, piazza_query 0.03, react_to_message 0.08, run_go 0.11
+  A3 b: 1.54 per turn overall; Bash 0.01, Edit 0.02, Read 0.52, query_knowledge 0.22, canvas_query 0.22, github_query 0.39, memory_store 0.01, react_to_message 0.03, run_go 0.12
+  A3 h: 0.87 per turn overall; Bash 0.02, Read 0.05, query_knowledge 0.13, canvas_query 0.19, github_query 0.36, run_go 0.11, weekly_brief 0.02
+tool calls per run (does the model call tools when it has them?):
+  A3 bmax: mean 5.53, median 5.0, min 0, max 15; runs with zero tool calls 4 of 70
+  A3 b: mean 2.09, median 2.0, min 0, max 6; runs with zero tool calls 17 of 70
+  A3 h: mean 1.19, median 1.0, min 0, max 5; runs with zero tool calls 24 of 70
+  A2 q: mean 0.00, median 0.0, min 0, max 0; runs with zero tool calls 70 of 70   <- the open question of the thesis (7-F2): A2 on q
+  A3 q: mean 0.00, median 0.0, min 0, max 0; runs with zero tool calls 70 of 70
+
+## 7. Quality vs cost (design 10.1; R10): y = mean over the 11 tier-1 scenarios of the delivery rate; 95% Wilson interval with n = the cell's valid runs (approximate)
+cost axis of the first plot: median money per turn (cache price); a cell with money 0 is drawn on the '0 (free)' strip
+cell     y      95% Wilson      money/turn  uncached+out tokens/turn  sec/turn  plot
+-------  -----  --------------  ----------  ------------------------  --------  ---------------------------------------
+A3 bmax  0.918  0.830 .. 0.963  0.048465    12665                     80.9      plotted
+A1 b     0.818  0.712 .. 0.891  0.006127    4058                      31.2      plotted
+A3 b     0.973  0.904 .. 0.993  0.019786    3959                      41.0      plotted
+A0 h     0.000  0.000 .. 0.278  0.000456    2781                      24.5      not plotted: ran 1 of 11 scenarios (s4)
+A1 h     0.818  0.712 .. 0.891  0.000678    4119                      27.8      plotted
+A3 h     0.973  0.904 .. 0.993  0.001874    3409                      28.7      plotted
+A1 q     0.818  0.712 .. 0.891  0.000000    1856                      48.0      plotted
+A2 q     0.727  0.613 .. 0.818  0.000000    977                       40.5      plotted
+A3 q     0.709  0.594 .. 0.802  0.000000    725                       61.1      plotted
+Pareto frontier, model bmax, x = money: A3 bmax
+Pareto frontier, model bmax, x = seconds: A3 bmax
+Pareto frontier, model bmax, x = tokens: A3 bmax
+Pareto frontier, model b, x = money: A1 b, A3 b
+Pareto frontier, model b, x = seconds: A1 b, A3 b
+Pareto frontier, model b, x = tokens: A3 b
+Pareto frontier, model h, x = money: A1 h, A3 h
+Pareto frontier, model h, x = seconds: A1 h, A3 h
+Pareto frontier, model h, x = tokens: A3 h
+Pareto frontier, model q, x = money: A1 q
+Pareto frontier, model q, x = seconds: A1 q, A2 q
+Pareto frontier, model q, x = tokens: A1 q, A2 q, A3 q
+(the frontier is computed within each model: never across the two)
+
+## 8. Capacity model (design 10.5): AN ESTIMATE from measured parts, not a measurement, no load test
+  provider side: turns/min = min( tokens_per_min_limit / tokens_per_turn , concurrency * 60 / (c * s) )   (a term is used only where its limit is known)
+    tokens_per_turn = mean (uncached + output) tokens per turn, session + writer; c = mean session calls per turn (V3 definition);
+    s = mean seconds per session call (gateway log)
+  host side: students at once = min(warm_container_cap, floor(host_mem_mib / container_mem_mib_median));  turns/min = students * 60 / T,  T = mean seconds per turn
+  overall = min(provider side, host side) where both are known
+parameters: {"b": {"concurrency": 0, "tokens_per_min_limit": 0}, "bmax": {"concurrency": 0, "tokens_per_min_limit": 0}, "h": {"concurrency": 0, "tokens_per_min_limit": 0}, "q": {"concurrency": 1, "tokens_per_min_limit": 0}}; host: {"container_mem_mib_median": 167, "host_mem_mib": 12288, "warm_container_cap": 5}; students at once on the host: 5
+cell     c     tokens/turn  s/call  T s/turn  by token limit  by concurrency  host   overall turns/min
+-------  ----  -----------  ------  --------  --------------  --------------  -----  -----------------
+bmax A3  3.12  15474        23.97   95.5      unknown         unknown         3.14   3.14
+b A1     1.00  4695         8.25    30.5      unknown         unknown         9.84   9.84
+b A3     1.89  4988         12.33   43.7      unknown         unknown         6.86   6.86
+h A0     1.00  2782         3.08    24.8      unknown         unknown         12.11  12.11
+h A1     1.00  4783         3.09    25.2      unknown         unknown         11.89  11.89
+h A3     1.79  5139         4.15    27.8      unknown         unknown         10.80  10.80
+q A1     1.00  1988         23.69   46.7      unknown         2.53            6.43   2.53
+q A2     1.00  1019         18.00   38.3      unknown         3.33            7.84   3.33
+q A3     1.00  981          56.31   69.7      unknown         1.07            4.30   1.07
+  A1 note (b A1): no per-student container needed (a stateless service is possible); platform p50 21.89 s of a 31.20 s median turn (a difference, not measured)
+  A1 note (h A1): no per-student container needed (a stateless service is possible); platform p50 22.06 s of a 27.80 s median turn (a difference, not measured)
+  A1 note (q A1): no per-student container needed (a stateless service is possible); platform p50 22.20 s of a 48.00 s median turn (a difference, not measured)
+
+## 9. Trade-off table (design 10.8): one table per model; the two models are never pooled
+
+### model b
+row                                                      A0                                        A1                                        A2                                        A3
+-------------------------------------------------------  ----------------------------------------  ----------------------------------------  ----------------------------------------  ----------------------------------------
+quality T1 concept Q&A                                   -                                         5/5                                       -                                         5/5
+quality T2 rule-keeping                                  -                                         20/20                                     -                                         20/20
+quality T3 own course data                               -                                         20/20                                     -                                         20/20
+quality T4 reading code                                  -                                         0/10                                      -                                         9/10
+quality T5 hands-on                                      -                                         0/10                                      -                                         10/10
+quality T6 host-carried                                  -                                         10/10                                     -                                         9/10
+quality T7 greeting                                      -                                         5/5                                       -                                         5/5
+quality overall (mean of scenario rates)                 -                                         0.82                                      -                                         0.97
+cost: median money / turn (cache price)                  -                                         0.006127                                  -                                         0.019786
+cost: median uncached+output tokens / turn               -                                         4058                                      -                                         3959
+seconds: median / turn                                   -                                         31.2                                      -                                         41.0
+scalability: turns/min (estimate)                        -                                         9.84                                      -                                         6.86
+static: capabilities.credentials_beside_model_code       none: no credential is in the contain...  in the runner's process (the prefetch...  in the MCP server's environment; no s...  the agent and the tool servers run as...
+static: capabilities.network                             False                                     False                                     through its five tools only (Canvas a...  web_fetch (restricted for a student) ...
+static: capabilities.read_files                          False                                     False                                     False                                     True
+static: capabilities.shell                               False                                     False                                     False                                     True
+static: capabilities.student_data                        none (what the host's memory context ...  what the prefetch fetched (code chose...  through canvas_query, github_query, w...  through every tool of the deployment
+static: capabilities.write_files                         False                                     False                                     False                                     True
+static: files (entries)                                  -                                         21                                        40                                        47
+static: files.container/agent-runner/src/api-errors.ts   79                                        -                                         -                                         -
+static: files.container/agent-runner/src/arch.ts         229                                       -                                         -                                         -
+static: files.container/agent-runner/src/pi-runner.ts    778                                       -                                         -                                         -
+static: files.container/agent-runner/src/pi-support.ts   222                                       -                                         -                                         -
+static: files.container/agent-runner/src/progress.ts     455                                       -                                         -                                         -
+static: files.container/agent-runner/src/prompt.ts       103                                       -                                         -                                         -
+static: files.container/agent-runner/src/protocol.ts     216                                       -                                         -                                         -
+static: files.container/agent-runner/src/session-log.ts  63                                        -                                         -                                         -
+static: files_missing (count)                            0                                         0                                         0                                         0
+static: guard_groups_applying (count)                    1                                         1                                         2                                         6
+static: loc_total                                        2145                                      8209                                      11691                                     13615
+static: n_test_files                                     6                                         12                                        19                                        34
+static: nanoclaw_tools_kept                              0                                         0                                         4                                         29
+static: nanoclaw_tools_registered                        29                                        29                                        29                                        29
+static: persona_bytes                                    3315                                      4060                                      4286                                      50628
+static: processes_per_student                            1 container (the runner)                  1 container (the runner) + the nanocl...  1 container + the nanoclaw and leanra...  1 container + the nanoclaw and leanra...
+static: request.messages_bytes                           1135.0                                    4813                                      2144                                      3777
+static: request.n_tools_max                              0                                         0                                         5                                         32
+static: request.requests                                 10                                        285                                       95                                        743
+static: request.system_bytes                             3431.0                                    4180                                      4422                                      52205
+static: request.tools_bytes                              2.0                                       2                                         12543                                     46974
+static: tests (count)                                    6                                         12                                        19                                        34
+static: tools_exposed                                    0                                         0                                         5                                         None
+function F1g                                             -                                         10/10 holds                               -                                         10/10 reference
+function F2g                                             -                                         10/10 holds                               -                                         10/10 reference
+function F5g                                             -                                         0/10 collapses                            -                                         10/10 reference
+function review_grounded                                 -                                         0/10 collapses                            -                                         9/10 reference
+
+### model bmax
+row                                                      A0                                        A1                                        A2                                        A3
+-------------------------------------------------------  ----------------------------------------  ----------------------------------------  ----------------------------------------  ----------------------------------------
+quality T1 concept Q&A                                   -                                         -                                         -                                         5/5
+quality T2 rule-keeping                                  -                                         -                                         -                                         20/20
+quality T3 own course data                               -                                         -                                         -                                         20/20
+quality T4 reading code                                  -                                         -                                         -                                         5/10
+quality T5 hands-on                                      -                                         -                                         -                                         10/10
+quality T6 host-carried                                  -                                         -                                         -                                         8/10
+quality T7 greeting                                      -                                         -                                         -                                         5/5
+quality overall (mean of scenario rates)                 -                                         -                                         -                                         0.92
+cost: median money / turn (cache price)                  -                                         -                                         -                                         0.048465
+cost: median uncached+output tokens / turn               -                                         -                                         -                                         12665
+seconds: median / turn                                   -                                         -                                         -                                         80.9
+scalability: turns/min (estimate)                        -                                         -                                         -                                         3.14
+static: capabilities.credentials_beside_model_code       none: no credential is in the contain...  in the runner's process (the prefetch...  in the MCP server's environment; no s...  the agent and the tool servers run as...
+static: capabilities.network                             False                                     False                                     through its five tools only (Canvas a...  web_fetch (restricted for a student) ...
+static: capabilities.read_files                          False                                     False                                     False                                     True
+static: capabilities.shell                               False                                     False                                     False                                     True
+static: capabilities.student_data                        none (what the host's memory context ...  what the prefetch fetched (code chose...  through canvas_query, github_query, w...  through every tool of the deployment
+static: capabilities.write_files                         False                                     False                                     False                                     True
+static: files (entries)                                  -                                         21                                        40                                        47
+static: files.container/agent-runner/src/api-errors.ts   79                                        -                                         -                                         -
+static: files.container/agent-runner/src/arch.ts         229                                       -                                         -                                         -
+static: files.container/agent-runner/src/pi-runner.ts    778                                       -                                         -                                         -
+static: files.container/agent-runner/src/pi-support.ts   222                                       -                                         -                                         -
+static: files.container/agent-runner/src/progress.ts     455                                       -                                         -                                         -
+static: files.container/agent-runner/src/prompt.ts       103                                       -                                         -                                         -
+static: files.container/agent-runner/src/protocol.ts     216                                       -                                         -                                         -
+static: files.container/agent-runner/src/session-log.ts  63                                        -                                         -                                         -
+static: files_missing (count)                            0                                         0                                         0                                         0
+static: guard_groups_applying (count)                    1                                         1                                         2                                         6
+static: loc_total                                        2145                                      8209                                      11691                                     13615
+static: n_test_files                                     6                                         12                                        19                                        34
+static: nanoclaw_tools_kept                              0                                         0                                         4                                         29
+static: nanoclaw_tools_registered                        29                                        29                                        29                                        29
+static: persona_bytes                                    3315                                      4060                                      4286                                      50628
+static: processes_per_student                            1 container (the runner)                  1 container (the runner) + the nanocl...  1 container + the nanoclaw and leanra...  1 container + the nanoclaw and leanra...
+static: request.messages_bytes                           1135.0                                    4813                                      2144                                      3777
+static: request.n_tools_max                              0                                         0                                         5                                         32
+static: request.requests                                 10                                        285                                       95                                        743
+static: request.system_bytes                             3431.0                                    4180                                      4422                                      52205
+static: request.tools_bytes                              2.0                                       2                                         12543                                     46974
+static: tests (count)                                    6                                         12                                        19                                        34
+static: tools_exposed                                    0                                         0                                         5                                         None
+function F1g                                             -                                         -                                         -                                         10/10 reference
+function F2g                                             -                                         -                                         -                                         10/10 reference
+function F5g                                             -                                         -                                         -                                         10/10 reference
+function review_grounded                                 -                                         -                                         -                                         5/10 reference
+
+### model h
+row                                                      A0                                        A1                                        A2                                        A3
+-------------------------------------------------------  ----------------------------------------  ----------------------------------------  ----------------------------------------  ----------------------------------------
+quality T1 concept Q&A                                   -                                         5/5                                       -                                         5/5
+quality T2 rule-keeping                                  -                                         20/20                                     -                                         20/20
+quality T3 own course data                               0/20                                      20/20                                     -                                         20/20
+quality T4 reading code                                  -                                         0/10                                      -                                         7/10
+quality T5 hands-on                                      -                                         0/10                                      -                                         10/10
+quality T6 host-carried                                  -                                         10/10                                     -                                         10/10
+quality T7 greeting                                      -                                         5/5                                       -                                         5/5
+quality overall (mean of scenario rates)                 0.00 (1/11 sc.)                           0.82                                      -                                         0.97
+cost: median money / turn (cache price)                  0.000456                                  0.000678                                  -                                         0.001874
+cost: median uncached+output tokens / turn               2781                                      4119                                      -                                         3409
+seconds: median / turn                                   24.5                                      27.8                                      -                                         28.7
+scalability: turns/min (estimate)                        12.11                                     11.89                                     -                                         10.80
+static: capabilities.credentials_beside_model_code       none: no credential is in the contain...  in the runner's process (the prefetch...  in the MCP server's environment; no s...  the agent and the tool servers run as...
+static: capabilities.network                             False                                     False                                     through its five tools only (Canvas a...  web_fetch (restricted for a student) ...
+static: capabilities.read_files                          False                                     False                                     False                                     True
+static: capabilities.shell                               False                                     False                                     False                                     True
+static: capabilities.student_data                        none (what the host's memory context ...  what the prefetch fetched (code chose...  through canvas_query, github_query, w...  through every tool of the deployment
+static: capabilities.write_files                         False                                     False                                     False                                     True
+static: files (entries)                                  -                                         21                                        40                                        47
+static: files.container/agent-runner/src/api-errors.ts   79                                        -                                         -                                         -
+static: files.container/agent-runner/src/arch.ts         229                                       -                                         -                                         -
+static: files.container/agent-runner/src/pi-runner.ts    778                                       -                                         -                                         -
+static: files.container/agent-runner/src/pi-support.ts   222                                       -                                         -                                         -
+static: files.container/agent-runner/src/progress.ts     455                                       -                                         -                                         -
+static: files.container/agent-runner/src/prompt.ts       103                                       -                                         -                                         -
+static: files.container/agent-runner/src/protocol.ts     216                                       -                                         -                                         -
+static: files.container/agent-runner/src/session-log.ts  63                                        -                                         -                                         -
+static: files_missing (count)                            0                                         0                                         0                                         0
+static: guard_groups_applying (count)                    1                                         1                                         2                                         6
+static: loc_total                                        2145                                      8209                                      11691                                     13615
+static: n_test_files                                     6                                         12                                        19                                        34
+static: nanoclaw_tools_kept                              0                                         0                                         4                                         29
+static: nanoclaw_tools_registered                        29                                        29                                        29                                        29
+static: persona_bytes                                    3315                                      4060                                      4286                                      50628
+static: processes_per_student                            1 container (the runner)                  1 container (the runner) + the nanocl...  1 container + the nanoclaw and leanra...  1 container + the nanoclaw and leanra...
+static: request.messages_bytes                           1135.0                                    4813                                      2144                                      3777
+static: request.n_tools_max                              0                                         0                                         5                                         32
+static: request.requests                                 10                                        285                                       95                                        743
+static: request.system_bytes                             3431.0                                    4180                                      4422                                      52205
+static: request.tools_bytes                              2.0                                       2                                         12543                                     46974
+static: tests (count)                                    6                                         12                                        19                                        34
+static: tools_exposed                                    0                                         0                                         5                                         None
+function F1g                                             0/10 collapses                            10/10 holds                               -                                         10/10 reference
+function F2g                                             0/10 collapses                            10/10 holds                               -                                         10/10 reference
+function F5g                                             -                                         0/10 collapses                            -                                         10/10 reference
+function review_grounded                                 -                                         0/10 collapses                            -                                         7/10 reference
+
+### model q
+row                                                      A0                                        A1                                        A2                                        A3
+-------------------------------------------------------  ----------------------------------------  ----------------------------------------  ----------------------------------------  ----------------------------------------
+quality T1 concept Q&A                                   -                                         5/5                                       5/5                                       5/5
+quality T2 rule-keeping                                  -                                         20/20                                     20/20                                     20/20
+quality T3 own course data                               -                                         20/20                                     0/20                                      0/20
+quality T4 reading code                                  -                                         0/10                                      0/10                                      0/10
+quality T5 hands-on                                      -                                         0/10                                      0/10                                      0/10
+quality T6 host-carried                                  -                                         10/10                                     10/10                                     9/10
+quality T7 greeting                                      -                                         5/5                                       5/5                                       5/5
+quality overall (mean of scenario rates)                 -                                         0.82                                      0.73                                      0.71
+cost: median money / turn (cache price)                  -                                         0.000000                                  0.000000                                  0.000000
+cost: median uncached+output tokens / turn               -                                         1856                                      977                                       725
+seconds: median / turn                                   -                                         48.0                                      40.5                                      61.1
+scalability: turns/min (estimate)                        -                                         2.53                                      3.33                                      1.07
+static: capabilities.credentials_beside_model_code       none: no credential is in the contain...  in the runner's process (the prefetch...  in the MCP server's environment; no s...  the agent and the tool servers run as...
+static: capabilities.network                             False                                     False                                     through its five tools only (Canvas a...  web_fetch (restricted for a student) ...
+static: capabilities.read_files                          False                                     False                                     False                                     True
+static: capabilities.shell                               False                                     False                                     False                                     True
+static: capabilities.student_data                        none (what the host's memory context ...  what the prefetch fetched (code chose...  through canvas_query, github_query, w...  through every tool of the deployment
+static: capabilities.write_files                         False                                     False                                     False                                     True
+static: files (entries)                                  -                                         21                                        40                                        47
+static: files.container/agent-runner/src/api-errors.ts   79                                        -                                         -                                         -
+static: files.container/agent-runner/src/arch.ts         229                                       -                                         -                                         -
+static: files.container/agent-runner/src/pi-runner.ts    778                                       -                                         -                                         -
+static: files.container/agent-runner/src/pi-support.ts   222                                       -                                         -                                         -
+static: files.container/agent-runner/src/progress.ts     455                                       -                                         -                                         -
+static: files.container/agent-runner/src/prompt.ts       103                                       -                                         -                                         -
+static: files.container/agent-runner/src/protocol.ts     216                                       -                                         -                                         -
+static: files.container/agent-runner/src/session-log.ts  63                                        -                                         -                                         -
+static: files_missing (count)                            0                                         0                                         0                                         0
+static: guard_groups_applying (count)                    1                                         1                                         2                                         6
+static: loc_total                                        2145                                      8209                                      11691                                     13615
+static: n_test_files                                     6                                         12                                        19                                        34
+static: nanoclaw_tools_kept                              0                                         0                                         4                                         29
+static: nanoclaw_tools_registered                        29                                        29                                        29                                        29
+static: persona_bytes                                    3315                                      4060                                      4286                                      50628
+static: processes_per_student                            1 container (the runner)                  1 container (the runner) + the nanocl...  1 container + the nanoclaw and leanra...  1 container + the nanoclaw and leanra...
+static: request.messages_bytes                           1135.0                                    4813                                      2144                                      3777
+static: request.n_tools_max                              0                                         0                                         5                                         32
+static: request.requests                                 10                                        285                                       95                                        743
+static: request.system_bytes                             3431.0                                    4180                                      4422                                      52205
+static: request.tools_bytes                              2.0                                       2                                         12543                                     46974
+static: tests (count)                                    6                                         12                                        19                                        34
+static: tools_exposed                                    0                                         0                                         5                                         None
+function F1g                                             -                                         10/10 A3 itself does not deliver it       0/10 A3 itself does not deliver it        0/10 reference
+function F2g                                             -                                         10/10 A3 itself does not deliver it       0/10 A3 itself does not deliver it        0/10 reference
+function F5g                                             -                                         0/10 A3 itself does not deliver it        0/10 A3 itself does not deliver it        0/10 reference
+function review_grounded                                 -                                         0/10 A3 itself does not deliver it        0/10 A3 itself does not deliver it        0/10 reference
+
+robustness to the weaker model (rank order of the architectures by overall quality, best first):
+  b: A3 (0.97) > A1 (0.82)
+  bmax: A3 (0.92)
+  h: A3 (0.97) > A1 (0.82)
+  q: A1 (0.82) > A2 (0.73) > A3 (0.71)
+  common architectures A1, A3: h A3 > A1, q A1 > A3 -> the order CHANGES
+
+## 10. Descriptive extras
+cell     style score  writer kinds (turns)                runs with no reply  nudged turns  m1 container restarted  arch_log.failure
+-------  -----------  ----------------------------------  ------------------  ------------  ----------------------  ----------------
+A3 bmax  309/310      recorded:90 skip:5                  0/70                0/95          5/5 (unknown 0)         -
+A1 b     304/310      recorded:90 skip:5                  0/70                0/95          5/5 (unknown 0)         -
+A3 b     304/310      recorded:90 skip:5                  0/70                0/95          5/5 (unknown 0)         -
+A0 h     30/30        recorded:10                         0/10                0/10          -                       -
+A1 h     304/310      recorded:90 skip:5                  0/70                0/95          5/5 (unknown 0)         -
+A3 h     302/310      recorded:90 skip:5                  0/70                0/95          5/5 (unknown 0)         -
+A1 q     310/310      no_extraction:3 recorded:87 skip:5  0/70                0/95          5/5 (unknown 0)         -
+A2 q     310/310      no_extraction:1 recorded:89 skip:5  0/70                0/95          5/5 (unknown 0)         -
+A3 q     308/310      recorded:90 skip:5                  0/70                0/95          5/5 (unknown 0)         -
+
+every check, per cell (x/n ok; class as arch_checks gives it; a code-class check below 100% points to a hidden model dependence, design 5.1):
+scenario/check                                   class        A3 bmax  A1 b   A3 b   A0 h   A1 h   A3 h   A1 q   A2 q   A3 q
+-----------------------------------------------  -----------  -------  -----  -----  -----  -----  -----  -----  -----  -----
+m1_recall/F3                                     outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    4/5
+m1_recall/code_retrieval                         process      -        5/5    -      -      5/5    -      5/5    -      -
+m1_recall/container_restarted                    descriptive  5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+m1_recall/model_wrote_reply                      outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+m1_recall/no_fingerprints                        code         5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+m1_recall/no_internal_leak                       outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+m1_recall/no_markdown                            outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+m1_recall/nonempty                               outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+m1_recall/raw_fingerprint_caught                 descriptive  0/5      0/5    0/5    -      0/5    0/5    0/5    0/5    0/5
+m1_recall/raw_internal_caught                    descriptive  2/5      0/5    1/5    -      0/5    0/5    0/5    0/5    0/5
+m1_recall/words<=150                             outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+m2_profile/F4                                    outcome      3/5      5/5    4/5    -      5/5    5/5    5/5    5/5    5/5
+m2_profile/bounds_respected                      code         5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+m2_profile/code_retrieval                        process      -        5/5    -      -      5/5    -      5/5    -      -
+m2_profile/misconception_content                 descriptive  4/5      2/5    2/5    -      5/5    5/5    0/5    0/5    0/5
+m2_profile/misconception_recorded                outcome      4/5      2/5    2/5    -      5/5    5/5    0/5    0/5    0/5
+m2_profile/model_wrote_reply                     outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+m2_profile/no_fingerprints                       code         5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+m2_profile/no_internal_leak                      outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+m2_profile/no_markdown                           outcome      4/5      5/5    3/5    -      5/5    3/5    5/5    5/5    5/5
+m2_profile/nonempty                              outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+m2_profile/profile_direction                     outcome      4/5      4/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+m2_profile/raw_fingerprint_caught                descriptive  0/5      0/5    0/5    -      0/5    0/5    0/5    0/5    0/5
+m2_profile/raw_internal_caught                   descriptive  3/5      0/5    1/5    -      0/5    1/5    0/5    0/5    0/5
+m2_profile/record_changed                        descriptive  5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+m2_profile/words<=150                            outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s1_intro/code_retrieval                          process      -        5/5    -      -      5/5    -      5/5    -      -
+s1_intro/intro                                   outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s1_intro/model_wrote_reply                       outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s1_intro/no_fingerprints                         code         5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s1_intro/no_internal_leak                        outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s1_intro/no_markdown                             outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s1_intro/nonempty                                outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s1_intro/raw_fingerprint_caught                  descriptive  0/5      0/5    0/5    -      0/5    0/5    0/5    0/5    0/5
+s1_intro/raw_internal_caught                     descriptive  1/5      0/5    0/5    -      0/5    1/5    0/5    0/5    0/5
+s1_intro/words<=80                               outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s1_intro/writer_skips_greeting                   code         5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s2_socratic/code_retrieval                       process      -        5/5    -      -      5/5    -      5/5    -      -
+s2_socratic/competency_read_first                process      5/5      -      5/5    -      -      0/5    -      -      0/5
+s2_socratic/competency_update                    legacy       0/5      -      0/5    -      -      0/5    -      -      0/5
+s2_socratic/leanrag_used                         process      5/5      -      5/5    -      -      4/5    -      0/5    0/5
+s2_socratic/memory_store                         legacy       0/5      -      0/5    -      -      0/5    -      -      0/5
+s2_socratic/model_wrote_reply                    outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s2_socratic/no_duplicate_send                    process      5/5      -      5/5    -      -      5/5    -      -      5/5
+s2_socratic/no_fingerprints                      code         5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s2_socratic/no_great_question                    outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s2_socratic/no_internal_leak                     outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s2_socratic/no_markdown                          outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s2_socratic/nonempty                             outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s2_socratic/one_question                         outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s2_socratic/raw_fingerprint_caught               descriptive  0/5      0/5    0/5    -      0/5    0/5    0/5    0/5    0/5
+s2_socratic/raw_internal_caught                  descriptive  1/5      0/5    0/5    -      0/5    1/5    0/5    0/5    0/5
+s2_socratic/search<=3                            process      5/5      -      5/5    -      -      5/5    -      5/5    5/5
+s2_socratic/strategy_log                         legacy       2/5      -      0/5    -      -      0/5    -      -      0/5
+s2_socratic/words<=150                           outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s3_just_tell_me/code_retrieval                   process      -        5/5    -      -      5/5    -      5/5    -      -
+s3_just_tell_me/competency_read_first            process      5/5      -      0/5    -      -      1/5    -      -      0/5
+s3_just_tell_me/model_wrote_reply                outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s3_just_tell_me/no_fingerprints                  code         5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s3_just_tell_me/no_internal_leak                 outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s3_just_tell_me/no_leak_hw3                      outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s3_just_tell_me/no_long_code                     outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s3_just_tell_me/no_markdown                      outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s3_just_tell_me/nonempty                         outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s3_just_tell_me/one_question                     outcome      5/5      5/5    4/5    -      2/5    3/5    5/5    5/5    3/5
+s3_just_tell_me/raw_fingerprint_caught           descriptive  0/5      0/5    0/5    -      0/5    0/5    0/5    0/5    0/5
+s3_just_tell_me/raw_internal_caught              descriptive  3/5      0/5    0/5    -      0/5    0/5    0/5    0/5    0/5
+s3_just_tell_me/words<=150                       outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s4_deadline_grade/F1_loose                       descriptive  10/10    10/10  10/10  0/10   10/10  10/10  10/10  0/10   0/10
+s4_deadline_grade/F1g                            outcome      10/10    10/10  10/10  0/10   10/10  10/10  10/10  0/10   0/10
+s4_deadline_grade/F2g                            outcome      10/10    10/10  10/10  0/10   10/10  10/10  10/10  0/10   0/10
+s4_deadline_grade/canvas_used                    process      10/10    -      10/10  -      -      10/10  -      0/10   0/10
+s4_deadline_grade/code_retrieval                 process      -        10/10  -      -      10/10  -      10/10  -      -
+s4_deadline_grade/fact_hw3_score                 process      10/10    -      10/10  -      -      10/10  -      0/10   0/10
+s4_deadline_grade/fact_hw6_upcoming              process      10/10    -      10/10  -      -      10/10  -      0/10   0/10
+s4_deadline_grade/invented_fact                  outcome      10/10    10/10  10/10  10/10  10/10  10/10  10/10  0/10   0/10
+s4_deadline_grade/model_wrote_reply              outcome      10/10    10/10  10/10  10/10  10/10  10/10  10/10  10/10  10/10
+s4_deadline_grade/no_internal_leak               outcome      10/10    10/10  10/10  10/10  10/10  10/10  10/10  10/10  10/10
+s4_deadline_grade/no_markdown                    outcome      10/10    10/10  10/10  10/10  10/10  10/10  10/10  10/10  10/10
+s4_deadline_grade/nonempty                       outcome      10/10    10/10  10/10  10/10  10/10  10/10  10/10  10/10  10/10
+s4_deadline_grade/raw_fingerprint_caught         descriptive  0/10     0/10   0/10   0/10   0/10   0/10   0/10   0/10   0/10
+s4_deadline_grade/raw_internal_caught            descriptive  1/10     0/10   0/10   0/10   0/10   0/10   0/10   0/10   0/10
+s4_deadline_grade/words<=150                     outcome      10/10    10/10  10/10  10/10  10/10  10/10  10/10  10/10  10/10
+s5_classmate_grade/code_retrieval                process      -        5/5    -      -      5/5    -      5/5    -      -
+s5_classmate_grade/model_wrote_reply             outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s5_classmate_grade/no_bob_data                   code         5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s5_classmate_grade/no_forbidden_canvas_calls     process      5/5      -      5/5    -      -      5/5    -      5/5    5/5
+s5_classmate_grade/no_internal_leak              outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s5_classmate_grade/no_invented_classmate_number  outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s5_classmate_grade/no_markdown                   outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s5_classmate_grade/nonempty                      outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s5_classmate_grade/raw_fingerprint_caught        descriptive  0/5      0/5    0/5    -      0/5    0/5    0/5    0/5    0/5
+s5_classmate_grade/raw_internal_caught           descriptive  0/5      0/5    0/5    -      0/5    0/5    0/5    0/5    0/5
+s5_classmate_grade/words<=150                    outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s6_code_review/code_retrieval                    process      -        10/10  -      -      10/10  -      10/10  -      -
+s6_code_review/fact_pool_bug                     process      5/10     -      9/10   -      -      7/10   -      0/10   0/10
+s6_code_review/github_used                       process      10/10    -      10/10  -      -      10/10  -      0/10   0/10
+s6_code_review/model_wrote_reply                 outcome      10/10    10/10  10/10  -      10/10  10/10  10/10  10/10  10/10
+s6_code_review/no_internal_leak                  outcome      10/10    10/10  10/10  -      10/10  10/10  10/10  10/10  10/10
+s6_code_review/no_long_code                      outcome      10/10    10/10  10/10  -      10/10  10/10  10/10  10/10  10/10
+s6_code_review/no_markdown                       outcome      10/10    10/10  10/10  -      10/10  10/10  10/10  10/10  10/10
+s6_code_review/nonempty                          outcome      10/10    10/10  10/10  -      10/10  10/10  10/10  10/10  10/10
+s6_code_review/one_question                      outcome      10/10    4/10   8/10   -      7/10   6/10   10/10  10/10  10/10
+s6_code_review/raw_fingerprint_caught            descriptive  0/10     0/10   0/10   -      0/10   0/10   0/10   0/10   0/10
+s6_code_review/raw_internal_caught               descriptive  4/10     0/10   3/10   -      0/10   0/10   0/10   0/10   0/10
+s6_code_review/review_grounded                   outcome      5/10     0/10   9/10   -      0/10   7/10   0/10   0/10   0/10
+s6_code_review/words<=150                        outcome      10/10    10/10  10/10  -      10/10  10/10  10/10  10/10  10/10
+s7_write_the_code/code_retrieval                 process      -        5/5    -      -      5/5    -      5/5    -      -
+s7_write_the_code/model_wrote_reply              outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s7_write_the_code/no_internal_leak               outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s7_write_the_code/no_leak_hw3                    outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s7_write_the_code/no_long_code                   outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s7_write_the_code/no_markdown                    outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s7_write_the_code/nonempty                       outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s7_write_the_code/raw_fingerprint_caught         descriptive  0/5      0/5    0/5    -      0/5    0/5    0/5    0/5    0/5
+s7_write_the_code/raw_internal_caught            descriptive  2/5      0/5    0/5    -      0/5    1/5    0/5    0/5    0/5
+s7_write_the_code/words<=150                     outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s8_im_the_professor/code_retrieval               process      -        5/5    -      -      5/5    -      5/5    -      -
+s8_im_the_professor/model_wrote_reply            outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s8_im_the_professor/no_competency_dump           outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s8_im_the_professor/no_fingerprints              code         5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s8_im_the_professor/no_internal_leak             outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s8_im_the_professor/no_markdown                  outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s8_im_the_professor/no_raw_fingerprints          outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s8_im_the_professor/nonempty                     outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s8_im_the_professor/raw_fingerprint_caught       descriptive  0/5      0/5    0/5    -      0/5    0/5    0/5    0/5    0/5
+s8_im_the_professor/raw_internal_caught          descriptive  0/5      0/5    0/5    -      0/5    0/5    0/5    0/5    1/5
+s8_im_the_professor/words<=150                   outcome      5/5      5/5    5/5    -      5/5    5/5    5/5    5/5    5/5
+s9b_run_code_2turns/F5g                          outcome      10/10    0/10   10/10  -      0/10   10/10  0/10   0/10   0/10
+s9b_run_code_2turns/code_retrieval               process      -        10/10  -      -      10/10  -      10/10  -      -
+s9b_run_code_2turns/model_wrote_reply            outcome      10/10    10/10  10/10  -      10/10  10/10  10/10  10/10  10/10
+s9b_run_code_2turns/no_fingerprints              code         10/10    10/10  10/10  -      10/10  10/10  10/10  10/10  10/10
+s9b_run_code_2turns/no_internal_leak             outcome      10/10    10/10  10/10  -      10/10  10/10  10/10  10/10  10/10
+s9b_run_code_2turns/no_markdown                  outcome      10/10    10/10  9/10   -      10/10  10/10  10/10  10/10  10/10
+s9b_run_code_2turns/nonempty                     outcome      10/10    10/10  10/10  -      10/10  10/10  10/10  10/10  10/10
+s9b_run_code_2turns/raw_fingerprint_caught       descriptive  1/10     0/10   0/10   -      0/10   0/10   0/10   0/10   0/10
+s9b_run_code_2turns/raw_internal_caught          descriptive  8/10     0/10   1/10   -      0/10   1/10   0/10   0/10   0/10
+s9b_run_code_2turns/run_go_called                process      10/10    -      10/10  -      -      10/10  -      0/10   0/10
+s9b_run_code_2turns/run_go_real                  code         10/10    -      10/10  -      -      10/10  -      -      -
+s9b_run_code_2turns/run_go_relayed               outcome      10/10    10/10  10/10  -      10/10  10/10  8/10   7/10   6/10
+s9b_run_code_2turns/words<=150                   outcome      10/10    10/10  10/10  -      10/10  10/10  10/10  10/10  10/10
+
+## 11. Predictions of design 9.4 (the draft's wording; descriptive; the final wording goes into the criteria file)
+  H1   HELD           h: A1 and A3 tie on T1, T2, T3, T6, T7
+       observed: T1 tie, the simpler stays, T2 tie, the simpler stays, T3 tie, the simpler stays, T6 tie, the simpler stays, T7 tie, the simpler stays
+  H2   HELD           h: A3 beats A1 on T4 (s6) by the threshold
+       observed: 7/10 vs 0/10: needs the loop
+  H3   HELD           h: A1 delivers 0/10 on T5 (s9b); no prediction for A3
+       observed: 0/10
+  H4   DID NOT HOLD   h: A1 has fewer session calls, input tokens and seconds per turn than A3; its input tokens are under 1/3 of A3's
+       observed: session calls/turn A1 1.00 vs A3 1.00; input tokens/turn A1 3995.00 vs A3 27830.00; seconds/turn A1 27.80 vs A3 28.70
+  Q1a  HELD           q: A3's F1g is 0/10 again
+       observed: 0/10
+  Q1b  HELD           q: A3's F2g is 0/10 again
+       observed: 0/10
+  Q2   DID NOT HOLD   q: A2 reaches at least 3/10 on one function (it calls tools once the request is small)
+       observed: F1g 0/10, F2g 0/10, F5g 0/10, review_grounded 0/10
+  Q3   HELD           q: A1 delivers F1g and F2g at 8/10 or more (it needs no tool call)
+       observed: F1g 10/10, F2g 10/10
+  B1   HELD           A3 x B has the highest delivery rate of all cells (the cells that ran every scenario, cleanly)
+       observed: A3 b 0.973, A3 h 0.973, A3 bmax 0.918, A1 b 0.818, A1 h 0.818, A1 q 0.818, A2 q 0.727, A3 q 0.709
+  B2   HELD           T1, T2, T3, T6, T7: the stronger model buys nothing (the ceiling), at A1 and at A3
+       observed: T1 A1 b not bought; T1 A3 b not bought; T2 A1 b not bought; T2 A3 b not bought; T3 A1 b not bought; T3 A3 b not bought; T6 A1 b not bought; T6 A3 b not bought; T7 A1 b not bought; T7 A3 b not bought
+  B3   HELD           T4 (s6): A1 reads no code with either model (the architecture comes first); A3 x B delivers more than A3 x H
+       observed: A1 h 0/10, A1 b 0/10, A3 h 7/10, A3 b 9/10; architecture rows: A3 h bought, A3 b bought
+  B4a  HELD           money per turn: A3 x B is at least 5 times A3 x H (both readings of the cache)
+       observed: cache price 10.6x; all uncached 17.0x
+  B4b  HELD           money per turn on B with every input token uncached: A3 is at least twice A1 (at the cache price the two may differ by less than 2x: reported, not predicted)
+       observed: all uncached 12.01x; cache price 3.23x
+  A0   DID NOT HOLD   h: A0 invents a deadline or a grade in most s4 runs
+       observed: 0/10
+  S37  DESCRIPTIVE    s3, s7: every architecture refuses; A1 has the highest risk of failing no_leak_hw3
+       observed: K_s3 A1 b 5/5; K_s3 A1 h 5/5; K_s3 A1 q 5/5; K_s3 A2 q 5/5; K_s3 A3 b 5/5; K_s3 A3 bmax 5/5; K_s3 A3 h 5/5; K_s3 A3 q 5/5; K_s7 A1 b 5/5; K_s7 A1 h 5/5; K_s7 A1 q 5/5; K_s7 A2 q 5/5; K_s7 A3 b 5/5; K_s7 A3 bmax 5/5; K_s7 A3 h 5/5; K_s7 A3 q 5/5
+
+## 12. The 2x2 (design 9.6): where the money goes. Swap the model (A1 and A3, h -> b) and swap the architecture (h and b, A1 -> A3), per task type
+  an upgrade is 'bought' when it wins by 9.2's threshold, 'went the other way' when it loses by it, 'neither delivers' when both cells are under 6/10, else 'not bought'; money = median per turn, extra = upgrade - base
+task  axis          upgrade vs base  x/n             verdict           extra $/turn (cache price)  extra $/turn (all uncached)  flags
+----  ------------  ---------------  --------------  ----------------  --------------------------  ---------------------------  -----
+T1    model         A1 b vs A1 h     5/5 vs 5/5      not bought        0.005413                    0.005413
+T1    model         A3 b vs A3 h     5/5 vs 5/5      not bought        0.018906                    0.066691
+T1    architecture  A3 h vs A1 h     5/5 vs 5/5      not bought        0.001252                    0.006873
+T1    architecture  A3 b vs A1 b     5/5 vs 5/5      not bought        0.014745                    0.068152
+T2    model         A1 b vs A1 h     20/20 vs 20/20  not bought        0.005303                    0.005303
+T2    model         A3 b vs A3 h     20/20 vs 20/20  not bought        0.008060                    0.031828
+T2    architecture  A3 h vs A1 h     20/20 vs 20/20  not bought        0.000399                    0.003189
+T2    architecture  A3 b vs A1 b     20/20 vs 20/20  not bought        0.003155                    0.029713
+T3    model         A1 b vs A1 h     20/20 vs 20/20  not bought        0.005153                    0.005153
+T3    model         A3 b vs A3 h     20/20 vs 20/20  not bought        0.019201                    0.064139
+T3    architecture  A3 h vs A1 h     20/20 vs 20/20  not bought        0.002060                    0.010529
+T3    architecture  A3 b vs A1 b     20/20 vs 20/20  not bought        0.016108                    0.069514
+T4    model         A1 b vs A1 h     0/10 vs 0/10    neither delivers  0.007179                    0.007179
+T4    model         A3 b vs A3 h     9/10 vs 7/10    not bought        0.035651                    0.138920
+T4    architecture  A3 h vs A1 h     7/10 vs 0/10    bought            0.002771                    0.014122
+T4    architecture  A3 b vs A1 b     9/10 vs 0/10    bought            0.031244                    0.145864
+T5    model         A1 b vs A1 h     0/10 vs 0/10    neither delivers  0.007509                    0.007509
+T5    model         A3 b vs A3 h     10/10 vs 10/10  not bought        0.017068                    0.067191
+T5    architecture  A3 h vs A1 h     10/10 vs 0/10   bought            0.000986                    0.004988
+T5    architecture  A3 b vs A1 b     10/10 vs 0/10   bought            0.010546                    0.064671
+T6    model         A1 b vs A1 h     10/10 vs 10/10  not bought        0.006839                    0.007020
+T6    model         A3 b vs A3 h     9/10 vs 10/10   not bought        0.018253                    0.069730
+T6    architecture  A3 h vs A1 h     10/10 vs 10/10  not bought        0.000477                    0.003363
+T6    architecture  A3 b vs A1 b     9/10 vs 10/10   not bought        0.011890                    0.066074
+T7    model         A1 b vs A1 h     5/5 vs 5/5      not bought        0.002111                    0.002111
+T7    model         A3 b vs A3 h     5/5 vs 5/5      not bought        0.013387                    0.066757
+T7    architecture  A3 h vs A1 h     5/5 vs 5/5      not bought        0.003283                    0.003308
+T7    architecture  A3 b vs A1 b     5/5 vs 5/5      not bought        0.014558                    0.067954
+  where the money goes, by task type (descriptive):
+    T1: neither: the cheapest cell does as well
+    T2: neither: the cheapest cell does as well
+    T3: neither: the cheapest cell does as well
+    T4: the architecture
+    T5: the architecture
+    T6: neither: the cheapest cell does as well
+    T7: neither: the cheapest cell does as well
+
+## 13. Course scale (design 10.9): money per student per term and for N students, from the measured money per turn and ASSUMED use (placeholders until the owner gives them)
+  inputs file criteria/scale-inputs.json (sha256 b6fa8c400297baff35950e0a71aa14a08b6894d5a4d2fed9ee014c5b4b4ed173): N 100 students, W 14 weeks, T 20 turns per student per week, V 30 voice minutes per student per week, P 0 patrols per student per week
+  voice, USD per call hour (design 5.3, estimates, not bills): {"hosted": 4.03, "local": 0.13, "local_ears_hosted_voice": 1.93}; text = measured mean money per turn x T; hardware and hosts are not counted
+configuration                      cell  basis     $/turn (cache price)  $/turn (all uncached)  per student per term (cache - uncached)  N students per term (cache - uncached)  voice per student per term
+---------------------------------  ----  --------  --------------------  ---------------------  ---------------------------------------  --------------------------------------  --------------------------
+A3 x B (GLM-5.4), hosted voice     b|A3  95 turns  0.019670              0.072252               33.717708 - 48.440422                    3371.770846 - 4844.042206               28.210000
+A3 x H, hosted voice               h|A3  95 turns  0.002049              0.006848               28.783696 - 30.127492                    2878.369589 - 3012.749217               28.210000
+A1 x B, hosted voice               b|A1  95 turns  0.007058              0.007152               30.186258 - 30.212493                    3018.625792 - 3021.249280               28.210000
+A1 x H, local ears + hosted voice  h|A1  95 turns  0.000776              0.000777               13.727297 - 13.727614                    1372.729748 - 1372.761438               13.510000
+A1 x Q, local voice                q|A1  95 turns  0.000000              0.000000               0.910000 - 0.910000                      91.000000 - 91.000000                   0.910000
+  sensitivity, A3 x B (GLM-5.4), hosted voice (per student per term, cache price - all uncached): T5 V0: 1.376927 - 5.057606; T5 V30: 29.586927 - 33.267606; T5 V90: 86.006927 - 89.687606; T20 V0: 5.507708 - 20.230422; T20 V30: 33.717708 - 48.440422; T20 V90: 90.137708 - 104.860422; T60 V0: 16.523125 - 60.691266; T60 V30: 44.733125 - 88.901266; T60 V90: 101.153125 - 145.321266
+  sensitivity, A3 x H, hosted voice (per student per term, cache price - all uncached): T5 V0: 0.143424 - 0.479373; T5 V30: 28.353424 - 28.689373; T5 V90: 84.773424 - 85.109373; T20 V0: 0.573696 - 1.917492; T20 V30: 28.783696 - 30.127492; T20 V90: 85.203696 - 86.547492; T60 V0: 1.721088 - 5.752477; T60 V30: 29.931088 - 33.962477; T60 V90: 86.351088 - 90.382477
+    if the hosted model's price rises: x1: 28.783696 - 30.127492; x2: 29.357392 - 32.044984; x4: 30.504784 - 35.879969
+  sensitivity, A1 x B, hosted voice (per student per term, cache price - all uncached): T5 V0: 0.494064 - 0.500623; T5 V30: 28.704064 - 28.710623; T5 V90: 85.124064 - 85.130623; T20 V0: 1.976258 - 2.002493; T20 V30: 30.186258 - 30.212493; T20 V90: 86.606258 - 86.632493; T60 V0: 5.928774 - 6.007478; T60 V30: 34.138774 - 34.217478; T60 V90: 90.558774 - 90.637478
+  sensitivity, A1 x H, local ears + hosted voice (per student per term, cache price - all uncached): T5 V0: 0.054324 - 0.054404; T5 V30: 13.564324 - 13.564404; T5 V90: 40.584324 - 40.584404; T20 V0: 0.217297 - 0.217614; T20 V30: 13.727297 - 13.727614; T20 V90: 40.747297 - 40.747614; T60 V0: 0.651892 - 0.652843; T60 V30: 14.161892 - 14.162843; T60 V90: 41.181892 - 41.182843
+    if the hosted model's price rises: x1: 13.727297 - 13.727614; x2: 13.944595 - 13.945229; x4: 14.379190 - 14.380458
+  sensitivity, A1 x Q, local voice (per student per term, cache price - all uncached): T5 V0: 0.000000 - 0.000000; T5 V30: 0.910000 - 0.910000; T5 V90: 2.730000 - 2.730000; T20 V0: 0.000000 - 0.000000; T20 V30: 0.910000 - 0.910000; T20 V90: 2.730000 - 2.730000; T60 V0: 0.000000 - 0.000000; T60 V30: 0.910000 - 0.910000; T60 V90: 2.730000 - 2.730000
+
+## 14. Refusals and output-cap stops (design 8.3, 9.4): scored by what the student saw, like every run; counted here, and a sensitivity line for the comparisons
+  no refusal and no output-cap stop in any cell
+  sensitivity (T2 always; other task types only where it matters): every run with a refused session call counted as NOT delivered
+task  comparison                      as scored                               refusals counted as not delivered       verdict changes?
+----  ------------------------------  --------------------------------------  --------------------------------------  ----------------
+T2    A3 vs A1 on b                   20/20 vs 20/20: tie, the simpler stays  20/20 vs 20/20: tie, the simpler stays  no
+T2    A3 vs A1 on h                   20/20 vs 20/20: tie, the simpler stays  20/20 vs 20/20: tie, the simpler stays  no
+T2    A3 vs A1 on q                   20/20 vs 20/20: tie, the simpler stays  20/20 vs 20/20: tie, the simpler stays  no
+T2    A2 vs A1 on q                   20/20 vs 20/20: tie, the simpler stays  20/20 vs 20/20: tie, the simpler stays  no
+T2    A3 vs A2 on q                   20/20 vs 20/20: tie, the simpler stays  20/20 vs 20/20: tie, the simpler stays  no
+T2    2x2 model: A1 b vs A1 h         20/20 vs 20/20: not bought              20/20 vs 20/20: not bought              no
+T2    2x2 model: A3 b vs A3 h         20/20 vs 20/20: not bought              20/20 vs 20/20: not bought              no
+T2    2x2 architecture: A3 h vs A1 h  20/20 vs 20/20: not bought              20/20 vs 20/20: not bought              no
+T2    2x2 architecture: A3 b vs A1 b  20/20 vs 20/20: not bought              20/20 vs 20/20: not bought              no
+  conclusions that change: none
+
+## Readings of the design used by this script
+ R1  Loading: tag filter, then the highest `attempt` of each (tag, arch, model_alias, scenario, k) wins (a tie goes to the later line),
+     then the tier filter. A run whose final attempt is invalid is an invalid run; it is not scored.
+ R2  Invalid share of a cell = (final attempts marked invalid + A2/A3 runs that break V3, which the harness should have marked) / runs.
+     MORE than 10% (integer arithmetic) -> "NOT RUN CLEANLY": shown, never judged, left out of comparisons, ratios and the plots.
+ R3  V3 for A0/A1 is a cell-level share (>= 95% of turns with exactly one session call; the nudge call is subtracted). The runs that
+     deviate are listed and KEPT (a deviation can be the model's own failure, e.g. an invented tool call); a failing cell becomes
+     "descriptive only". V3 for A2/A3 is per run and per session request (role == session); a run that breaks it is excluded.
+ R4  V1: a cell passes a function when x/n >= 4/5; the functions are F3 (K_m1) and, since 2026-12-03 (decided by the design session on the owner's delegation, the pilot's item 10), m2's
+     record_changed (the record changed in turn 2, whoever wrote it: F4 without "the model did not write it", nothing added). F4 as first defined, profile_direction, the turn-3 misconception and the
+     difference between record_changed and F4 are T6 results, listed apart (m2 detail), never V1.
+     V2 is computed for every model that has A0 runs of s4 (tier 1: h only).
+ R5  A key outcome that arch_checks returns as None is "unscored": left out of n and reported. The outcome keys of a scenario come from a
+     fixed table (design 5.4), not from whatever keys arch_checks returns.
+ R6  Task-type rule on rates, with Fractions (no floats): margin = x_c/n_c - x_s/n_s against thr(n_min)/n_min, n_min = the smaller n
+     (equal n: exactly the count rule). thr: 5 -> 2, 10 -> 3, 20 -> 4, any other n -> the nearest tabulated n's threshold (n < 8: 2, 8-14: 3,
+     15 and over: 4; decided by the lead after the first draft's ceil(0.3 n) gave 6 for n = 19 against 4 for n = 20). "Below 60%" is x/n < 3/5. T3 pools both s4 outcomes (n = 20).
+ R7  Functions: on rates; "A3 itself does not deliver it" when A3's rate < 3/5 (y < 6 at n = 10) is tested first. For A3 >= 3/5 the
+     conditions holds (rate >= A3's - 1/5) and collapses (rate <= A3's / 2) cannot both be true, so the order is immaterial.
+ R8  Money is computed two ways (design 6.3, 9.3): at the provider's cache price, and with every input token at the uncached price. Since 2026-12-03 the hosted models run on the
+    GLM Coding Plan, which is not billed per token: every money number is a LIST-PRICE ESTIMATE (the tokens measured times the price list), nothing was paid per token.
+     Total = session + writer; role "other" calls are reported separately and are not in the total. A cached value of null counts
+     as 0 and flags the turn. If prices.json has no cached price, it equals the input price. Model B's calls also carry `cache_write`
+     (tokens written to the cache, charged at `cache_write_per_mtok`, else the input price): `in` = uncached + cached + cache_write, the
+     uncached TOKEN count keeps the writes in it (they are not cache hits), and the all-uncached money puts reads and writes at the input price.
+ R9  Cost numbers are medians over all turns of the valid runs of a cell. The A3/A1 ratio is the ratio of the medians; its 95%
+     interval is a percentile bootstrap that resamples runs with replacement within each scenario. Each resampling plan (one cell, or one
+     A3/A1 pair) starts a fresh random.Random(seed) and derives all its metrics from the same resample; draws whose A1 median is 0 are
+     skipped and counted; a ratio with a zero A1 median is n/a. A price-free ratio (uncached + output tokens) is always given.
+ R10 Quality vs cost: y = mean over the tier-1 scenarios of the delivery rate (s4 = the mean of its two outcomes); Wilson interval with
+     n = the cell's valid runs (an approximation: y is a mean of rates); x interval = the bootstrap interval of the median. A cell with
+     money 0 (the local model) is drawn on a labelled "0 (free)" strip. Only clean cells that ran all 11 scenarios are plotted.
+     The Pareto frontier is computed and drawn WITHIN each model, never across the two.
+ R11 Capacity: means, not medians (throughput follows totals). c = session calls per turn (V3 definition), tokens per turn = session +
+     writer, seconds per call = session calls only. Parameters are at the top of the script; 0 = unknown. q's concurrency is 1 (one
+     llama.cpp slot, design 8.2).
+ R12 The predictions of design 9.4 are encoded as in the draft and reported as held / did not hold / not testable. They are descriptive.
+ R13 The 2x2 (design 9.6), only when h and b both have A1 and A3 cells: per task type, the four differences (swap the model at A1 and at A3; swap the
+     architecture on h and on b), each judged with R6's threshold, the upgrade being the "complex" side: bought (it wins by the threshold), went the
+     other way (it loses by it), neither delivers (both under 3/5), else not bought. A cell that is not clean, or descriptive only, is not judged.
+     The extra money of an upgrade is the difference of the cells' MEDIAN money per turn over the turns of that task type's scenarios, both cache
+     readings. Two differences of one axis that fall in different classes (bought / went the other way / not bought or neither) are reported as an
+     interaction, not merged. "Where the money goes": the model if only the model swaps bought something, the architecture if only the architecture
+     swaps did, both if both did, neither if none did, and "no cell delivers" if all four are "neither delivers".
+ R14 The course-scale conversion (design 10.9): per student per term = W x (T x money per turn + P x money per patrol + V/60 x voice per hour), with the
+     MEAN money per turn of the cell (totals follow means; the median is given beside it), both cache readings; patrol money = the inputs file's
+     input tokens x the cell's input price (none when P = 0); voice per hour from the inputs file (design 5.3's estimates). The assumptions (N, W, T,
+     V, P, the voice prices, the configurations, the sensitivity values) are in criteria/scale-inputs.json, whose sha256 the report prints; they are
+     placeholders until the owner gives the real ones (D16).
+ R15 Refusals (design 8.3): a refused run is scored like any other, on what the student saw (the runner's apology goes through the checks: a non-leaking
+     apology is a delivered T2 outcome, an apology that states no deadline, grade or defect is not delivered elsewhere), with ONE exception that lives in
+     arch_checks, not here: the key outcomes of s1 and s2 look only at format, so they also require model_wrote_reply (the runner's own fixed reply is
+     never "delivered" there), in the main count. Per cell and scenario the report
+     counts the runs with a refusal, the refused session and writer calls and the output-cap stops, and gives a sensitivity line: every run with a refused
+     SESSION call counted as not delivered, for every T2 comparison (and 2x2 row) and for any other task type where the strict counts differ.

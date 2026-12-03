@@ -16,6 +16,8 @@
 #   pilot.sh h          the pilot on H: every architecture x s1, s4, m1, m2, s6, s9b once (24 runs), capped at $PILOT_CAP_H (default 2). A2 and A3 loop on tools: the check that the thinking
 #                       sent back (the gateway keeps it) is accepted, no HTTP 400 in a multi-step loop (design 8.5 item 13)
 #   pilot.sh b          the pilot on B (GLM-5.4, effort low): A1, A2 and A3 x the six scenarios once (18 runs), capped at $PILOT_CAP_B (default 5); A2 is here only for the same loop check
+#   pilot.sh off        D15 (2026-12-03): the main cells h and b run with thinking DISABLED; A1 and A3 x s4, s6, s9b once on each (12 runs, results in arch-pilotoff.jsonl), capped at $PILOT_CAP_H and
+#                       $PILOT_CAP_B: seconds, tokens and money in that setting (restarts the gateway first so that it reads the new config.yaml); not counted
 #   pilot.sh bmax       design 8.5 item 15: A3 x s4, s6, s9b once on GLM-5.4 at effort max (3 runs, results in arch-pilotmax.jsonl), capped at $PILOT_CAP_BMAX (default 3); its low-effort counterpart
 #                       is in the `b` pilot. Reports seconds, tokens and money, not the answers' quality
 #   pilot.sh protocol   design 8.5 item 12, after both pilots: the newest A3 request (32 tools) and the newest A0/A1 request (no tools) of alias h and of alias b are compared, text against
@@ -67,6 +69,11 @@ case "${1:-}" in
   bmax)
     need_key ZAI_API_KEY
     ( cd "$HARNESS" && python3 -B arch_run.py run --tag pilotmax --pilot --models bmax --archs A3 --only s4_deadline_grade,s6_code_review,s9b_run_code_2turns --budget-bmax "$CAP_BMAX" ) 2>&1 | tee "$W/logs/pilot_bmax.log" ;;
+  off)
+    # D15 (2026-12-03): the main cells h and b run with thinking DISABLED; the small group that measures seconds, tokens and money in that setting (not counted, results in arch-pilotoff.jsonl)
+    need_key ZAI_API_KEY
+    ARCH_CAPTURE="" bash "$HERE/arch_stack.sh" gateway || exit 1       # the gateway reads the new config.yaml (no request capture)
+    ( cd "$HARNESS" && python3 -B arch_run.py run --tag pilotoff --pilot --models h,b --archs A1,A3 --only s4_deadline_grade,s6_code_review,s9b_run_code_2turns --budget-h "$CAP_H" --budget-b "$CAP_B" ) 2>&1 | tee "$W/logs/pilot_off.log" ;;
   evidence)
     if [ "${2:-}" = standard ]; then base="https://api.z.ai/api/paas/v4"; else base="https://api.z.ai/api/coding/paas/v4"; fi
     ( cd "$HERE" && python3 -B zai_observe.py --base "$base" ) ;;
@@ -78,9 +85,9 @@ case "${1:-}" in
     done
     exit $st ;;
   report)
-    files=("$W/results/arch-pilot.jsonl"); [ -f "$W/results/arch-pilotmax.jsonl" ] && files+=("$W/results/arch-pilotmax.jsonl")
+    files=("$W/results/arch-pilot.jsonl"); for extra in arch-pilotmax arch-pilotoff; do [ -f "$W/results/$extra.jsonl" ] && files+=("$W/results/$extra.jsonl"); done
     ( cd "$HARNESS" && python3 -B pilot_summary.py "${files[@]}" --prices "$W/prices.json" --gateway "$W/logs/gateway.jsonl" ) 2>&1 | cut -c1-400
     echo; echo "== the analysis script's summary of arch-pilot.jsonl"
     ( cd "$HARNESS" && python3 -B arch_analyze.py "$W/results/arch-pilot.jsonl" --tag pilot --prices "$W/prices.json" --out /tmp/pilot ) 2>&1 | cut -c1-400 ;;
-  *) echo "usage: pilot.sh probe|h|distinguish|b|bmax|protocol|report|evidence"; exit 2 ;;
+  *) echo "usage: pilot.sh probe|h|distinguish|b|bmax|off|protocol|report|evidence"; exit 2 ;;
 esac

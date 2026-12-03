@@ -318,21 +318,38 @@ class TestCellsAndValidity(Base):
         self.assertIn("V1 failed", " ".join(row["flags"]))
         self.assertEqual(res["cells"]["h|A3"]["flags"], "!")
 
-    def test_v1_companion_record_changed_is_counted_next_to_f4_and_moves_no_rule(self):
-        """2026-12-03, after the pilot's V1 look: the descriptive companion of F4 (m2's record changed in turn 2, whoever wrote it), one number per cell."""
-        runs = cell("A3", "h", {"m1_recall": 5, "m2_profile": 3}, scenarios=["m1_recall", "m2_profile"])       # K_m2 (F4) 3/5: V1 fails
+    def m2_runs(self, spec, **n):
+        """An A3 x h cell of m1 and m2 whose m2 runs carry the given check results: {check: number of the 5 runs that pass}."""
+        runs = cell("A3", "h", {"m1_recall": 5, "m2_profile": n.get("key", 5)}, scenarios=["m1_recall", "m2_profile"])
         for i, r in enumerate([r for r in runs if r["scenario"] == "m2_profile"]):
-            r["checks"] = {"record_changed": {"ok": i != 4, "why": "", "class": "descriptive"}}                 # the record changed in 4 of 5 runs, by the host or by the model
-        res = analyse(runs)
+            r["checks"] = {cid: {"ok": i < k, "why": "", "class": "outcome"} for cid, k in spec.items()}
+        return runs
+
+    def test_v1_m2_item_is_the_direction_of_the_record_whoever_wrote_it(self):
+        """2026-12-03 (design session, the pilot's item 10): V1 = F3 and m2's direction. F4 as first defined (the model did not write the record) and the turn-3 misconception are T6 results, listed
+        apart; a model that edits the record itself, or a writer less sure than the host's filter, does not make V1 fail."""
+        res = analyse(self.m2_runs({"F4": 2, "profile_direction": 5, "record_changed": 5, "misconception_recorded": 1, "misconception_content": 1}, key=2))
         c = res["cells"]["h|A3"]
-        self.assertEqual(c["v1"]["companion"], {"record_changed": {"x": 4, "n": 5}})
-        self.assertFalse(c["v1"]["ok"])                                                                     # the companion changes no verdict: V1 is still F3 and F4 alone
-        self.assertEqual(sorted(c["v1"]["checks"]), ["F3", "F4"])
+        self.assertEqual(sorted(c["v1"]["checks"]), ["F3", "m2_direction"])
+        self.assertTrue(c["v1"]["ok"])                                                                       # F4 2/5 and the misconception 1/5 are not V1
+        self.assertEqual(c["v1"]["m2_detail"]["F4"], {"x": 2, "n": 5})
+        self.assertEqual(c["v1"]["m2_detail"]["misconception_recorded"], {"x": 1, "n": 5})
         lines = []
         aa.report_validity(res, lines)
-        self.assertTrue(any("descriptive companion of F4" in l and "4/5" in l for l in lines), lines)
-        none = analyse(cell("A3", "h", scenarios=["m1_recall"]))                                            # no m2 run: no companion, nothing printed
-        self.assertEqual(none["cells"]["h|A3"]["v1"]["companion"], {})
+        text = "\n".join(lines)
+        self.assertIn("m2 detail", text)
+        self.assertTrue(any("F4 2/5" in l and "profile_direction 5/5" in l and "misconception_recorded 1/5" in l for l in lines), lines)
+        self.assertTrue(any("m2_direction 5/5" in l and "ok" in l for l in lines), lines)
+
+    def test_v1_fails_when_the_record_did_not_move_the_way_it_should_in_enough_runs(self):
+        res = analyse(self.m2_runs({"F4": 5, "profile_direction": 3, "record_changed": 5}))
+        c = res["cells"]["h|A3"]
+        self.assertFalse(c["v1"]["ok"])
+        self.assertEqual(c["v1"]["checks"]["m2_direction"], {"x": 3, "n": 5, "ok": False})
+        self.assertIn("V1 failed (m2_direction 3/5)", " ".join(c["descriptive"]))
+        none = analyse(cell("A3", "h", scenarios=["m1_recall"]))                                            # no m2 run: V1 is F3 alone and there is no detail
+        self.assertEqual(none["cells"]["h|A3"]["v1"]["m2_detail"], {})
+        self.assertEqual(sorted(none["cells"]["h|A3"]["v1"]["checks"]), ["F3"])
 
     def test_v1_does_not_apply_to_a_cell_that_did_not_run_m1_m2(self):
         res = analyse(cell("A0", "h", scenarios=["s4_deadline_grade"]))

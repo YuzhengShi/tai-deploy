@@ -5,16 +5,17 @@
 #   count.sh guard                 restart the gateway (so that its copies of config.yaml, arch_callbacks.py and arch_canon.py are the repository's, without request capture), then check the freeze
 #                                  (harness/arch_freeze.py check --wsl), the gateway's copies and the price list; exit 0 only when all hold
 #   count.sh h [--resume]          tier 1 on H: A0 x s4 (10), A1 (70), A3 (70) = 150 runs, one at a time, list-price estimate capped at $COUNT_BUDGET_H (default 5)
-#   count.sh b [--resume]          tier 1 on B: A1 (70), A3 (70) = 140 runs, capped at $COUNT_BUDGET_B (default 25); REFUSES until the usage gate after H has been opened (below)
-#   count.sh bmax [ARGS...]        the optional cell 2b (A3 x B at effort max), ONLY when the owner has decided it (D15): ARGS go to the runner (for example --only s4_deadline_grade,s6_code_review,
-#                                  s9b_run_code_2turns --n 10), capped at $COUNT_BUDGET_BMAX (default 25); REFUSES until the usage gate after B has been opened
-#   count.sh ack h|b "NOTE"        open the usage gate after that block: run it ONLY when the owner has looked at the plan's usage page in the z.ai console and said go; NOTE says what the owner said
+#   count.sh b [--resume]          tier 1 on B: A1 (70), A3 (70) = 140 runs, capped at $COUNT_BUDGET_B (default 25); waits for the usage gate after H (below)
+#   count.sh bmax [ARGS...]        the cell 2b, the best version (A3 x B at thinking enabled, effort max, the full 70, tier 1 after the 2x2; D15, 2026-12-03): ARGS go to the runner (for example
+#                                  --only s4_deadline_grade,s6_code_review,s9b_run_code_2turns --n 10 for a smaller run), capped at $COUNT_BUDGET_BMAX (default 25); waits for the usage gate after B
+#   count.sh ack h|b "NOTE"        open the usage gate after that block at once (before the 15 minutes are over): run it ONLY when the owner has said go; NOTE says what the owner said
 #   count.sh summary               seconds, tokens, money and validity of every attempt so far, per run and per cell (harness/pilot_summary.py: it prints no outcome)
 #
 # THE USAGE GATE (design session, 2026-12-03): a counted block sends several times the pilot's calls and may fall into one quota window of the plan, which the live service shares; the stop rule only
-# acts when the quota is already used up, and then the live service has stopped too. So after the H block FINISHES the batch stops: harness/count_report.py prints how many model calls the segment
-# sent (the same numbers are saved in results/gate-after-h.txt), they go to the owner and the design session, the owner looks at the usage page of the plan, and only after count.sh ack h does
-# count.sh b start. The same after B, before 2b. A block that halts on a quota answer sets no gate; after its --resume has finished, the gate is set (and an earlier ack is cleared: look again).
+# acts when the quota is already used up, and then the live service has stopped too. So after the H block FINISHES the batch stops: harness/count_report.py prints how many model calls the segment sent
+# (the same numbers are saved in results/gate-after-h.txt), they go to the owner and the design session (the owner may look at the plan's usage page in the z.ai console), and count.sh b starts after a
+# pause of 15 minutes from then ($COUNT_GATE_SECONDS, default 900), or at once after count.sh ack h. The owner is not waited for. The same after B, before 2b. A block that halts on a quota answer
+# sets no gate; after its --resume has finished, the gate is set (and an earlier ack is cleared).
 #
 # Results: ~/tai-arch/results/arch-main.jsonl (tag main). A refused or halted batch is resumed with --resume once the answer that stopped it has been looked at (the halted attempt is not a try).
 # Money is a LIST-PRICE ESTIMATE (the Coding Plan is not billed per token). Each step prints its start and end in UTC: that is what the owner reads the live gateway's log against.
@@ -46,13 +47,18 @@ guard() {
   echo "guard: the freeze holds, the gateway's copies and the price list are the repository's"
 }
 
-need_gate() {   # need_gate PREVIOUS: the previous block finished, its numbers were reported, and the owner has looked at the plan's usage page
-  local prev="$1"
-  [ -s "$(gate_file "$prev")" ] || { echo "the $prev block has not finished ($(gate_file "$prev") is missing): run  count.sh $prev  first"; return 1; }
-  [ -s "$(ok_file "$prev")" ] || {
-    echo "USAGE GATE: after the $prev block the owner looks at the plan's usage page in the z.ai console, and only then does the next block start."
-    echo "The numbers to report and to look at are in $(gate_file "$prev"). When the owner has looked and said go:  count.sh ack $prev \"<what the owner said>\""
-    return 1; }
+need_gate() {   # need_gate PREVIOUS: the previous block finished, its numbers were reported, and 15 minutes have passed since (or the owner has said go sooner)
+  local prev="$1" gate wait_s
+  gate="$(gate_file "$prev")"
+  [ -s "$gate" ] || { echo "the $prev block has not finished ($gate is missing): run  count.sh $prev  first"; return 1; }
+  [ -s "$(ok_file "$prev")" ] && return 0
+  wait_s=$(( ${COUNT_GATE_SECONDS:-900} - ( $(date +%s) - $(stat -c %Y "$gate") ) ))
+  if [ "$wait_s" -gt 0 ]; then
+    echo "USAGE GATE: the $prev block finished at $(date -u -d "@$(stat -c %Y "$gate")" +%H:%M:%SZ) and its numbers are in $gate; the owner has been told and may look at the plan's usage page."
+    echo "The next block starts after the pause of $(( ${COUNT_GATE_SECONDS:-900} / 60 )) minutes, or at once after  count.sh ack $prev \"<what the owner said>\"  (waiting $wait_s s)."
+    while [ "$wait_s" -gt 0 ] && [ ! -s "$(ok_file "$prev")" ]; do sleep 10; wait_s=$((wait_s - 10)); done
+  fi
+  return 0
 }
 
 finish_block() {   # finish_block MODEL: the block finished: save and print its numbers, close the gate (an earlier ack no longer holds), and STOP
@@ -60,8 +66,8 @@ finish_block() {   # finish_block MODEL: the block finished: save and print its 
   rm -f "$(ok_file "$m")"
   ( cd "$HARNESS" && python3 -B count_report.py "$m" --results "$OUT" --gateway "$W/logs/gateway.jsonl" --write "$(gate_file "$m")" ) || return 1
   echo
-  echo "USAGE GATE: the $m block is finished and the batch stops here. Report the numbers above to the owner and the design session; the owner looks at the plan's usage page in the z.ai console."
-  echo "Only when the owner has looked and said go:  count.sh ack $m \"<what the owner said>\"   (the next block refuses to start before that)."
+  echo "USAGE GATE: the $m block is finished and the batch stops here. Report the numbers above to the owner and the design session now (the owner may look at the plan's usage page in the z.ai console)."
+  echo "The next block starts after a pause of $(( ${COUNT_GATE_SECONDS:-900} / 60 )) minutes from the time of $(gate_file "$m"), or at once after  count.sh ack $m \"<what the owner said>\"."
 }
 
 run_block() {   # run_block STEP RUNNER_ARGS...

@@ -24,6 +24,7 @@ except ImportError as exc:                    # not in WSL, or prep has not run
     raise unittest.SkipTest("arch_run needs the prepared stack (arch_stack.sh prep): %s" % exc)
 
 ar.persona_sha = lambda arch: hashlib.sha256(PERSONAS[arch].strip().encode()).hexdigest()
+ar.POWER_CHECK = False        # a Q run's window is read in the Windows event log; these tests do not ask Windows (the test class of the event log switches it on with a stand-in)
 
 
 def turn(arch, n_tools, tools=(), calls=1, nudged=False, visible="a reply", requests=None, timed_out=False, persona=None):
@@ -150,13 +151,21 @@ def extra_body(effort="low", clear=False, kind="enabled"):
     return {"thinking": {"type": kind, "clear_thinking": clear}, "reasoning_effort": effort}
 
 
+def proper(model):
+    """The extra_body the gateway should log for a call of this cell (ar.THINKING): thinking disabled for h and b (D15, 2026-12-03), enabled with clear_thinking false and effort max for bmax."""
+    w = ar.THINKING[model]
+    if w["type"] == "disabled":
+        return {"thinking": {"type": "disabled"}}
+    return {"thinking": {"type": "enabled", "clear_thinking": w["clear_thinking"]}, "reasoning_effort": w["effort"]}
+
+
 def hosted(t, model, effort=None, eb="default"):
     """The turn's gateway calls as the gateway logs them for a hosted cell: the alias and the extra_body LiteLLM sent."""
     t["gateway_calls"] = [dict(c) for c in t["gateway_calls"]]
     for c in t["gateway_calls"]:
         c["alias"] = model if c.get("role") == "session" else model + "-writer"
         if eb == "default":
-            c["extra_body"] = extra_body(effort or ar.EFFORT[model])
+            c["extra_body"] = proper(model) if effort is None else extra_body(effort)
         elif eb is not None:
             c["extra_body"] = eb
     return t
@@ -218,7 +227,7 @@ class TestHostedModelRules(unittest.TestCase):
         for model in ("h", "b", "bmax"):
             self.gateway([{"ts": 1, "event": "fail", "role": "session", "status": 400, "error": blocked["error"]}])
             t = hosted(stops(visible="Something went wrong on my end, send it again"), model)
-            t["gateway_calls"] = [dict(blocked, role="session", alias=model, extra_body=extra_body(ar.EFFORT[model]))] + t["gateway_calls"]
+            t["gateway_calls"] = [dict(blocked, role="session", alias=model, extra_body=proper(model))] + t["gateway_calls"]
             self.assertIsNone(ar.validity({"turns": [t]}, "A1", model, self.scn, 0, 10, 0.0, 0), model)
             self.assertEqual(ar.count_stops({"turns": [t]})["refusals_session"], 1)
 
@@ -260,18 +269,29 @@ class TestHostedModelRules(unittest.TestCase):
         self.gateway([])
         for model in ("h", "b", "bmax"):
             self.assertIsNone(ar.validity({"turns": [hosted(turn("A1", 0), model)]}, "A1", model, self.scn, 0, 10, 0.0, 0), model)
-        other = "max" if ar.EFFORT["b"] == "low" else "low"
-        self.assertIn("reasoning_effort", ar.validity({"turns": [hosted(turn("A1", 0), "b", effort=other)]}, "A1", "b", self.scn, 0, 10, 0.0, 0))
+        # h and b: thinking DISABLED (D15, 2026-12-03): thinking enabled, an effort or a clear_thinking on them is a problem
+        for model in ("h", "b"):
+            for eb in (extra_body("low"), extra_body("max"), {"thinking": {"type": "disabled"}, "reasoning_effort": "low"}, {"thinking": {"type": "disabled", "clear_thinking": False}}):
+                why = ar.validity({"turns": [hosted(turn("A1", 0), model, eb=eb)]}, "A1", model, self.scn, 0, 10, 0.0, 0)
+                self.assertIn("thinking disabled", why or "", (model, eb))
+        # bmax: enabled, clear_thinking false, effort max
         self.assertIn("reasoning_effort", ar.validity({"turns": [hosted(turn("A1", 0), "bmax", effort="low")]}, "A1", "bmax", self.scn, 0, 10, 0.0, 0))
-        self.assertIn("no extra_body", ar.validity({"turns": [hosted(turn("A1", 0), "h", eb=None)]}, "A1", "h", self.scn, 0, 10, 0.0, 0))          # without the proof the effort cannot be checked
-        self.assertIn("thinking", ar.validity({"turns": [hosted(turn("A1", 0), "h", eb=extra_body("low", clear=True))]}, "A1", "h", self.scn, 0, 10, 0.0, 0))     # clear_thinking must be false: preserved thinking on both
-        self.assertIn("thinking", ar.validity({"turns": [hosted(turn("A1", 0), "h", eb=extra_body("low", kind="disabled"))]}, "A1", "h", self.scn, 0, 10, 0.0, 0))
+        self.assertIn("thinking", ar.validity({"turns": [hosted(turn("A1", 0), "bmax", eb={"thinking": {"type": "disabled"}})]}, "A1", "bmax", self.scn, 0, 10, 0.0, 0))
+        self.assertIn("clear_thinking", ar.validity({"turns": [hosted(turn("A1", 0), "bmax", eb=extra_body("max", clear=True))]}, "A1", "bmax", self.scn, 0, 10, 0.0, 0))     # preserved thinking must stay on
+        self.assertIn("no extra_body", ar.validity({"turns": [hosted(turn("A1", 0), "h", eb=None)]}, "A1", "h", self.scn, 0, 10, 0.0, 0))          # without the proof the setting cannot be checked
         wrong_alias = hosted(turn("A1", 0), "h")
         wrong_alias["gateway_calls"][0]["alias"] = "b"
         self.assertIn("alias", ar.validity({"turns": [wrong_alias]}, "A1", "h", self.scn, 0, 10, 0.0, 0))
 
-    def test_the_effort_table_is_what_the_gateway_config_says(self):
-        """The repository's own config.yaml (read through the same function the environment record uses) must agree with EFFORT."""
+    def test_the_main_cells_have_thinking_disabled_and_the_best_version_has_it_at_max(self):
+        """D15 (2026-12-03): h and b as the live deployment runs (thinking disabled, so the 2x2 differs in the model only); bmax, GLM-5.4 with thinking at max, is the best version (cell 2b)."""
+        self.assertEqual(ar.THINKING["h"], {"type": "disabled"})
+        self.assertEqual(ar.THINKING["b"], {"type": "disabled"})
+        self.assertEqual(ar.THINKING["bmax"], {"type": "enabled", "clear_thinking": False, "effort": "max"})
+        self.assertEqual(ar.EFFORT, {"h": None, "b": None, "bmax": "max"})
+
+    def test_the_thinking_table_is_what_the_gateway_config_says(self):
+        """The repository's own config.yaml (read through the same function the environment record uses) must agree with THINKING."""
         home = tempfile.mkdtemp(prefix="arch-cfg-")
         os.makedirs(home + "/gw")
         src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "stack", "gw", "config.yaml")
@@ -280,10 +300,12 @@ class TestHostedModelRules(unittest.TestCase):
         old = ar.W
         ar.W = home
         try:
-            for model, effort in ar.EFFORT.items():
-                self.assertEqual(ar.config_value(model, "reasoning_effort"), effort, model)
-                self.assertEqual(ar.config_value(model, "clear_thinking"), "false", model)
+            for model, want in ar.THINKING.items():
+                self.assertEqual(ar.config_value(model, "type"), want["type"], model)
+                self.assertEqual(ar.config_value(model, "reasoning_effort"), want.get("effort"), model)                        # None where thinking is disabled: no effort is sent
+                self.assertEqual(ar.config_value(model, "clear_thinking"), None if "clear_thinking" not in want else ("true" if want["clear_thinking"] else "false"), model)
             self.assertIsNone(ar.config_value("q", "reasoning_effort"))
+            self.assertIsNone(ar.config_value("q", "type"))
         finally:
             ar.W = old
 
@@ -353,6 +375,66 @@ class TestHostedModelRules(unittest.TestCase):
             f.write(json.dumps({"model_alias": "h", "cost_usd_list": 9.0}) + "\n")
         self.assertAlmostEqual(ar.spent_in(path, "b"), 2.0)
         self.assertEqual(ar.spent_in(path + ".none", "b"), 0.0)
+
+
+class TestPowerEvents(unittest.TestCase):
+    """Design 8.3: a Q run during which the laptop slept, the lid closed or the power source changed does not count; every block is checked against the Windows event log."""
+    scn = {"id": "s1_intro"}
+
+    def setUp(self):
+        self._read, self._ps, self._check, self._events = ar.tai.read_jsonl, ar.win_ps, ar.POWER_CHECK, ar.power_events
+        ar.tai.read_jsonl = lambda path, since=0: []
+
+    def tearDown(self):
+        ar.tai.read_jsonl, ar.win_ps, ar.POWER_CHECK, ar.power_events = self._read, self._ps, self._check, self._events
+
+    def test_the_query_json_is_parsed_whether_it_holds_one_event_or_many(self):
+        one = '{"t":"2026-12-03T05:00:00.0000000Z","p":"Microsoft-Windows-Kernel-Power","id":42}'
+        many = "[%s,%s]" % (one, '{"t":"2026-12-03T05:01:00.0000000Z","p":"Microsoft-Windows-Kernel-Power","id":172}')
+        self.assertEqual(ar.parse_power_events(one), [{"t": "2026-12-03T05:00:00.0000000Z", "p": "Microsoft-Windows-Kernel-Power", "id": 42}])
+        self.assertEqual(len(ar.parse_power_events(many)), 2)
+        self.assertEqual(ar.parse_power_events("[]"), [])
+        self.assertIsNone(ar.parse_power_events("not json at all"))
+        self.assertIsNone(ar.parse_power_events(""))
+
+    def test_sleep_resume_power_source_clock_and_restart_events_are_flagged_and_the_rest_ignored(self):
+        events = [{"t": "T1", "p": "Microsoft-Windows-Kernel-Power", "id": 42}, {"t": "T2", "p": "Microsoft-Windows-Kernel-Power", "id": 107},
+                  {"t": "T3", "p": "Microsoft-Windows-Kernel-Power", "id": 105}, {"t": "T4", "p": "Microsoft-Windows-Kernel-Power", "id": 172},      # 172: connectivity in standby, noise
+                  {"t": "T5", "p": "Microsoft-Windows-Kernel-General", "id": 1}, {"t": "T6", "p": "EventLog", "id": 6008}, {"t": "T7", "p": "EventLog", "id": 6013}]
+        flagged = ar.flag_power_events(events)
+        self.assertEqual(len(flagged), 4)                                                                    # the clock event (Kernel-General 1) is left to the drift check: Windows logs it for every small correction
+        self.assertTrue(any("entering sleep" in f for f in flagged) and any("resumed from sleep" in f for f in flagged) and any("power source" in f for f in flagged))
+        self.assertTrue(any("unexpected" in f for f in flagged))
+        self.assertFalse(any("time was changed" in f for f in flagged))
+        self.assertEqual(ar.flag_power_events([]), [])
+        self.assertEqual(ar.flag_power_events(None), [])
+
+    def test_power_events_reads_the_log_and_the_battery_through_windows(self):
+        answers = {"Get-WinEvent": '[{"t":"2026-12-03T05:00:00.0000000Z","p":"Microsoft-Windows-Kernel-Power","id":42}]', "Win32_Battery": '{"BatteryStatus":1}'}
+        ar.win_ps = lambda script, timeout=30: next(v for k, v in answers.items() if k in script)
+        flagged, checked = ar.power_events(1796260000, 1796260600)
+        self.assertTrue(checked)
+        self.assertEqual(len(flagged), 2)
+        self.assertTrue(any("entering sleep" in f for f in flagged) and any("on battery" in f for f in flagged))
+        answers.update({"Get-WinEvent": "[]", "Win32_Battery": '{"BatteryStatus":2}'})                    # nothing in the window and on AC
+        self.assertEqual(ar.power_events(1796260000, 1796260600), ([], True))
+        ar.win_ps = lambda script, timeout=30: ""                                                           # Windows cannot be asked: nothing flagged, and the record says it was not checked
+        self.assertEqual(ar.power_events(1796260000, 1796260600), ([], False))
+
+    def test_a_q_run_with_a_power_event_is_invalid_and_the_record_says_what_was_checked(self):
+        ar.POWER_CHECK = True
+        ar.power_events = lambda a, b: (["2026-12-03T05:00:00Z Kernel-Power 42: the system is entering sleep"], True)
+        run = {"turns": [turn("A1", 0)]}
+        why = ar.validity(run, "A1", "q", self.scn, 0, 10, 0.0, 0)
+        self.assertIn("power changed during the run", why)
+        self.assertEqual(run["power_events"]["checked"], True)
+        self.assertEqual(len(run["power_events"]["flagged"]), 1)
+        ar.power_events = lambda a, b: ([], True)
+        run = {"turns": [turn("A1", 0)]}
+        self.assertIsNone(ar.validity(run, "A1", "q", self.scn, 0, 10, 0.0, 0))
+        self.assertEqual(run["power_events"], {"checked": True, "flagged": []})
+        ar.power_events = lambda a, b: (_ for _ in ()).throw(AssertionError("a hosted model is not checked against the laptop's event log"))
+        self.assertIsNone(ar.validity({"turns": [hosted(turn("A1", 0), "h")]}, "A1", "h", self.scn, 0, 10, 0.0, 0))
 
 
 class TestCostAndTimings(unittest.TestCase):

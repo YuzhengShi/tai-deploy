@@ -53,7 +53,11 @@ MODELS = ("h", "b", "q")                                 # the cells; `--models 
 HOSTED = ("h", "b", "bmax")                              # z.ai's GLM-5.3-Flash and GLM-5.4 (design D15 as changed on 2026-12-03; bmax = GLM-5.4 at effort max: the pilot's item 15 and the optional cell 2b, never one of
                                                          # MODELS): scenario by scenario, one architecture's n runs in a row, and a price per token. Their thinking cannot be switched off; z.ai's
                                                          # content filter (finish_reason content_filter/sensitive, or HTTP 400 code 1301) is the model's result, a request the API rejects is not
-EFFORT = {"h": "low", "b": "low", "bmax": "max"}         # the reasoning_effort every request of a hosted cell must carry (V3; config.yaml's extra_body holds it, the gateway's log proves what was sent)
+# the thinking setting every request of a hosted cell must carry (V3; config.yaml's extra_body holds it, the gateway's log proves what was sent). D15 (2026-12-03, decided by the design session on the
+# owner's delegation): the main cells h and b run with thinking DISABLED, as the live deployment does (no reasoning_effort, no clear_thinking: there is nothing to preserve); bmax, the best version
+# (cell 2b), with thinking enabled, effort max and clear_thinking false. Until then h and b ran with thinking enabled at effort low (the pilot of 2026-12-03).
+THINKING = {"h": {"type": "disabled"}, "b": {"type": "disabled"}, "bmax": {"type": "enabled", "clear_thinking": False, "effort": "max"}}
+EFFORT = {m: t.get("effort") for m, t in THINKING.items()}      # the reasoning_effort a request must carry; None where thinking is disabled (no such field is sent)
 BILLING = "list-price estimate: the Coding Plan is not billed per token; every money number is the tokens measured times the price list (results/prices-20261203.json)"
 # what the gateway logs about an answered call and about a request, as far as the run's record keeps it (the pilot of 2026-12-03 found `reasoning_chars` and `replay` missing here: the gateway had
 # them, the record did not): `reasoning` is the provider's own count, which on the Coding Plan endpoint includes the answer's tokens when no reasoning text comes back; `reasoning_chars` is the
@@ -241,6 +245,67 @@ def power_state():
     return out[:200] or None
 
 
+POWER_CHECK = os.environ.get("ARCH_POWER_CHECK", "1") != "0"      # a Q run's window is read in the Windows event log (design 8.3); the tests switch it off
+POWER_EVENTS = {    # (provider, event id) -> what it means; any of them inside a Q run makes the run invalid (design 8.3: the laptop slept, the lid closed, the power source changed)
+    ("Microsoft-Windows-Kernel-Power", 42): "the system is entering sleep",
+    ("Microsoft-Windows-Kernel-Power", 107): "the system resumed from sleep",
+    ("Microsoft-Windows-Kernel-Power", 105): "the power source changed (AC or battery)",
+    ("Microsoft-Windows-Kernel-Power", 506): "entering connected standby",
+    ("Microsoft-Windows-Kernel-Power", 507): "leaving connected standby",
+    ("Microsoft-Windows-Kernel-Power", 109): "a kernel-initiated shutdown",
+    ("Microsoft-Windows-Kernel-Power", 41): "the system rebooted without a clean shutdown",
+    ("Microsoft-Windows-Power-Troubleshooter", 1): "the system returned from a low power state",
+    # (Kernel-General 1, "the system time was changed", is NOT in this list: Windows logs it for every small correction of the clock too, and a real jump already shows as drift > 5 s above)
+    ("Microsoft-Windows-Kernel-General", 12): "the operating system started",
+    ("Microsoft-Windows-Kernel-General", 13): "the operating system is shutting down",
+    ("EventLog", 6005): "the event log service started (a boot)",
+    ("EventLog", 6006): "the event log service stopped (a shutdown)",
+    ("EventLog", 6008): "the previous shutdown was unexpected",
+}
+ON_BATTERY = (1, 4, 5)       # Win32_Battery.BatteryStatus: 1 discharging, 4 low, 5 critical (2 is on AC, 3 fully charged, 6-9 charging)
+
+
+def parse_power_events(text):
+    """The events in the PowerShell query's JSON (one object or a list) as [{t, p, id}]; None when the text is not JSON (the log could not be read)."""
+    try:
+        data = json.loads(text)
+    except (ValueError, TypeError):
+        return None
+    if isinstance(data, dict):
+        data = [data]
+    if not isinstance(data, list):
+        return None
+    return [{"t": e.get("t"), "p": e.get("p"), "id": e.get("id")} for e in data if isinstance(e, dict)]
+
+
+def flag_power_events(events):
+    """The events that make a Q run invalid, as 'UTC time provider id: meaning', in time order; every other event of the log is ignored."""
+    out = []
+    for e in events or []:
+        meaning = POWER_EVENTS.get((e.get("p"), e.get("id")))
+        if meaning:
+            out.append("%s %s %s: %s" % (e.get("t"), str(e.get("p")).replace("Microsoft-Windows-", ""), e.get("id"), meaning))
+    return sorted(out)
+
+
+def power_events(t0, t1):
+    """Design 8.3: the Windows System log between two instants (epoch seconds), read for sleep, resume, a power-source change, a clock change and a restart, and the battery status at this moment.
+    Returns (flagged, checked): flagged is a list of what was found, checked is False when the log could not be read (then nothing is flagged and the run's record says so)."""
+    script = ("$s=[DateTimeOffset]::FromUnixTimeSeconds(%d).LocalDateTime; $e=[DateTimeOffset]::FromUnixTimeSeconds(%d).LocalDateTime; "
+              "$ev=Get-WinEvent -FilterHashtable @{LogName='System';StartTime=$s;EndTime=$e} -ErrorAction SilentlyContinue | "
+              "Where-Object { $_.ProviderName -in @('Microsoft-Windows-Kernel-Power','Microsoft-Windows-Power-Troubleshooter','Microsoft-Windows-Kernel-General','EventLog') } | "
+              "Select-Object @{n='t';e={$_.TimeCreated.ToUniversalTime().ToString('o')}},@{n='p';e={$_.ProviderName}},@{n='id';e={$_.Id}}; "
+              "if ($ev) { $ev | ConvertTo-Json -Compress } else { '[]' }") % (int(t0), int(t1))
+    raw = win_ps(script, timeout=60)
+    lines = [l for l in raw.splitlines() if l.strip()]
+    events = parse_power_events(lines[-1]) if lines else None
+    flagged = flag_power_events(events)
+    m = re.search(r'"BatteryStatus":\s*(\d+)', win_ps("(Get-CimInstance Win32_Battery | Select-Object -First 1 BatteryStatus | ConvertTo-Json -Compress)"))
+    if m and int(m.group(1)) in ON_BATTERY:
+        flagged.append("the laptop is on battery (BatteryStatus %s)" % m.group(1))
+    return flagged, events is not None
+
+
 def memory_state():
     """Memory of the laptop and of WSL at this moment (MiB): the local model's server holds about 6.6 GB on Windows and WSL may take up to 7.5 GB of 15, so a block's record says
     how much was free (design 7.7; a laptop that swaps makes the local model's latencies mean something else)."""
@@ -289,6 +354,7 @@ def env_record(block, model, arch):
            # what the thinking and the output cap of this block are (design 9.1 V3): the effort this cell must send (V3 checks every call against it), the effort config.yaml has for the alias, the session's output
            # cap (the same for h, b and bmax), the gateway's own settings (the writers' cap, whether the replayed reasoning is kept) and the clear_thinking line
            "effort": EFFORT.get(model), "effort_in_config": config_value(model, "reasoning_effort"), "clear_thinking_in_config": config_value(model, "clear_thinking"),
+           "thinking": THINKING.get(model), "thinking_type_in_config": config_value(model, "type"),
            # the endpoint the alias is written to in config.yaml (the Coding Plan's, since 2026-12-03), and what the money numbers mean: a list-price estimate, nothing is paid per token
            "api_base_in_config": config_value(model, "api_base"), "billing": BILLING,
            "session_output_cap": int(envd.get("TAI_LLM_MAX_TOKENS") or 8192), "gateway_arch_env": gateway_arch_env(),
@@ -631,9 +697,10 @@ def v3_problem(arch, run, a3_tools):
 
 
 def effort_problem(run, model):
-    """V3 for the hosted models (design 8.5, 9.1): every call of the run, session and writers, was made on this cell's alias with the thinking settings this cell has: thinking enabled, clear_thinking
-    false, reasoning_effort EFFORT[model]. The proof is the `extra_body` the gateway logged for the call as LiteLLM sent it (a missing one is a problem too: the effort could not be checked)."""
-    want = EFFORT.get(model)
+    """V3 for the hosted models (design 8.5, 9.1): every call of the run, session and writers, was made on this cell's alias with the thinking setting this cell has (THINKING[model]): DISABLED for h and
+    b (and then no reasoning_effort and no clear_thinking is sent), enabled with clear_thinking false and reasoning_effort max for bmax. The proof is the `extra_body` the gateway logged for the call as
+    LiteLLM sent it (a missing one is a problem too: the setting could not be checked; the Coding endpoint does not check reasoning_effort itself, so this is the only check)."""
+    want = THINKING.get(model)
     for i, t in enumerate(run.get("turns", [])):
         for c in t.get("gateway_calls", []):
             if c.get("role") not in ("session", "writer"):
@@ -642,10 +709,14 @@ def effort_problem(run, model):
                 return "turn %d: a call went to alias %s, not %s" % (i + 1, c.get("alias"), model)
             eb = c.get("extra_body")
             if not isinstance(eb, dict):
-                return "turn %d: the gateway's record of a %s call has no extra_body: the reasoning effort cannot be checked" % (i + 1, c.get("role"))
+                return "turn %d: the gateway's record of a %s call has no extra_body: the thinking setting and the reasoning effort cannot be checked" % (i + 1, c.get("role"))
             th = eb.get("thinking") if isinstance(eb.get("thinking"), dict) else {}
-            if th.get("type") != "enabled" or th.get("clear_thinking") is not False or eb.get("reasoning_effort") != want:
-                return "turn %d: a %s call carried thinking %s and reasoning_effort %r, this cell is effort %s" % (i + 1, c.get("role"), th, eb.get("reasoning_effort"), want)
+            if want["type"] == "disabled":
+                if th.get("type") != "disabled" or "clear_thinking" in th or eb.get("reasoning_effort") is not None:
+                    return "turn %d: a %s call carried thinking %s and reasoning_effort %r, this cell has thinking disabled (no effort, no clear_thinking)" % (i + 1, c.get("role"), th, eb.get("reasoning_effort"))
+            elif th.get("type") != "enabled" or th.get("clear_thinking") is not want["clear_thinking"] or eb.get("reasoning_effort") != want["effort"]:
+                return "turn %d: a %s call carried thinking %s and reasoning_effort %r, this cell is thinking enabled, clear_thinking %s, effort %s" % (
+                    i + 1, c.get("role"), th, eb.get("reasoning_effort"), want["clear_thinking"], want["effort"])
     return None
 
 
@@ -677,6 +748,11 @@ def validity(run, arch, model, scn, t0, t1, drift, a3_tools):
             return "no container restart between the two turns (criteria 4.4)"
     if drift > 5:
         return "the laptop slept or the clock jumped (drift %.0f s)" % drift
+    if model == "q" and POWER_CHECK:                   # design 8.3: a Q run during which the laptop slept, the lid closed or the power source changed does not count; the Windows event log says
+        flagged, checked = power_events(t0 - 2, t1 + 2)
+        run["power_events"] = {"checked": checked, "flagged": flagged}
+        if flagged:
+            return "the laptop's power changed during the run (Windows event log): %s" % "; ".join(flagged)[:300]
     if model in HOSTED:
         why = effort_problem(run, model)
         if why:

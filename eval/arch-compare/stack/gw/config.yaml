@@ -4,16 +4,17 @@
 #   gateway's `glm` alias uses (eval/litellm/config.yaml), with the experiment's OWN key (the owner types it into ~/tai-arch/keys.env; the live gateway's key is never read or copied).
 #   The plan's quota is SHARED with the live service, so a quota answer stops the batch (arch_run.halt_reason) and the runs go one at a time. The endpoint is written here, as a literal, and
 #   NOT read from keys.env: it is then part of this frozen file, and a stale ZAI_API_BASE line in keys.env cannot send the experiment back to the pay-as-you-go endpoint.
-#   h  the hosted model: GLM-5.3-Flash. Its thinking could NOT be switched off at z.ai's standard endpoint (z.ai's documentation and the API, 2026-12-03: `thinking.type: disabled` is HTTP 400,
-#      code 1210, and reasoning_effort takes low, high or max, max when it is left out); whether the Coding endpoint accepts `disabled` is what results/zai-api-observations-coding-*.md shows. Until that
-#      is read and the owner has decided (D15), it runs with thinking enabled at the lowest effort, `low`: the nearest thing to the live alias's "thinking off"
-#      (eval/litellm/config.yaml `glm`), and the same setting as b, so that the two models differ in the model only.
-#      `clear_thinking: false` is z.ai's "preserved thinking" (the docs: thinking-mode): the reasoning of earlier assistant turns stays in the context and the client must send the
-#      complete reasoning_content back (the gateway does not strip it: arch_callbacks.py). It is the DEFAULT on GLM-5.4 and not on GLM-5.3-Flash at the standard endpoint, so it is written
-#      for both: the same setting on both models. (The same page: "thinking blocks should be explicitly preserved and returned together with the tool results" in a tool loop.)
-#   b  the second hosted model, the highest one z.ai lists for the owner's key: GLM-5.4 (same key, same endpoint, same protocol, same settings as h; the owner has no Anthropic API, so the
-#      Claude Opus 5.5 of the first design was dropped on 2026-12-03). Its effort is a line below: `low` like h; `max` is the model's own default and z.ai's recommendation.
-#   bmax  GLM-5.4 at effort `max`, for the pilot's item 15 and the optional cell "2b" of the design (A3 x B-max); never part of the main cells.
+#   THINKING (2026-12-03, D15, decided by the design session on the owner's delegation): the main cells h and b run with thinking DISABLED, as the live `glm` alias does (eval/litellm/config.yaml),
+#   so that the 2x2 differs in the model only. The Coding endpoint accepts it on both models and then returns no reasoning text (results/zai-api-observations-coding-20261203.md); at z.ai's standard
+#   endpoint it is HTTP 400, code 1210. No reasoning_effort and no clear_thinking are sent to h and b: with thinking off there is nothing to preserve or to send back. (Until this change h and b ran
+#   with thinking enabled at effort `low`, clear_thinking false: the pilot of 2026-12-03, results/pilot-report-20261203.md.)
+#   h  the hosted model: GLM-5.3-Flash, thinking disabled.
+#   b  the second hosted model, the highest one z.ai lists for the owner's key: GLM-5.4 (same key, endpoint, protocol and settings as h; the owner has no Anthropic API, so the Claude Opus 5.5 of the
+#      first design was dropped on 2026-12-03), thinking disabled.
+#   bmax  GLM-5.4 with thinking ENABLED at effort `max`, clear_thinking false: the BEST VERSION, the cell "2b" of the design (A3 x B-max, the full 70, tier 1, after the 2x2); never part of the 2x2.
+#      `clear_thinking: false` is z.ai's "preserved thinking" (the docs: thinking-mode): the reasoning of earlier assistant turns stays in the context and the client sends the complete
+#      reasoning_content back with the tool results (the gateway does not strip it: arch_callbacks.py). The Coding endpoint does not check reasoning_effort (a made-up value answers 200), so V3 relies
+#      on the extra_body the gateway logs for every call.
 #   q  Qwen3-4B-Instruct-2507 Q4_K_M on the owner's laptop (llama.cpp b12061, Vulkan), the weak-model experiment's W2: waits of an hour (a cold 24k-token prompt takes ~15 min there).
 # No fallback leads anywhere: a failure is logged as it happened, and nothing is retried here (num_retries 0).
 model_list:
@@ -24,9 +25,7 @@ model_list:
       api_key: os.environ/ZAI_API_KEY
       extra_body:
         thinking:
-          type: enabled
-          clear_thinking: false
-        reasoning_effort: low
+          type: disabled
   - model_name: h-writer
     litellm_params: *zai_flash
   - model_name: b
@@ -36,9 +35,7 @@ model_list:
       api_key: os.environ/ZAI_API_KEY
       extra_body:
         thinking:
-          type: enabled
-          clear_thinking: false
-        reasoning_effort: low
+          type: disabled
   - model_name: b-writer
     litellm_params: *zai_top
   - model_name: bmax

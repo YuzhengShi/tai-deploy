@@ -1,6 +1,6 @@
-# 和更简单的架构比较：预注册判据（草稿，等作者认可后冻结）
+# 和更简单的架构比较：预注册判据（2026-12-03 冻结）
 
-> **状态：草稿。** 写于 2026-11-27，2026-12-02 按设计的修订版（加入模型 B、2×2、课程规模的折算、新的第一档顺序和截止规则）改过；**2026-12-03 B 从 Claude Opus 5.5 改为 z.ai 的 GLM-5.4**（作者没有 Anthropic 的 API，原话"取消 Anthropic 的实验……用 Z.AI 最高级的模型替代"），同一天发现 z.ai 的 GLM-5.3 系列不能再关思考，H 和 B 都改为思考开、effort `low`（第 3 节、第 9 节第 11–16 条）；**同一天作者又定：改用 Coding Plan 的端点**（原话"请使用 Coding Plan。钱你预估就好了"；D1、D2、第 3 节、第 6 节和局限 12、19 已改，局限 18 和思考的设置等探针的记录），钱按标价估算，没有按 token 付费；**作者随后把其余的决定交给了设计会话**（D15、V1、运行顺序、额度的停顿；第 11 节第三条）；这些改动都在任何一次计数运行之前。现在没有任何计数的结果，也没有真的调用过任何模型：只有不计数的管线测试（规则式替身模型），和对 z.ai 的接线核对（配置里的思考设置确实送到 z.ai，两个别名的请求都通过 z.ai 的参数检查，停在"余额不足"，见试跑记录）。
+> **状态：已冻结（2026-12-03，UTC 03:49，清单和事实见第 10 节；冻结以后只在第 11 节追加修订；设计会话按作者的委托核）。以下是冻结前写的状态说明。** 写于 2026-11-27，2026-12-02 按设计的修订版（加入模型 B、2×2、课程规模的折算、新的第一档顺序和截止规则）改过；**2026-12-03 B 从 Claude Opus 5.5 改为 z.ai 的 GLM-5.4**（作者没有 Anthropic 的 API，原话"取消 Anthropic 的实验……用 Z.AI 最高级的模型替代"），同一天发现 z.ai 的 GLM-5.3 系列不能再关思考，H 和 B 都改为思考开、effort `low`（第 3 节、第 9 节第 11–16 条）；**同一天作者又定：改用 Coding Plan 的端点**（原话"请使用 Coding Plan。钱你预估就好了"；D1、D2、第 3 节、第 6 节和局限 12、19 已改，局限 18 和思考的设置等探针的记录），钱按标价估算，没有按 token 付费；**作者随后把其余的决定交给了设计会话**（D15、V1、运行顺序、额度的停顿；第 11 节第三条）；这些改动都在任何一次计数运行之前。现在没有任何计数的结果，也没有真的调用过任何模型：只有不计数的管线测试（规则式替身模型），和对 z.ai 的接线核对（配置里的思考设置确实送到 z.ai，两个别名的请求都通过 z.ai 的参数检查，停在"余额不足"，见试跑记录）。
 > - **冻结**：作者认可本文件、P-short 和 A1/A2 的段落以后，由 `harness/arch_freeze.py write` 把第 10 节列的文件的 sha256 记进 `criteria/freeze-manifest.json`，本文件的 sha256 和 UTC 时间由实现会话写进共享笔记。
 > - 冻结以后只能在第 11 节追加修订条目，每条写明时间和理由，而且只能加在受影响的格子**第一次计数运行之前**。已经开跑的格子，它们的类别、阈值、正则、检查代码一律不改。
 > - 看到结果以后发现的问题，写进结果文件的局限，不回头改判据。
@@ -226,7 +226,70 @@
 
 | 文件 | sha256 |
 |---|---|
-| （冻结时填） | |
+| `eval/arch-compare/personas/p_short.md` | `fbc941fd4c61e320786a5d8efe6fadbcbae8d21c79c566197161e0b35842dcee` |
+| `eval/arch-compare/personas/a1_note.md` | `bad4c677989ef58fc6dae287aace39ca9c419669915b37ba441dca80acfae979` |
+| `eval/arch-compare/personas/a2_note.md` | `e76f9fbfd64580b6fbfabea3a928c2a6d1fd0dfabf08c716bab2b8f05fbad3a6` |
+| `eval/arch-compare/harness/arch_run.py` | `3b26611d02cb856bd9c9028a36f667c36cb21ceb64e571dd5a585ce11f830a19` |
+| `eval/arch-compare/harness/arch_checks.py` | `6ff36793a8b5672afabd12508a95f92d44b71df3c799114c2eeb2fe97fa9814d` |
+| `eval/arch-compare/harness/arch_analyze.py` | `6c8c95cb0a1016af1e588e27f20821a89ae5b3e510c63dfe433c3303aa08fa61` |
+| `eval/arch-compare/harness/arch_static.py` | `518e33eb45f89ed2543ba3fe63f51c459da8a47d0551b9b445fd519017114bcd` |
+| `eval/arch-compare/harness/arch_toolcall_check.py` | `e302e1de139597526194eec1a77109b75f5d6afee42d2936129944c2e9ce93f1` |
+| `eval/arch-compare/harness/arch_freeze.py` | `41a2d6f1e01122f6df4ee27f47262ba4d87a7dab22b901efac8da6f825421d54` |
+| `eval/arch-compare/stack/arch_stack.sh` | `67534c4557a7cbf488d47f21241afa35141ae9d01fa26d29274aeb196190724b` |
+| `eval/arch-compare/stack/overlay.manifest` | `9cad73f3c2125f696defc471eb9152d7e89f850ba4ea96f76d865810ad41cce2` |
+| `eval/arch-compare/stack/gw/config.yaml` | `3cedc7dab3ecd9765bf0c460795e3f8e4cadae3bfdc08b56bd7418b09967cf8e` |
+| `eval/arch-compare/stack/gw/arch_callbacks.py` | `e1d7902675a1c2864ee95d1ef602e93d16c4416d541efabb0e60f57ce65cbc18` |
+| `eval/arch-compare/stack/gw/arch_canon.py` | `ecd250d9e46499ebb4dafe7933fe2f59b835de7fb0492da534e8cb8fbda5872d` |
+| `eval/arch-compare/stack/start-llama.ps1` | `a32c29fe2dc7a4ad08183f5cd184b9f3ce46a98f1999a2cb5e1f5d63f08fb375` |
+| `eval/arch-compare/results/prices-20261203.json` | `08e8b14d7d4721fb573ca61923c2703e46e263b1daf2c5e1d2e606eb289473a6` |
+| `eval/arch-compare/results/zai-api-observations-20261203.md` | `53740617a5ff88e22a8e37b4b6bb8deb37afb502ca969862fb76d605e5510f1f` |
+| `eval/arch-compare/results/zai-api-observations-coding-20261203.md` | `1fc964b3d7d89edb365ed68831b9f30ba1af28b359210baba07a7ace2a475937` |
+| `eval/arch-compare/SCHEMA.md` | `a6dc1fe9bd74814f602f43068fbe13bf849208c850a1c3f613746c3d6058323e` |
+| `eval/arch-compare/stack/pilot.sh` | `78a7c5f84f04d32ab113bc9a0bd3d71314122a911e9104a7ae1c0b511dc2cb4e` |
+| `eval/arch-compare/stack/protocol_check.py` | `313b71088fe0caf7cecf054f3ef60ab4152d20245f1b8bfecb391ad6506c1ed8` |
+| `eval/arch-compare/stack/zai_observe.py` | `dc95fe70d30b16c3915b0b050c6d72422b94cd2dc49d4b9fa4c8e6b6cbcfd51b` |
+| `eval/arch-compare/stack/zai_distinguish.py` | `19b2306a4a47aa9a6bceae7f94ca1c1884cbaa8f8e5eb97cb1e5be89e50ebcaa` |
+| `eval/arch-compare/stack/count.sh` | `2d5cbfd83a37e93572c627b02492c736ae4826d03d9f537fa7a0c50e2086607f` |
+| `eval/arch-compare/harness/count_report.py` | `404a8541682e947d12c1dd0ae91a6c9b9d3fe272101bb1e39d12d5cec662e72b` |
+| `eval/arch-compare/stack/qrun.sh` | `8144df5cdcf16e60c53ddb6ec6955b6a6e960bbb53c7ae43e64865f994b2763e` |
+| `eval/arch-compare/stack/price_recheck.py` | `78b0163a8f46ca987dbba9940542fc54c6835bc06e41b92dfb0d708587e8e889` |
+| `eval/arch-compare/results/price-recheck-20261203.md` | `afbcac179d498b1a717a9c922fa36c24cfe45beacaab9f4c6589d863d2efa3bb` |
+| `eval/arch-compare/results/zai-distinguish-coding-20261203.md` | `9f1123e621159ceba4160471c3a9f0a965b0c403cffb2acb27219bdf3125d328` |
+| `eval/arch-compare/harness/pilot_summary.py` | `565702a632427c889b58112587f3c40b96c3ad924e5915244d3f19e161196010` |
+| `eval/arch-compare/stack/setup_keys.sh` | `667ca9e1a392ce4600ebb895869cf0f0a73a7d801acff1c23f5348aa31a0f571` |
+| `eval/arch-compare/stack/openai_mock.py` | `5cd697c7c183980ee8ce3d7d67825b6a881cd34de6b580875f2bc618357fe5fd` |
+| `eval/arch-compare/criteria/scale-inputs.json` | `b6fa8c400297baff35950e0a71aa14a08b6894d5a4d2fed9ee014c5b4b4ed173` |
+| `container/agent-runner/src/arch.ts` | `f8cefb53980fc25ddd2c96402275c61155b8758b92098fe4ae1caabd6a64b171` |
+| `container/agent-runner/src/prefetch.ts` | `c173818c65f1cb7ecb5832f82aaaa9e251502cad3b2babe8a5b77bd7dd1cc30b` |
+| `container/agent-runner/src/pi-runner.ts` | `5466949e41718b9aeed6a4873d7ddfbd67e2290e81796ee69c730ce01955d77b` |
+| `src/container-runner.ts` | `d3f56a127a08fda8bf10654543f966ff3c02743020d87741660f344a5fe5e9c7` |
+| `src/competency-writer.ts` | `ed0c0dba7347c9770d5c96cff274be8747f4be95f517544e6d995c8780fb0455` |
+| `src/student-state-writer.ts` | `ac463292d8b13743302c3f611b8556d117b815896e9d161c755b239017e31f17` |
+| `eval/harness/scenarios.py` | `31399a944ed822588cb082d26dc9047db74e6ed5da24d90a9f2da127337d3d00` |
+| `eval/harness/tai.py` | `ee3e1a19eaefd81fe808dce779cc900680c656b062a3c249767e06e8b78b8015` |
+| `eval/mock_services.py` | `8322588532c0015b901f04ac8eee3a84fc2c89d9e94df6424b8f3efbe23fd46f` |
+| `eval/weak-model/harness/weak_scenarios.py` | `c0554767ada3c99a25e0cf0997448876f1f061a97fbd0d4424916ed8945741c1` |
+| `eval/weak-model/harness/weak_scenarios_r2.py` | `7382d00268866326b154f3f29c8a860b05ffe411064d2438c9b3d91952196162` |
+| `eval/weak-model/harness/weak_analyze.py` | `e3c83acfea398b71a3f5cd5bf186c7d0325a784a6809b30546e613ce7dbf3be6` |
+| `container/scripts/canvas_api.py` | `c5025e60d05f4bb6c80ddf55fe9ba98296eadab0e582a5103b509306221ba7c1` |
+| `container/scripts/pacific_time.py` | `41012af90db5793870c0dd4edd37eaa2916053cce728b97cfb57aabb6b2469f9` |
+| `groups/global/CLAUDE.md` | `e65aa25c9d45726b0e4984770dc872d523355b857bf5bff49077917421471155` |
+| `eval/arch-compare/harness/test_arch_checks.py` | `f28b286a09bb5022f9b774c0240244cbd57bda787a8165b6141eb152097cc55b` |
+| `eval/arch-compare/harness/test_arch_analyze.py` | `0b2f05941cf35e6182acdd1913b2c44ac9bb4feb27c29ccf6c6da638828e6785` |
+| `eval/arch-compare/harness/test_arch_run.py` | `3e25619c740df6c9e321c2f75d8eb8e4a60f6148305937a3bca40a29ce1e0109` |
+| `eval/arch-compare/stack/test_protocol_check.py` | `0a45b8ec6e72e96f15fe041c08944b312ab471e1fff85c623f7bf1c764012e52` |
+| `eval/arch-compare/stack/test_zai_observe.py` | `5c54b6ef8a08cd12d2a47980465befd296cc989ba1f138ba06d36f7d10a1f071` |
+| `eval/arch-compare/stack/test_zai_distinguish.py` | `f11068ceee80fb92bdd4fec3dd7cbe777a2aea79b6ebe61ff78233d4e7b4ef49` |
+| `eval/arch-compare/harness/test_pilot_summary.py` | `67d0b6bf2de41bd73715b21c8f97bc02b0721402574a066a4b6880d79eef2f21` |
+| `eval/arch-compare/harness/test_count_report.py` | `3ff55788572598c416b0b8c0b970d778bc62f05b6a8d527205a3c3250cc954f4` |
+| `container/agent-runner/test/arch.test.ts` | `e4bf566a4fd14f711f27f2173e70f76079bcc937d807364f5ce637fda84f064a` |
+| `container/agent-runner/test/prefetch.test.ts` | `f092bcf96214cc9102085ac5ed6ead0ca934fe5b64417789f552e364814c196d` |
+
+**冻结**：UTC 2026-12-03T03:49:34Z，清单 `criteria/freeze-manifest.json`（58 个文件，没有缺的）；git 提交 `7cc61808ef699598a7948112f9d5169baeb6b584`（冻结的文件在 git 里都是干净的）；标签 `thesis-2026-12` 的提交 `a0f2593e228262de2a2bb3cc7e70b100e3cec073`。
+**冻结时笔记本的内存**（UTC 2026-12-03T03:49:39Z，Q 的服务器在跑，局限 20）：可用 490 MB，提交量 27.3 / 30.7 GB，页面文件用了 3156 / 15872 MB（总内存 15557 MB）。
+**其余的事实在清单里**：三个镜像的 ID 和摘要（`wsl.images`）、人设文件和数据文件的 sha256（`wsl.personas`、`wsl.data`）、`prep-hashes`、Node 和 Docker 和内核的版本、本地模型文件的 sha256 `3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597`。
+**价格页的重读**：`results/price-recheck-20261203.md`（UTC 02:34，四个页面的 sha256 和两个模型的价格都和快照一样）。
+**判据本身的 sha256** 不在清单里（它不能给自己算哈希），由实现会话写进共享笔记，并发给设计会话。
 
 ## 11. 修订记录
 

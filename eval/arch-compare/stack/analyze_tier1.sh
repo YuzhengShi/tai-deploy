@@ -24,8 +24,18 @@ echo "output: $OUT"
 echo "records: $(sha256sum "$RES/arch-main.jsonl")" | tee "$OUT/records.sha256"
 STATS=()
 [ -s "$RES/stats-main.jsonl" ] && STATS=(--stats "$RES/stats-main.jsonl")
+# the price list the analysis reads: the frozen one, plus an entry for the cell 2b ("bmax" is GLM-5.4 at the same list price as "b": arch_run.run_cost gives it b's prices; the analysis looks prices up by the model alias and
+# would otherwise price 2b at zero). The frozen file is not touched; the derived one is kept beside the outputs and named in the report.
+python3 -B - "$W/prices.json" "$OUT/prices.json" <<'PY'
+import json, sys
+p = json.load(open(sys.argv[1], encoding="utf-8"))
+if "bmax" not in p and "b" in p:
+    p["bmax"] = dict(p["b"])
+json.dump(p, open(sys.argv[2], "w", encoding="utf-8"), indent=1, sort_keys=True)
+PY
+echo "prices for the analysis: $OUT/prices.json (the frozen list plus bmax = b)"
 ( cd "$H" && python3 -B arch_static.py --results "$RES/arch-main.jsonl" "${STATS[@]}" --out "$OUT/static.json" ) > "$OUT/static.log" 2>&1 && echo "static.json written" || { echo "arch_static.py failed: see $OUT/static.log"; tail -n 5 "$OUT/static.log"; }
-( cd "$H" && python3 -B arch_analyze.py "$RES/arch-main.jsonl" --tag main --tier 1 --prices "$W/prices.json" --a3-tools 32 --static "$OUT/static.json" --boot "$BOOT" --out "$OUT/analysis" --json "$OUT/analysis.json" --quiet ) > "$OUT/analyze.log" 2>&1 \
+( cd "$H" && python3 -B arch_analyze.py "$RES/arch-main.jsonl" --tag main --tier 1 --prices "$OUT/prices.json" --a3-tools 32 --static "$OUT/static.json" --boot "$BOOT" --out "$OUT/analysis" --json "$OUT/analysis.json" --quiet ) > "$OUT/analyze.log" 2>&1 \
   && echo "analysis written: $OUT/analysis (report.txt and the csv and svg files)" || { echo "arch_analyze.py failed: see $OUT/analyze.log"; tail -n 8 "$OUT/analyze.log"; }
 for m in $(python3 -B - "$RES/arch-main.jsonl" <<'PY'
 import json, sys

@@ -1,0 +1,40 @@
+12 run attempts in arch-pilotoff.jsonl
+(0 fields, reasoning_chars and replay, filled in memory from the gateway log: these records predate them)
+MONEY = LIST-PRICE ESTIMATE: the Coding Plan is not billed per token; every $ below is the tokens measured times the price list (results/prices-20261203.json)
+
+model  arch scenario               try valid     wait s | calls  med s       in   cached    out  think thinkch |  len block replay    |   $cache $nocache
+b      A1  s4_deadline_grade        0 valid       37.4 |     1   11.3     3820        0     97     95       0 |    0     0 keep 0/1  |   0.0058   0.0058
+b      A1  s6_code_review           0 valid       35.5 |     1    9.3     5159        0    179    176       0 |    0     0 keep 0/1  |   0.0080   0.0080
+b      A1  s9b_run_code_2turns      0 valid       44.5 |     2    4.1    10650        0    367    362       0 |    0     0 keep 0/2  |   0.0165   0.0165
+b      A3  s4_deadline_grade        0 valid       48.6 |     3    9.7    79226    71936    191    187       0 |    0     0 keep 0/3  |   0.0297   0.1118
+b      A3  s6_code_review           0 valid       66.8 |     4   10.2   107582   100608    391    385       0 |    0     0 keep 0/4  |   0.0376   0.1523
+b      A3  s9b_run_code_2turns      0 valid       48.7 |     3    5.5    76385    70912    465    295     371 |    0     0 keep 0/3  |   0.0281   0.1090
+h      A1  s4_deadline_grade        0 valid       29.3 |     1    3.2     3819        0    115     59      97 |    0     0 keep 0/1  |   0.0006   0.0006
+h      A1  s6_code_review           0 valid       30.8 |     1    4.4     5161        0    315    215     572 |    0     0 keep 0/1  |   0.0009   0.0009
+h      A1  s9b_run_code_2turns      0 valid       41.2 |     2    3.2    10748        0    596    175     563 |    0     0 keep 1/2  |   0.0019   0.0019
+h      A3  s4_deadline_grade        0 valid       38.5 |     3    3.5    73593    47616    171    112      73 |    0     0 keep 0/3  |   0.0054   0.0111
+h      A3  s6_code_review           0 valid       41.6 |     4    4.0    98602    70976    570    304     971 |    0     0 keep 3/4  |   0.0066   0.0151
+h      A3  s9b_run_code_2turns      0 valid       44.0 |     3    3.9    76580    70976    552    293     401 |    0     0 keep 2/3  |   0.0032   0.0118
+
+per model cell (all attempts):
+model  arch  runs  valid |  calls  med s       in   cached     out   think  thinkch |  len block | replay with reasoning |   $cache $nocache | $/run
+b      A1      3      3 |      4    6.7    19629        0     643     633        0 |    0     0 | 0 of 4 requests          |   0.0303   0.0303 | 0.0101
+b      A3      3      3 |     10    8.6   263193   243456    1047     867      371 |    0     0 | 0 of 10 requests          |   0.0955   0.3731 | 0.0318
+h      A1      3      3 |      4    3.4    19728        0    1026     449     1232 |    0     0 | 1 of 4 requests          |   0.0035   0.0035 | 0.0012
+h      A3      3      3 |     10    3.9   248775   189568    1293     709     1445 |    0     0 | 5 of 10 requests          |   0.0152   0.0380 | 0.0051
+
+think = the provider's own count of thinking tokens when its usage object gives one (summed over the calls that did); '-' means it did not.
+thinkch = the characters of reasoning text the answers actually carried (about 4 per token). On the Coding Plan endpoint the provider's count can include the ANSWER's tokens when no reasoning text comes
+back (probe of 2026-12-03: reasoning_tokens 2 of 3 with thinking disabled, 32 of 33 after a tool result at effort low), so thinkch is the one that says whether the model thought.
+== gateway log, alias h (10:31-10:48 local = 02:31-02:48 UTC)
+answered calls in the window: 26
+h            session  calls  14 | with reasoning text   9 | chars   1647 (max   476) | provider reasoning tokens   572 of out  1088 | no reasoning_chars field 0
+h-writer     writer   calls  12 | with reasoning text   6 | chars   1030 (max   312) | provider reasoning tokens   586 of out  1231 | no reasoning_chars field 0
+finish reasons: {'stop': 20, 'tool_calls': 6}
+session call seconds: n 14, min 2.7, median 3.8, p90 4.9, max 6.6
+== gateway log, alias b (10:31-10:48 local = 02:31-02:48 UTC)
+answered calls in the window: 26
+b            session  calls  14 | with reasoning text   0 | chars      0 (max     0) | provider reasoning tokens   768 of out   782 | no reasoning_chars field 0
+b-writer     writer   calls  12 | with reasoning text   2 | chars    371 (max   252) | provider reasoning tokens   732 of out   908 | no reasoning_chars field 0
+finish reasons: {'stop': 20, 'tool_calls': 6}
+session call seconds: n 14, min 3.1, median 9.3, p90 11.3, max 16.6

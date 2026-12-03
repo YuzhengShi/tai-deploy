@@ -23,7 +23,10 @@ Three models (design 6): **H** GLM-5.3-Flash (z.ai, at the GLM Coding Plan endpo
 | `stack/gw/` | the scratch gateway: `config.yaml` (two aliases per model, so the writers' calls are told from the session's; the thinking settings of the two hosted models are its `extra_body`), `arch_callbacks.py` (roles, request anatomy, usage in full: cached and reasoning tokens, finish reason; the writers' output cap raised for the models that always think), `arch_canon.py` (the weak-model experiment's fixed tool order) |
 | `stack/openai_mock.py` | a rule-based stand-in model with known behaviour, for the plumbing pass; never a cell |
 | `stack/protocol_check.py`, `test_protocol_check.py` | design 8.5 item 12 (the protocol comparison), now a plain sameness check: the same architecture on H and on B is shown the same system prompt and tool definitions (compares the gateway's captured requests, text against text; it was written for B = Claude Opus 5.5, whose requests had another format) |
-| `stack/pilot.sh` | the real-model pilot of design 8.5 (probe, H, B, protocol, report), run after the key is typed (the owner's own; it must be able to call the Coding Plan endpoint) and P-short is approved; `evidence` first |
+| `stack/pilot.sh` | the real-model pilot of design 8.5 (evidence, probe, h, distinguish, b, bmax, protocol, report), run after the key is typed (the owner's own; it must be able to call the Coding Plan endpoint) and P-short is approved; `evidence` first; `b` needs a DIFFERENT verdict from `distinguish` |
+| `stack/zai_observe.py`, `stack/zai_distinguish.py` | verbatim records of what the Coding Plan endpoint answers (`results/zai-api-observations-coding-<date>.md`: the key, thinking disabled, effort, clear_thinking, cache, stream) and the gate before the B block: do the two model names answer differently (`results/zai-distinguish-coding-<date>.md`) |
+| `stack/count.sh` | the COUNTED runs of tier 1 on the hosted models (`guard`, `h`, `b`, `bmax`, `summary`), only after the freeze: it restarts the gateway, checks the freeze manifest (`harness/arch_freeze.py check --wsl`), the gateway's copies and the price list, prints its start and end in UTC, and stops the whole batch on any quota answer |
+| `results/pilot-report-20261203.md` | the pilot's report (45 runs: H 24, B 18, bmax 3), with `pilot-summary-20261203.txt` (the per-run and per-cell numbers) |
 | `stack/start-llama.ps1`, `setup_keys.sh` | the local model's server (Windows side) and the z.ai key of the two hosted models (typed by the owner into a hidden prompt) |
 | `personas/` | `p_short.md` (the short persona), `a1_note.md`, `a2_note.md`; `prep` composes `A0.md`..`A3.md` from them and the tag's own persona |
 | `harness/arch_run.py` | the runner: saves raw observations |
@@ -43,8 +46,10 @@ The code is `thesis-2026-12` (a0f2593) plus the overlay. The overlay is eight fi
 bash stack/arch_stack.sh prep && bash stack/arch_stack.sh build && bash stack/arch_stack.sh images all
 bash stack/arch_stack.sh mocks && bash stack/arch_stack.sh gateway && bash stack/arch_stack.sh model mock
 python3 harness/arch_run.py run --tag plumb --pilot --models mock        # the plumbing pass: no model is paid for
-bash stack/setup_keys.sh                                                  # the owner types the z.ai key; then: bash stack/pilot.sh probe | h | b | protocol | report
+bash stack/setup_keys.sh                                                  # the owner types the z.ai key; then: bash stack/pilot.sh evidence | probe | h | distinguish | b | bmax | protocol | report
 python3 harness/arch_analyze.py results/arch-pilot.jsonl --tag pilot --prices ~/tai-arch/prices.json
+python3 harness/arch_freeze.py write --wsl                                # the freeze (design 8.4): sha256 of everything frozen, into criteria/freeze-manifest.json
+bash stack/count.sh h && bash stack/count.sh b                            # the counted runs of tier 1 on the hosted models, one at a time; --resume after a halt
 ```
 
-The nothing-counted pilot is for finding problems only (design 8.5). Counted runs start only after the criteria, the checks and the analysis are frozen with their checksums (design 8.4).
+The nothing-counted pilot is for finding problems only (design 8.5). Counted runs start only after the criteria, the checks and the analysis are frozen with their checksums (design 8.4); `count.sh` refuses to start without a manifest that still matches.

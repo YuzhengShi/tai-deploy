@@ -16,6 +16,8 @@ import time
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 WSL = ["wsl", "-d", "Ubuntu-24.04-D", "-u", "yuzheng", "--", "bash", "-c"]
+IN_WSL = bool(os.environ.get("WSL_DISTRO_NAME"))                    # started inside the owner's WSL: no `wsl` command to call, and the Windows drive is /mnt/d
+GGUF = "/mnt/d/tai-local-llm/models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf" if IN_WSL else r"D:\tai-local-llm\models\Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
 
 # what is frozen, relative to the repository root
 FROZEN = [
@@ -25,7 +27,7 @@ FROZEN = [
     "eval/arch-compare/stack/arch_stack.sh", "eval/arch-compare/stack/overlay.manifest", "eval/arch-compare/stack/gw/config.yaml", "eval/arch-compare/stack/gw/arch_callbacks.py",
     "eval/arch-compare/stack/gw/arch_canon.py", "eval/arch-compare/stack/start-llama.ps1", "eval/arch-compare/results/prices-20261203.json", "eval/arch-compare/results/zai-api-observations-20261203.md", "eval/arch-compare/results/zai-api-observations-coding-20261203.md", "eval/arch-compare/SCHEMA.md",
     # the pilot script and the sameness check of the two hosted models' requests, the key script, the assumptions of the course-scale conversion (D16: placeholders until the owner gives them)
-    "eval/arch-compare/stack/pilot.sh", "eval/arch-compare/stack/protocol_check.py", "eval/arch-compare/stack/zai_observe.py", "eval/arch-compare/stack/zai_distinguish.py", "eval/arch-compare/results/zai-distinguish-coding-20261203.md", "eval/arch-compare/harness/pilot_summary.py",
+    "eval/arch-compare/stack/pilot.sh", "eval/arch-compare/stack/protocol_check.py", "eval/arch-compare/stack/zai_observe.py", "eval/arch-compare/stack/zai_distinguish.py", "eval/arch-compare/stack/count.sh", "eval/arch-compare/results/zai-distinguish-coding-20261203.md", "eval/arch-compare/harness/pilot_summary.py",
     "eval/arch-compare/stack/setup_keys.sh", "eval/arch-compare/stack/openai_mock.py",
     "eval/arch-compare/criteria/scale-inputs.json",
     # the overlay on the tag's code
@@ -49,8 +51,18 @@ def sha256_file(path):
 
 
 def wsl(cmd, timeout=120):
-    r = subprocess.run(WSL + [cmd], capture_output=True, text=True, timeout=timeout)
+    argv = ["bash", "-c", cmd] if IN_WSL else WSL + [cmd]          # from inside the owner's WSL the WSL-side facts are read locally (the counted-run driver checks the freeze from there)
+    r = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
     return (r.stdout + r.stderr).strip()
+
+
+def git(repo, *args):
+    """git's stdout, or None when git could not answer (a worktree made on Windows has a Windows path in its .git file that WSL's git cannot follow): unknown is never reported as clean."""
+    try:
+        r = subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True)
+    except OSError:
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
 
 
 def collect(repo, use_wsl):
@@ -59,12 +71,10 @@ def collect(repo, use_wsl):
         path = os.path.join(repo, rel)
         files[rel] = sha256_file(path) if os.path.exists(path) else None
     out = {"schema": "arch-compare-freeze/1", "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "files": files}
-    try:
-        out["git"] = subprocess.run(["git", "-C", repo, "log", "-1", "--format=%H %s"], capture_output=True, text=True).stdout.strip()
-        out["tag_commit"] = subprocess.run(["git", "-C", repo, "rev-parse", "thesis-2026-12^{commit}"], capture_output=True, text=True).stdout.strip()
-        out["git_clean_for_frozen"] = subprocess.run(["git", "-C", repo, "status", "--porcelain", "--"] + FROZEN, capture_output=True, text=True).stdout.strip() == ""
-    except OSError:
-        pass
+    out["git"] = git(repo, "log", "-1", "--format=%H %s")
+    out["tag_commit"] = git(repo, "rev-parse", "thesis-2026-12^{commit}")
+    status = git(repo, "status", "--porcelain", "--", *FROZEN)
+    out["git_clean_for_frozen"] = None if status is None else status == ""        # None = git could not say
     if use_wsl:
         out["wsl"] = {
             "prep_hashes": wsl("cat ~/tai-arch/prep-hashes.txt"),
@@ -74,8 +84,7 @@ def collect(repo, use_wsl):
             "node": wsl("~/tai-arch/node/bin/node --version"), "docker": wsl("docker --version"), "kernel": wsl("uname -srm"),
             "llama_model": "see D:/tai-local-llm/models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf (sha256 below)",
         }
-        gguf = r"D:\tai-local-llm\models\Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
-        out["llama_gguf_sha256"] = sha256_file(gguf) if os.path.exists(gguf) else None
+        out["llama_gguf_sha256"] = sha256_file(GGUF) if os.path.exists(GGUF) else None
     return out
 
 
@@ -104,7 +113,12 @@ def main():
         missing = [r for r, h in manifest["files"].items() if h is None]
         sys.exit(1 if missing else 0)
     if cmd == "check":
-        saved = json.load(open(get("--manifest", os.path.join(repo, "eval/arch-compare/criteria/freeze-manifest.json")), encoding="utf-8"))
+        manifest_path = get("--manifest", os.path.join(repo, "eval/arch-compare/criteria/freeze-manifest.json"))
+        if not os.path.exists(manifest_path):
+            print("no manifest at %s: nothing has been frozen yet" % manifest_path)
+            sys.exit(1)
+        with open(manifest_path, encoding="utf-8") as f:
+            saved = json.load(f)
         now = collect(repo, use_wsl)
         diffs = [(r, saved["files"].get(r), now["files"].get(r)) for r in sorted(set(saved["files"]) | set(now["files"])) if saved["files"].get(r) != now["files"].get(r)]
         if use_wsl and "wsl" in saved:

@@ -89,7 +89,7 @@ need_gate() {   # need_gate WHAT GATE_FILE OK_FILE PASSED_FILE: the previous blo
 
 reconcile_note() {   # reconcile_note STEP MODEL: the records against the gateway log (harness/reconcile_calls.py reads only): the lines that matter are printed, the whole list is saved beside the gate file
   local s="$1" m="$2"
-  ( cd "$HARNESS" && python3 -B reconcile_calls.py "$OUT" --model "$m" --gateway "$W/logs/gateway.jsonl" --prices "$W/prices.json" --out "$RESULTS/reconcile-t2-after-$s.txt" | grep -E "^model |DUPLICATE|MISSED|CROSS-RUN|NOT IN LOG|NET of" ) || echo "(the reconciliation did not run)"
+  ( cd "$HARNESS" && python3 -B reconcile_calls.py "$OUT" --model "$m" --gateway "$W/logs/gateway.jsonl" --prices "$W/prices.json" --out "$RESULTS/reconcile-t2-after-$s.txt" | grep -E "^model |DUPLICATE|MISSED|CROSS-RUN|CROSS-TURN|NOT IN LOG|RESENT|OVERLAP|STUDENT WAIT|NET of|^    (h|b|bmax|q) +A" ) || echo "(the reconciliation did not run)"
   echo "the whole reconciliation: $RESULTS/reconcile-t2-after-$s.txt"
 }
 

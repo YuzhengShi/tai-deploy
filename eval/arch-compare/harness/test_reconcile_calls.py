@@ -16,12 +16,20 @@ import reconcile_calls as rc  # noqa: E402
 PRICES = {"b": {"input_per_mtok": 2.0, "cached_input_per_mtok": 0.2, "output_per_mtok": 8.0}}
 
 
-def call(cid, role, ts, inp, out, cached=0, event="ok", alias="b"):
-    return {"call_id": cid, "role": role, "ts": ts, "in": inp, "cached": cached, "out": out, "event": event, "alias": alias if role == "session" else alias + "-writer"}
+def call(cid, role, ts, inp, out, cached=0, event="ok", alias="b", sec=None):
+    c = {"call_id": cid, "role": role, "ts": ts, "in": inp, "cached": cached, "out": out, "event": event, "alias": alias if role == "session" else alias + "-writer"}
+    if sec is not None:
+        c["seconds"] = sec                   # (the call began at ts - sec: ts is when it finished)
+    return c
 
 
-def turn(t_send, calls):
-    return {"t_send": t_send, "gateway_calls": calls}
+def turn(t_send, calls, requests=None, seconds=None):
+    t = {"t_send": t_send, "gateway_calls": calls}
+    if requests is not None:
+        t["gateway_requests"] = requests
+    if seconds is not None:
+        t["seconds"] = seconds
+    return t
 
 
 def run(arch, scenario, k, started, ended, turns, alias="b", attempt=0):
@@ -105,6 +113,151 @@ class TestNet(unittest.TestCase):
         res = reconcile(runs, {"f1": failed, "s_a": S_A})
         self.assertEqual(res["cells"][("b", "A3")]["records"]["calls"], 2)
         self.assertEqual(res["cells"][("b", "A3")]["net"]["calls"], 0)
+
+
+def request(cid, ts, msgs=1028, role="session", n_messages=2):
+    return {"call_id": cid, "ts": ts, "role": role, "system_bytes": 52205, "tools_bytes": 46974, "messages_bytes": msgs, "n_messages": n_messages, "n_tools": 32}
+
+
+def reconcile_rows(alias, runs, rows):
+    gw = {c["call_id"]: c for c in rows}
+    return rc.reconcile_alias(alias, runs, lambda t0, t1: {k: v for k, v in gw.items() if t0 <= v["ts"] <= t1}, PRICES)
+
+
+class TestCrossTurn(unittest.TestCase):
+    """A two-turn run: a writer call that began before the second turn's first session call began belongs to the first turn, whether or not the first turn holds it too."""
+
+    def setUp(self):
+        s1 = call("s1", "session", 1005.0, 1000, 50, sec=5.0)                 # begins 1000.0
+        w1 = call("w1", "writer", 1008.0, 200, 20, sec=3.0)                   # begins 1005.0: turn 1's own
+        w2 = call("w2", "writer", 1013.2, 120, 10, sec=7.2)                   # begins 1006.0, finishes after turn 1's window: recorded in turn 2 only
+        w3 = call("w3", "writer", 1012.9, 130, 11, sec=6.0)                   # begins 1006.9: recorded in both turns
+        s2 = call("s2", "session", 1020.0, 1100, 60, sec=6.0)                 # begins 1014.0
+        w4 = call("w4", "writer", 1024.0, 210, 21, sec=3.0)                   # begins 1021.0, after s2 began: turn 2's own
+        self.rows = [s1, w1, w2, w3, s2, w4]
+        self.runs = [run("A3", "s9b_run_code_2turns", 1, "1970-01-01T00:16:40Z", "1970-01-01T00:17:10Z",
+                         [turn(1000.0, [s1, w1, w3], seconds=9.0), turn(1012.8, [w2, w3, s2, w4], seconds=12.0)])]
+        self.res = reconcile_rows("b", self.runs, self.rows)
+
+    def test_the_strays_are_found_with_their_flag(self):
+        got = sorted((cid, i, ti, tj, dup) for cid, i, ti, tj, dup, _c in self.res["cross_turn"])
+        self.assertEqual(got, [("w2", 0, 1, 0, False), ("w3", 0, 1, 0, True)])
+
+    def test_the_owner_of_every_call_is_the_turn_it_belongs_to(self):
+        o = self.res["owner"]
+        self.assertEqual([o[c] for c in ("s1", "w1", "w2", "w3", "s2", "w4")], [(0, 0), (0, 0), (0, 0), (0, 0), (0, 1), (0, 1)])
+
+    def test_a_writer_that_began_after_the_first_session_call_of_its_turn_is_not_a_stray(self):
+        self.assertNotIn("w4", [x[0] for x in self.res["cross_turn"]])
+        self.assertNotIn("w1", [x[0] for x in self.res["cross_turn"]])
+
+    def test_the_run_total_changes_only_by_the_duplicate(self):
+        self.assertEqual(list(self.res["duplicates"]), ["w3"])
+        cell = self.res["cells"][("b", "A3")]
+        self.assertEqual((cell["records"]["calls"], cell["truth"]["calls"], cell["net"]["calls"]), (7, 6, 1))        # seven occurrences of six calls: only w3 is counted twice; w2 moves between turns, not between runs
+
+    def test_the_first_turn_of_the_first_run_has_no_turn_or_run_before_it(self):
+        early = call("w0", "writer", 999.9, 10, 1, sec=0.1)
+        runs = [run("A3", "s9b_run_code_2turns", 1, "1970-01-01T00:16:40Z", "1970-01-01T00:16:55Z", [turn(1000.0, [early, call("s1", "session", 1005.0, 1000, 50, sec=5.0)])])]
+        res = reconcile_rows("b", runs, [early, call("s1", "session", 1005.0, 1000, 50, sec=5.0)])
+        self.assertEqual(res["cross_turn"], [])
+
+
+class TestQueue(unittest.TestCase):
+    """The local model has one slot: a call that begins while another runs waits until that one ends."""
+
+    def setUp(self):
+        s1 = call("s1", "session", 1010.0, 1000, 50, sec=10.0, alias="q")     # 1000 .. 1010
+        w1 = call("w1", "writer", 1030.0, 200, 20, sec=20.0, alias="q")       # 1010 .. 1030
+        s2 = call("s2", "session", 1040.0, 1100, 60, sec=19.0, alias="q")     # arrives 1021, waits until 1030, ends 1040
+        w2 = call("w2", "writer", 1045.0, 210, 21, sec=5.0, alias="q")        # 1040 .. 1045
+        self.rows = [s1, w1, s2, w2]
+        self.runs = [run("A3", "s9b_run_code_2turns", 1, "1970-01-01T00:16:40Z", "1970-01-01T00:17:30Z", [turn(1000.0, [s1, w1], seconds=10.0), turn(1020.5, [s2, w2], seconds=25.0)], alias="q")]
+        self.res = reconcile_rows("q", self.runs, self.rows)
+
+    def test_the_wait_is_the_seconds_the_call_began_before_the_other_ended(self):
+        self.assertEqual(self.res["queue"], {"s2": (9.0, "w1")})
+        self.assertEqual(self.res["queue_by_turn"], {(0, 1): 9.0})
+        self.assertEqual(self.res["overlap"], {"n": 1, "inside": 0})
+
+    def test_the_student_wait_less_the_queue_per_cell(self):
+        w = self.res["wait_cells"][("q", "A3")]
+        self.assertEqual((w["turns"], w["seconds"], w["queue"], w["queued_turns"]), (2, 35.0, 9.0, 1))
+
+    def test_the_report_lists_the_queue_and_the_means_for_the_local_model(self):
+        out = rc.text([self.res])
+        self.assertIn("ONE slot, so 1 of them waited", out)
+        self.assertIn("A3 s9b_run_code_2turns k1 turn 2: queued 9.0 s", out)
+        self.assertIn("q   A3      2 turns | mean 17.5 s | mean queue 4.50 s (1 turns queued) | mean less queue 13.0 s", out)
+
+    def test_a_hosted_model_gets_counts_only_unless_details_are_asked_for(self):
+        hosted = reconcile_rows("b", [dict(self.runs[0], model_alias="b")], [dict(c, alias=c["alias"].replace("q", "b")) for c in self.rows])
+        out = rc.text([hosted])
+        self.assertIn("OVERLAP 1 session call(s) started while another call of the model was running", out)
+        self.assertNotIn("queued 9.0 s", out)
+        self.assertNotIn("STUDENT WAIT", out)
+        self.assertIn("started while writer w1 ran; the other call ended 9.0 s after it began", rc.text([hosted], details=True))
+
+    def test_a_call_that_lies_wholly_inside_another_is_parallel_not_a_wait(self):
+        w = call("w9", "writer", 1100.0, 1, 1, sec=60.0)                      # 1040 .. 1100
+        s = call("s9", "session", 1070.0, 1, 1, sec=10.0)                     # 1060 .. 1070, inside the writer
+        runs = [run("A3", "s9b_run_code_2turns", 1, "1970-01-01T00:17:00Z", "1970-01-01T00:18:30Z", [turn(1040.0, [w, s], seconds=30.0)])]
+        res = reconcile_rows("b", runs, [w, s])
+        self.assertEqual((res["overlap"], res["queue"]), ({"n": 1, "inside": 1}, {}))
+
+
+class TestResend(unittest.TestCase):
+    def setUp(self):
+        r1 = call("r1", "session", 1100.0, 12098, 1, sec=100.0, alias="q")    # 1000 .. 1100
+        r2 = call("r2", "session", 1101.0, 12098, 0, sec=61.0, alias="q")     # 1040 .. 1101: waits 60 s behind r1
+        r3 = call("r3", "session", 1105.0, 24053, 26, sec=25.0, alias="q")    # 1080 .. 1105: waits 21 s behind r2
+        reqs = [request("r1", 1000.0), request("r2", 1040.0), request("r3", 1080.0)]
+        self.runs = [run("A3", "s1_intro", 1, "1970-01-01T00:16:40Z", "1970-01-01T00:18:30Z", [turn(1000.0, [r1, r2, r3], requests=reqs, seconds=105.0)], alias="q")]
+        self.res = reconcile_rows("q", self.runs, [r1, r2, r3])
+
+    def test_identical_requests_in_one_turn_are_a_resend_group(self):
+        self.assertEqual(len(self.res["resends"]), 1)
+        i, ti, qs = self.res["resends"][0]
+        self.assertEqual((i, ti, [q["call_id"] for q in qs]), (0, 0, ["r1", "r2", "r3"]))
+        self.assertEqual(self.res["resend_ids"], {"r2", "r3"})
+        self.assertEqual(self.res["cells"][("q", "A3")]["resend_calls"], 2)
+
+    def test_a_resends_wait_is_its_own_and_is_not_the_turns_queue(self):
+        self.assertEqual(self.res["resend_wait"], {(0, 0): 81.0})
+        self.assertEqual(self.res["queue_by_turn"], {})
+        w = self.res["wait_cells"][("q", "A3")]
+        self.assertEqual((w["seconds"], w["queue"]), (105.0, 0.0))
+
+    def test_the_report_names_the_resend_and_the_call_counts_include_it(self):
+        out = rc.text([self.res])
+        self.assertIn("RESENT 1 turn(s) with identical session requests (2 resend(s) in all)", out)
+        self.assertIn("A3 s1_intro k1 turn 1: 3 identical requests (1028 bytes of messages) at +0.0, +40.0, +80.0 s; calls: ok 100 s, ok 61 s, ok 25 s", out)
+        self.assertIn("(the calls include 2 resend(s))", out)
+        self.assertIn("truth    3 calls (of which 2 resent)", out)
+
+    def test_requests_that_differ_are_not_a_resend(self):
+        reqs = [request("r1", 1000.0), request("r2", 1040.0, msgs=2000, n_messages=4), request("r3", 1080.0, msgs=3000, n_messages=6)]
+        runs = [run("A3", "s1_intro", 1, "1970-01-01T00:16:40Z", "1970-01-01T00:18:30Z", [turn(1000.0, [], requests=reqs)], alias="q")]
+        res = reconcile_rows("q", runs, [])
+        self.assertEqual((res["resends"], res["resend_ids"]), ([], set()))
+
+    def test_writer_requests_are_never_resends(self):
+        reqs = [request("a", 1000.0, role="writer"), request("b", 1001.0, role="writer")]
+        runs = [run("A3", "s1_intro", 1, "1970-01-01T00:16:40Z", "1970-01-01T00:18:30Z", [turn(1000.0, [], requests=reqs)], alias="q")]
+        self.assertEqual(reconcile_rows("q", runs, [])["resends"], [])
+
+
+class TestFinalValid(unittest.TestCase):
+    def test_the_highest_attempt_of_each_run_and_only_when_valid(self):
+        rs = [run("A3", "s1", 1, "1970-01-01T00:00:00Z", "1970-01-01T00:00:01Z", [], attempt=0), dict(run("A3", "s1", 1, "1970-01-01T00:00:00Z", "1970-01-01T00:00:01Z", [], attempt=1)),
+              dict(run("A3", "s1", 2, "1970-01-01T00:00:00Z", "1970-01-01T00:00:01Z", [], attempt=0), invalid="x")]
+        rs[0]["invalid"] = "first try failed"
+        self.assertEqual(rc.final_valid(rs), [1])
+
+    def test_call_start_falls_back_to_the_end_without_seconds(self):
+        self.assertEqual(rc.call_start({"ts": 100.0, "seconds": 4.0}), 96.0)
+        self.assertEqual(rc.call_start({"ts": 100.0}), 100.0)
+        self.assertIsNone(rc.call_start({}))
 
 
 class TestReport(unittest.TestCase):

@@ -72,7 +72,8 @@ def main():
             prices = json.load(f)
         del args[i:i + 2]
     runs = load(args)
-    print("%d run attempts in %s\n" % (len(runs), ", ".join(os.path.basename(a) for a in args)))
+    print("%d run attempts in %s" % (len(runs), ", ".join(os.path.basename(a) for a in args)))
+    print("MONEY = LIST-PRICE ESTIMATE: the Coding Plan is not billed per token; every $ below is the tokens measured times the price list (%s)\n" % (prices.get("billing") and "results/prices-20261203.json" or "no price list given"))
     by_cell = defaultdict(list)
     print("%-6s %-3s %-22s %3s %-8s %7s | %5s %6s %8s %8s %6s %6s | %4s %5s %-9s | %8s %8s" % ("model", "arch", "scenario", "try", "valid", "wait s", "calls", "med s", "in", "cached", "out", "think", "len", "block", "replay", "$cache", "$nocache"))
     for r in sorted(runs, key=lambda r: (r.get("model_alias"), r.get("arch"), r.get("scenario"), r.get("k", 0), r.get("attempt", 0))):

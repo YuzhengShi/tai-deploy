@@ -5,7 +5,7 @@
 # stand-in, for the harness to read its NOW), image tags tai-agent:arch, tai-litellm:arch and tai-go-sandbox:live (the name the orchestrator looks for; this machine's own).
 # It follows weak_stack.sh of the weak-model experiment (eval/weak-model/harness/), with these differences: the code is `git archive` of the tag plus the overlay
 # (stack/overlay.manifest), not a copy of a deployed tree; the architecture is chosen by two files in groups/global/ (persona text and ARCH), no restart; two aliases per model.
-# Keys: ~/tai-arch/keys.env (ZAI_API_KEY, ZAI_API_BASE typed by the owner with setup_keys.sh; LOCAL_LLM_KEY, LOCAL_LLM_BASE written by `llm`) and ~/tai-arch/secrets.env (the
+# Keys: ~/tai-arch/keys.env (ZAI_API_KEY typed by the owner with setup_keys.sh; LOCAL_LLM_KEY, LOCAL_LLM_BASE written by `llm`; the z.ai endpoint, the Coding Plan's, is a literal in gw/config.yaml) and ~/tai-arch/secrets.env (the
 # scratch gateway's own key, made here). Never printed.
 #
 #   arch_stack.sh prep                 the tag's tree + overlay + personas + corpus + course reference into ~/tai-arch/tai, hashes in prep-hashes.txt
@@ -524,7 +524,8 @@ case "${1:-status}" in
   probe) probe "${2:-h}" ;;
   keys)
     echo "key names in keys.env: $(cut -d= -f1 "$W/keys.env" 2>/dev/null | tr '\n' ' ')"
-    for n in ZAI_API_KEY ZAI_API_BASE LOCAL_LLM_KEY LOCAL_LLM_BASE; do grep -q "^$n=." "$W/keys.env" 2>/dev/null && echo "  $n: present" || echo "  $n: missing"; done ;;
+    # (the z.ai endpoint is a literal in gw/config.yaml, the Coding Plan's, so it is not a key listed here)
+    for n in ZAI_API_KEY LOCAL_LLM_KEY LOCAL_LLM_BASE; do grep -q "^$n=." "$W/keys.env" 2>/dev/null && echo "  $n: present" || echo "  $n: missing"; done ;;
   status)
     echo "orchestrator: $(orch_pid || echo 'not running'); model: $(grep -m1 '^ARCH_MODEL=' "$W/orch.env" 2>/dev/null | cut -d= -f2-); architecture: $(cat "$T/groups/global/ARCH" 2>/dev/null || echo '(none: A3)')"
     docker ps --format '{{.Names}} {{.Status}}' | grep -E "^(tai-arch-|$PREFIX-)" || echo "no scratch containers"

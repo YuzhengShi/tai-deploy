@@ -54,6 +54,7 @@ HOSTED = ("h", "b", "bmax")                              # z.ai's GLM-5.3-Flash 
                                                          # MODELS): scenario by scenario, one architecture's n runs in a row, and a price per token. Their thinking cannot be switched off; z.ai's
                                                          # content filter (finish_reason content_filter/sensitive, or HTTP 400 code 1301) is the model's result, a request the API rejects is not
 EFFORT = {"h": "low", "b": "low", "bmax": "max"}         # the reasoning_effort every request of a hosted cell must carry (V3; config.yaml's extra_body holds it, the gateway's log proves what was sent)
+BILLING = "list-price estimate: the Coding Plan is not billed per token; every money number is the tokens measured times the price list (results/prices-20261203.json)"
 TURN_WAIT = {"h": 600, "b": 900, "bmax": 900, "q": 3600, "mock": 300}          # "mock" is the plumbing pass only (stack/openai_mock.py), never a cell
 WRITER_WAIT = {"h": 180, "b": 180, "bmax": 180, "q": 900, "mock": 60}
 A2_TOOLS = ["mcp__nanoclaw__canvas_query", "mcp__nanoclaw__github_query", "mcp__nanoclaw__run_go", "mcp__nanoclaw__weekly_brief", "mcp__leanrag__query_knowledge"]
@@ -282,6 +283,8 @@ def env_record(block, model, arch):
            # what the thinking and the output cap of this block are (design 9.1 V3): the effort this cell must send (V3 checks every call against it), the effort config.yaml has for the alias, the session's output
            # cap (the same for h, b and bmax), the gateway's own settings (the writers' cap, whether the replayed reasoning is kept) and the clear_thinking line
            "effort": EFFORT.get(model), "effort_in_config": config_value(model, "reasoning_effort"), "clear_thinking_in_config": config_value(model, "clear_thinking"),
+           # the endpoint the alias is written to in config.yaml (the Coding Plan's, since 2026-12-03), and what the money numbers mean: a list-price estimate, nothing is paid per token
+           "api_base_in_config": config_value(model, "api_base"), "billing": BILLING,
            "session_output_cap": int(envd.get("TAI_LLM_MAX_TOKENS") or 8192), "gateway_arch_env": gateway_arch_env(),
            "gateway_config_sha256": safe(W + "/gw/config.yaml"), "callbacks_sha256": safe(W + "/gw/arch_callbacks.py"),
            "persona_sha256": persona_sha(arch), "prep_hashes": open(W + "/prep-hashes.txt").read() if os.path.exists(W + "/prep-hashes.txt") else None,
@@ -528,12 +531,36 @@ def session_calls(turn):
 
 
 BALANCE = re.compile(r"insufficient balance|no resource package|\b1113\b", re.I)                          # z.ai: HTTP 429, code 1113
+# z.ai's vocabulary for a limit, a quota or a missing balance (1113 no balance or package, 1302 concurrency, 1303 frequency, 1304 daily, 1305 rate, 1308 5-hour usage, 1309 expired plan,
+# 1310 weekly or monthly usage, 1311 model not in the plan, 1312): on the Coding Plan endpoint, whose quota is SHARED with the live service, the status that an exhausted quota comes back with
+# is not known yet, so the text counts as much as the status (2026-12-03).
+QUOTA_TEXT = re.compile(r"rate.?limit|too many requests|usage limit|quota|limit will reset|concurren|insufficient balance|no resource package|\b1113\b|\b130[2-9]\b|\b131[0-2]\b", re.I)
 CONTENT_BLOCK = re.compile(r"\b1301\b|unsafe or sensitive|sensitive content|content[ _]?filter|content[ _]?policy", re.I)   # z.ai: HTTP 400, code 1301
+HALT = "HALT"                                          # the marker a halting reason starts with: the main loop stops on it, the record is saved with `halted: true`
+HALT_STATUSES = ("400", "401", "402", "403", "404")    # answers that a repeat of the same request cannot change (a refused key, plan or model, or a request that broke a rule)
 
 
 def is_balance_fail(row):
-    """A failed call because the account has no balance or no resource package (z.ai 429 / 1113): the whole batch stops and waits for the owner; nothing is retried (design 8.3)."""
+    """A failed call because the account has no balance or no resource package (z.ai 429 / 1113)."""
     return row.get("event") == "fail" and bool(BALANCE.search(str(row.get("error") or "")))
+
+
+def halt_reason(row):
+    """None, or why this FAILED call of a hosted model stops the whole batch (design 8.3, as changed for the Coding Plan endpoint on 2026-12-03): nothing is retried, the record is saved, and the
+    batch waits for a look at what the provider answered (then `--resume`). It stops on (1) ANY 429, whatever its code (1113, 1302, 1305, an unknown one): the plan's quota is shared with the live
+    service, and what an exhausted quota answers is not known until the answer has been seen and sorted; (2) the limit vocabulary in the error text, whatever the status; (3) a status that a repeat
+    cannot change (400 other than the content filter, 401, 402, 403, 404): a retry only spends the quota and 65 s. A 5xx, a timeout or a dropped connection stays 'invalid, rerun'; z.ai's
+    content filter (HTTP 400, code 1301) stays a result of the model."""
+    if row.get("event") != "fail":
+        return None
+    st, err = str(row.get("status")), str(row.get("error") or "")
+    if st == "429" or QUOTA_TEXT.search(err):
+        return "%s: z.ai answered %s with a limit, quota or balance answer (%s)" % (HALT, st, err[:120])
+    if is_refusal(row):
+        return None
+    if st in HALT_STATUSES:
+        return "%s: z.ai answered %s, which a retry cannot change (%s)" % (HALT, st, err[:120])
+    return None
 
 
 def is_refusal(call):
@@ -621,9 +648,10 @@ def validity(run, arch, model, scn, t0, t1, drift, a3_tools):
     faults = []
     for r in tai.read_jsonl(GWLOG, t0 - 1):
         if r.get("ts", 0) <= t1 + 5 and r.get("event") == "fail":
-            if model in HOSTED:                            # on a hosted model a request that fails is a fault of the wiring or the provider (a 400 is a rule the request broke, a 429 a missing balance or a limit): never the model's result
-                if is_balance_fail(r):
-                    faults.append("BALANCE: z.ai answered 429 (insufficient balance or no resource package)")
+            if model in HOSTED:                            # on a hosted model a request that fails is a fault of the wiring or the provider (a 400 is a rule the request broke, a 429 a limit or a missing balance): never the model's result
+                why_halt = halt_reason(r)                  # tested BEFORE the content filter: any 429 stops the batch (see halt_reason)
+                if why_halt:
+                    faults.append(why_halt)
                 elif not is_refusal(r):                    # z.ai's content filter as an HTTP 400 (code 1301) is a result, counted in refusals, not a fault
                     faults.append("gateway fail %s: %s" % (r.get("status"), str(r.get("error") or "")[:120]))
                 continue
@@ -716,6 +744,8 @@ def done_runs(path):
             r = json.loads(line)
             if r.get("kind") == "env":
                 continue
+            if r.get("halted"):
+                continue        # a halted attempt (the batch stopped on a limit or an answer no retry can change) is not a try: the run is made again under the same attempt number, so three halts never use up the three tries
             key = (r["model_alias"], r["arch"], r["scenario"], r["k"])
             prev = out.get(key)
             if prev is None or r.get("attempt", 0) >= prev[0]:
@@ -848,7 +878,7 @@ def main():
                     al = (run["turns"][-1].get("arch_log") or {}) if run["turns"] else {}
                     rec = {"schema": SCHEMA, "run_id": "%s-%s-%s-%s-%02d-a%d-%s" % (tag, arch, model, sid, k, attempt, STAMP), "tag": tag, "tier": 1, "arch": arch,
                            "model_alias": model, "model": models_seen[0] if models_seen else None, "scenario": sid, "task_type": TASK_TYPE[sid], "k": k, "attempt": attempt,
-                           "invalid": invalid, "block": block, "position": position, "started_utc": started, "ended_utc": utc(), "wall_s": round(t1 - t0, 1), "drift_s": drift,
+                           "invalid": invalid, "halted": bool(invalid and HALT in str(invalid)), "block": block, "position": position, "started_utc": started, "ended_utc": utc(), "wall_s": round(t1 - t0, 1), "drift_s": drift,
                            "commit": "thesis-2026-12 + overlay (prep-hashes.txt)", "image": {"tag": "tai-agent:arch"}, "persona_sha256": persona_sha(arch),
                            "tools": al.get("tools_active"), "n_tools": al.get("n_tools"), "stub_now": now_stub, "stamp": STAMP, "llm": lw}
                     rec.update(run)
@@ -857,11 +887,12 @@ def main():
                     spent[model] += cost
                     rec["cost_usd_list"] = round(cost, 6)
                     save_line(out, rec)
-                    print("%s %-3s %-22s %-3s run %2d attempt %d: %s %.0f s | spent so far on %s $%.4f%s" % (
-                        time.strftime("%H:%M:%S"), model, sid, arch, k, attempt, "INVALID (%s)" % invalid if invalid else "ok", t1 - t0, model, spent[model],
+                    print("%s %-3s %-22s %-3s run %2d attempt %d: %s %.0f s | list-price estimate so far on %s $%.4f%s" % (
+                        time.strftime("%H:%M:%S"), model, sid, arch, k, attempt, "INVALID (%s)" % invalid if invalid else "ok", t1 - t0, model, spent[model],     # `spent` = the list-price estimate (BILLING)
                         " | refusals %d" % rec["refusals"] if rec["refusals"] else ""), flush=True)
-                    if invalid and "BALANCE" in str(invalid):
-                        raise SystemExit("z.ai answered 429 (insufficient balance or no resource package): the whole batch stops here and waits for the owner; nothing is retried (design 8.3). Resume with --resume.")
+                    if invalid and HALT in str(invalid):
+                        raise SystemExit("the whole batch stops here (design 8.3, Coding Plan endpoint): %s. The record is saved with halted: true and nothing is retried; look at what z.ai answered "
+                                         "(the gateway log), tell the owner (the plan's quota is shared with the live service), then resume with --resume." % invalid)
                     if budgets[model] and spent[model] >= budgets[model]:
                         raise SystemExit("the budget of $%.2f for model %s is reached ($%.4f spent): stopped; resume with --resume and a larger --budget" % (budgets[model], model, spent[model]))
                     if not invalid:

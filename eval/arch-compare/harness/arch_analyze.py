@@ -30,7 +30,8 @@ WHERE THE DESIGN IS AMBIGUOUS, THE READING THIS SCRIPT TAKES (each is repeated i
      15 and over: 4; decided by the lead after the first draft's ceil(0.3 n) gave 6 for n = 19 against 4 for n = 20). "Below 60%" is x/n < 3/5. T3 pools both s4 outcomes (n = 20).
  R7  Functions: on rates; "A3 itself does not deliver it" when A3's rate < 3/5 (y < 6 at n = 10) is tested first. For A3 >= 3/5 the
      conditions holds (rate >= A3's - 1/5) and collapses (rate <= A3's / 2) cannot both be true, so the order is immaterial.
- R8  Money is computed two ways (design 6.3, 9.3): at the provider's cache price, and with every input token at the uncached price.
+ R8  Money is computed two ways (design 6.3, 9.3): at the provider's cache price, and with every input token at the uncached price. Since 2026-12-03 the hosted models run on the
+    GLM Coding Plan, which is not billed per token: every money number is a LIST-PRICE ESTIMATE (the tokens measured times the price list), nothing was paid per token.
      Total = session + writer; role "other" calls are reported separately and are not in the total. A cached value of null counts
      as 0 and flags the turn. If prices.json has no cached price, it equals the input price. Model B's calls also carry `cache_write`
      (tokens written to the cache, charged at `cache_write_per_mtok`, else the input price): `in` = uncached + cached + cache_write, the
@@ -84,7 +85,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 # ------------------------------------------------------------------------------------------------ parameters
-CAPACITY_PARAMS = {                       # design 10.5. 0 = unknown: the capacity line then says unknown (H's pay-as-you-go limits are gap G4)
+CAPACITY_PARAMS = {                       # design 10.5. 0 = unknown: the capacity line then says unknown (H's limits on the Coding Plan endpoint are gap G4)
     "h": {"tokens_per_min_limit": 0, "concurrency": 0},
     "q": {"tokens_per_min_limit": 0, "concurrency": 1},        # one llama.cpp slot (-np 1, design 8.2)
 }
@@ -1774,6 +1775,7 @@ def report_functions(res, L):
 def report_cost(res, L):
     cells = res["_cells"]
     L.append("## 5. Cost per turn (design 7.2, 9.3; R8, R9): medians over the turns of the valid runs; money = session + writer")
+    L.append("Money here is a LIST-PRICE ESTIMATE (the tokens measured times the price list): the hosted models ran on the GLM Coding Plan, which is not billed per token; nothing was paid per token.")
     if res["prices_all_zero"]:
         L.append("(prices are zero: the money columns are 0)")
     rows = []

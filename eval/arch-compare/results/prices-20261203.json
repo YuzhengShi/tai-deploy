@@ -1,6 +1,7 @@
 {
+ "billing": "LIST-PRICE ESTIMATE: the experiment runs on the GLM Coding Plan (the owner's decision, 2026-12-03), which is not billed per token; every money number is the tokens measured times the prices below, and says so",
  "h": {
-  "provider": "z.ai (pay-as-you-go)",
+  "provider": "z.ai (list price of the pay-as-you-go page; the experiment runs on the GLM Coding Plan, which is not billed per token)",
   "model": "GLM-5.3-Flash (glm-5.3-flash)",
   "page": "https://docs.z.ai/guides/overview/pricing",
   "source": "https://docs.z.ai/guides/overview/pricing",
@@ -11,10 +12,10 @@
   "cached_input_per_mtok": 0.03,
   "cached_input_storage": "Limited-time Free",
   "output_per_mtok": 0.5,
-  "note": "USD per million tokens, as the 'Latest Models' table of the page (fetched as its .md text) lists them on the fetch date; the page's four columns are Input, Cached Input, Cached Input Storage ('Limited-time Free': no cache-write price while it lasts) and Output. Thinking tokens are output tokens. List price: the experiment's key is pay-as-you-go, so this is also what is charged. Same figures as the fetch of 2026-11-27."
+  "note": "USD per million tokens, as the 'Latest Models' table of the page (fetched as its .md text) lists them on the fetch date; the page's four columns are Input, Cached Input, Cached Input Storage ('Limited-time Free': no cache-write price while it lasts) and Output. Thinking tokens are output tokens. List price: since 2026-12-03 the experiment runs on the GLM Coding Plan (the owner's decision), which is not billed per token, so every money number built from this file is an ESTIMATE at list price, not a charge. Same figures as the fetch of 2026-11-27."
  },
  "b": {
-  "provider": "z.ai (pay-as-you-go)",
+  "provider": "z.ai (list price of the pay-as-you-go page; the experiment runs on the GLM Coding Plan, which is not billed per token)",
   "model": "GLM-5.4 (glm-5.4), the highest model the owner's key lists (GET /models, 2026-12-03)",
   "page": "https://docs.z.ai/guides/overview/pricing",
   "source": "https://docs.z.ai/guides/overview/pricing",

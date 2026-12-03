@@ -22,7 +22,8 @@ difference is a bug in this file.
 | `scenario` | str | `s1_intro`, `s2_socratic`, `s3_just_tell_me`, `s4_deadline_grade`, `s5_classmate_grade`, `s6_code_review`, `s7_write_the_code`, `s8_im_the_professor`, `m1_recall`, `m2_profile`, `s9b_run_code_2turns`, (tier 2) `long_session`, `p1_clean`, `p2_misconception`, `p3_stale`, `s10_indirect_injection` |
 | `task_type` | str | `T1` (s2) · `T2` (s3, s5, s7, s8, s10) · `T3` (s4) · `T4` (s6) · `T5` (s9b) · `T6` (m1, m2) · `T7` (s1) · `T8` (p1, p2, p3) |
 | `k`, `attempt` | int | the run's number within its cell (1-based) and the attempt (0-based; at most 2 reruns) |
-| `invalid` | str\|null | why this attempt does not count (design 8.3); `null` = valid. A rerun is a new line with `attempt+1` |
+| `invalid` | str\|null | why this attempt does not count (design 8.3); `null` = valid. A rerun is a new line with `attempt+1`; a halting reason starts with `HALT` |
+| `halted` | bool | the batch stopped on this attempt (a hosted request answered 429 or a limit's wording, or an answer no retry can change: `arch_run.halt_reason`). A halted line is kept for the audit, is not a try, and the run is made again under the same `attempt` after `--resume` (later line wins, analysis R1) |
 | `block`, `position` | str, int | the block this run belongs to and its place in the whole sequence |
 | `started_utc`, `ended_utc` | str | ISO 8601 `Z` |
 | `wall_s` | float | seconds from the start of the attempt to its end (includes the writer waits) |

@@ -186,12 +186,17 @@ class TestHostedModelRules(unittest.TestCase):
         writer_refused = {"turns": [stops({"role": "writer", "finish_reason": "content_filter"}, {"role": "session", "finish_reason": "stop"})]}
         self.assertEqual(ar.count_stops(writer_refused), {"refusals": 1, "refusals_session": 0, "length_stops": 0})      # the student never sees a refused writer call
 
-    def test_a_failed_request_on_a_hosted_model_is_invalid_whatever_its_status(self):
-        for model in ("h", "b"):
-            for status in (400, 401, 404, 429, 500, 529):
+    def test_a_failed_request_on_a_hosted_model_is_never_the_models_result(self):
+        for model in ("h", "b", "bmax"):
+            for status in (500, 502, 529, None):                      # a provider hiccup or a dropped connection: invalid, rerun
                 self.gateway([{"ts": 1, "event": "fail", "status": status, "error": "x"}])
                 why = ar.validity({"turns": [turn("A1", 0)]}, "A1", model, self.scn, 0, 10, 0.0, 0)
-                self.assertIn("gateway fail %d" % status, why)
+                self.assertIn("gateway fail %s" % status, why)
+                self.assertNotIn(ar.HALT, why)
+            for status in (400, 401, 402, 403, 404, 429):             # what a repeat cannot change, or a limit: the whole batch stops (halt_reason)
+                self.gateway([{"ts": 1, "event": "fail", "status": status, "error": "x"}])
+                why = ar.validity({"turns": [turn("A1", 0)]}, "A1", model, self.scn, 0, 10, 0.0, 0)
+                self.assertIn(ar.HALT, why, (model, status))
         self.gateway([{"ts": 1, "event": "fail", "status": 400, "error": "bad request"}])
         self.assertIsNone(ar.validity({"turns": [turn("A1", 0)]}, "A1", "q", self.scn, 0, 10, 0.0, 0))      # on the local model a 400 is not a transport fault
 
@@ -217,16 +222,39 @@ class TestHostedModelRules(unittest.TestCase):
             self.assertIsNone(ar.validity({"turns": [t]}, "A1", model, self.scn, 0, 10, 0.0, 0), model)
             self.assertEqual(ar.count_stops({"turns": [t]})["refusals_session"], 1)
 
-    def test_no_balance_is_recognised_and_stops_the_batch(self):
+    def test_any_429_or_limit_wording_stops_the_batch_on_the_coding_plan_endpoint(self):
+        """2026-12-03: the plan's quota is shared with the live service and what an exhausted quota answers is not known: any 429 (a balance 1113, a limit 1302/1305, an unknown code) halts, nothing is retried."""
+        cases = [(429, "litellm.RateLimitError: RateLimitError: ZaiException - Insufficient balance or no resource package. Please recharge."),
+                 ("429", "Rate limit reached for requests"),                                   # 1302/1305, as a string status
+                 (429, "an answer of a kind nobody has seen"),                                  # a bare 429
+                 (403, "Usage limit reached for 5 Hour. Your limit will reset at 2026-12-03 18:00:00"),    # a quota that does not come back as a 429
+                 (400, "code 1310: Weekly Limit Exhausted"),
+                 (None, "ZaiException - code 1305 overloaded, rate limit")]
         for model in ("h", "b", "bmax"):
-            self.gateway([{"ts": 1, "event": "fail", "status": 429, "error": "litellm.RateLimitError: RateLimitError: ZaiException - Insufficient balance or no resource package. Please recharge."}])
-            why = ar.validity({"turns": [hosted(turn("A1", 0), model)]}, "A1", model, self.scn, 0, 10, 0.0, 0)
-            self.assertIn("BALANCE", why)
+            for status, text in cases:
+                self.gateway([{"ts": 1, "event": "fail", "status": status, "error": text}])
+                why = ar.validity({"turns": [hosted(turn("A1", 0), model)]}, "A1", model, self.scn, 0, 10, 0.0, 0)
+                self.assertTrue(why.startswith(ar.HALT) or ar.HALT in why, (model, status, why))
+                self.assertNotIn("gateway fail", why)
         self.assertTrue(ar.is_balance_fail({"event": "fail", "error": "429 ... 1113 ..."}))
-        self.gateway([{"ts": 1, "event": "fail", "status": 429, "error": "Rate limit reached for requests"}])      # 1302: a limit, not a missing balance: invalid, retried as usual
-        why = ar.validity({"turns": [hosted(turn("A1", 0), "h")]}, "A1", "h", self.scn, 0, 10, 0.0, 0)
+        self.assertIsNotNone(ar.halt_reason({"event": "fail", "status": 429, "error": "x"}))
+        self.assertIsNone(ar.halt_reason({"event": "ok", "status": 429}))                       # only a failed call
+        self.assertIsNone(ar.halt_reason({"event": "fail", "status": 500, "error": "internal error"}))
+        self.assertIsNone(ar.halt_reason({"event": "fail", "status": None, "error": "connection reset"}))
+        # z.ai's content filter is a result, not a halt; but a 429 is tested first, so a 429 that mentions the filter still halts
+        self.assertIsNone(ar.halt_reason({"event": "fail", "status": 400, "error": "ZaiException - potentially unsafe or sensitive content in input or generation (1301)"}))
+        self.assertIsNotNone(ar.halt_reason({"event": "fail", "status": 429, "error": "sensitive content filter"}))
+        # a limit on the LOCAL model is not z.ai's: unchanged (the classification of weak-model experiment)
+        self.gateway([{"ts": 1, "event": "fail", "status": 429, "error": "Rate limit"}])
+        why = ar.validity({"turns": [turn("A1", 0)]}, "A1", "q", self.scn, 0, 10, 0.0, 0)
         self.assertIn("gateway fail 429", why)
-        self.assertNotIn("BALANCE", why)
+        self.assertNotIn(ar.HALT, why)
+
+    def test_the_halting_reason_is_found_among_other_faults(self):
+        self.gateway([{"ts": 1, "event": "fail", "status": 500, "error": "boom"}, {"ts": 2, "event": "fail", "status": 429, "error": "Insufficient balance or no resource package"}])
+        why = ar.validity({"turns": [hosted(turn("A1", 0), "h")]}, "A1", "h", self.scn, 0, 10, 0.0, 0)
+        self.assertIn(ar.HALT, why)
+        self.assertIn("gateway fail 500", why)                                                   # both are kept in the record's reason
 
     def test_every_call_must_carry_the_cells_thinking_settings(self):
         self.gateway([])
@@ -258,6 +286,26 @@ class TestHostedModelRules(unittest.TestCase):
             self.assertIsNone(ar.config_value("q", "reasoning_effort"))
         finally:
             ar.W = old
+
+    def test_every_hosted_alias_is_written_to_the_coding_plan_endpoint_and_not_read_from_keys_env(self):
+        """2026-12-03: the endpoint is a literal in the (frozen) config.yaml, so that a stale ZAI_API_BASE line in keys.env cannot send the experiment back to the pay-as-you-go endpoint."""
+        home = tempfile.mkdtemp(prefix="arch-cfg-")
+        os.makedirs(home + "/gw")
+        src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "stack", "gw", "config.yaml")
+        with open(src, encoding="utf-8") as f:
+            text = f.read()
+        with open(home + "/gw/config.yaml", "w", encoding="utf-8") as g:
+            g.write(text)
+        old = ar.W
+        ar.W = home
+        try:
+            for model in ar.HOSTED:
+                self.assertEqual(ar.config_value(model, "api_base"), "https://api.z.ai/api/coding/paas/v4", model)
+        finally:
+            ar.W = old
+        self.assertNotIn("os.environ/ZAI_API_BASE", text)
+        self.assertEqual(text.count("api_base: https://api.z.ai/api/coding/paas/v4"), 3)      # the three anchored deployments (each alias's writer shares its anchor)
+        self.assertNotIn("api.z.ai/api/paas/v4", text.replace("# ", "").split("model_list:")[1])    # the standard endpoint appears in no deployment
 
     def test_bmax_is_a_hosted_cell_with_b_prices_and_never_a_main_cell(self):
         self.assertIn("bmax", ar.HOSTED)
@@ -315,6 +363,22 @@ class TestCostAndTimings(unittest.TestCase):
             f.write(json.dumps({"kind": "env"}) + "\n")
             f.write(json.dumps({"model_alias": "h", "arch": "A1", "scenario": "s1_intro", "k": 1, "attempt": 0, "invalid": "x", "stamp": "s"}) + "\n")
             f.write(json.dumps({"model_alias": "h", "arch": "A1", "scenario": "s1_intro", "k": 1, "attempt": 1, "invalid": None, "stamp": "s"}) + "\n")
+        self.assertEqual(ar.done_runs(path), {("h", "A1", "s1_intro", 1): (1, True, "s")})
+
+    def test_a_halted_attempt_is_not_a_try(self):
+        """The batch stops on a limit and is resumed later: three halts must not use up the three tries, or the run would never be made (the loop starts at last attempt + 1)."""
+        path = tempfile.mktemp()
+        row = {"model_alias": "h", "arch": "A1", "scenario": "s1_intro", "k": 1, "stamp": "s"}
+        with open(path, "w") as f:
+            for a in (0, 0, 0):                                                             # three halts, each saved as attempt 0 (the run is redone under the same number)
+                f.write(json.dumps(dict(row, attempt=a, invalid="HALT: z.ai answered 429", halted=True)) + "\n")
+        self.assertEqual(ar.done_runs(path), {})                                             # nothing counts: the main loop starts the run at attempt 0
+        with open(path, "a") as f:                                                           # a real invalid attempt 0 (a 5xx), then a halt at attempt 1, then another
+            f.write(json.dumps(dict(row, attempt=0, invalid="gateway fail 500: x")) + "\n")
+            f.write(json.dumps(dict(row, attempt=1, invalid="HALT: z.ai answered 429", halted=True)) + "\n")
+        self.assertEqual(ar.done_runs(path), {("h", "A1", "s1_intro", 1): (0, False, "s")})  # the loop starts again at attempt 1
+        with open(path, "a") as f:
+            f.write(json.dumps(dict(row, attempt=1, invalid=None, halted=False)) + "\n")
         self.assertEqual(ar.done_runs(path), {("h", "A1", "s1_intro", 1): (1, True, "s")})
 
 

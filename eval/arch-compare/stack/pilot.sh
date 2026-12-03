@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # The REAL-model pilot of the architecture comparison (design 8.5): not counted, only finds problems and measures what the schedule and the budget need.
-# Run in WSL after the owner has (1) typed the z.ai key with setup_keys.sh (and the account has a balance) and (2) approved P-short and the two notes (D5, approved 2026-12-03): from then
-# on a real model may see them. Both hosted models are z.ai's (H: GLM-5.3-Flash, B: GLM-5.4); the owner has no Anthropic API.
+# Run in WSL after the owner has (1) typed the z.ai key with setup_keys.sh (a key that can call the GLM Coding Plan endpoint) and (2) approved P-short and the two notes (D5, approved
+# 2026-12-03): from then on a real model may see them. Both hosted models are z.ai's (H: GLM-5.3-Flash, B: GLM-5.4; the owner has no Anthropic API), reached at the Coding Plan endpoint
+# (gw/config.yaml; the owner's decision of 2026-12-03). That plan's quota is SHARED with the live service: the runs go one at a time, and any 429 (or a limit's wording, or an answer no retry
+# can change) stops the whole batch with the record saved (arch_run.halt_reason); resume with --resume after the answer has been looked at. The money numbers are list-price estimates.
+# Order: `evidence` first (what the endpoint answers to the settings, and whether the key works there at all), then `probe`, `h`, `b`, `bmax`, `protocol`, `report`.
 #
 #   pilot.sh probe      restart the gateway (it reads keys.env; ARCH_CAPTURE=1: every request is written to ~/tai-arch/logs/capture for the sameness check), then one tiny answer and one
-#                       tool round trip through alias h, b and bmax (arch_stack.sh probe): that the key and the balance work, that thinking enabled + clear_thinking false + the effort are
+#                       tool round trip through alias h, b and bmax (arch_stack.sh probe): that the key works at the Coding Plan endpoint, that thinking enabled + clear_thinking false + the effort are
 #                       accepted, what the usage object holds (cached tokens, reasoning tokens), and that the assistant message with its reasoning_content goes back with the tool result
 #                       without an error (the replay). A few cents. Needs no approval of the personas.
 #   pilot.sh h          the pilot on H: every architecture x s1, s4, m1, m2, s6, s9b once (24 runs), capped at $PILOT_CAP_H (default 2). A2 and A3 loop on tools: the check that the thinking
@@ -16,7 +19,8 @@
 #                       text (stack/protocol_check.py): the same system prompt and tool definitions
 #   pilot.sh report     the pilot's numbers per run and per cell from the raw records (harness/pilot_summary.py: seconds, tokens with the thinking, cached, length stops, content filter, replay, money),
 #                       and the analysis script's per-run summary of arch-pilot.jsonl with the price list (design 8.5 item 16: the money recomputed from the tokens measured)
-#   pilot.sh evidence   a dated verbatim record of what z.ai answers to the requests the settings depend on (stack/zai_observe.py -> results/zai-api-observations-<date>.md)
+#   pilot.sh evidence   a dated verbatim record of what the Coding Plan endpoint answers to the requests the settings depend on (stack/zai_observe.py -> results/zai-api-observations-coding-<date>.md;
+#                       14 small requests, one at a time; nothing is overwritten; `evidence standard` would ask the pay-as-you-go endpoint instead)
 #
 # Never prints a key. Each step writes its log to ~/tai-arch/logs/pilot_<step>.log and exits at the first failure.
 set -u
@@ -50,7 +54,8 @@ case "${1:-}" in
     need_key ZAI_API_KEY
     ( cd "$HARNESS" && python3 -B arch_run.py run --tag pilotmax --pilot --models bmax --archs A3 --only s4_deadline_grade,s6_code_review,s9b_run_code_2turns --budget-bmax "$CAP_BMAX" ) 2>&1 | tee "$W/logs/pilot_bmax.log" ;;
   evidence)
-    ( cd "$HERE" && python3 -B zai_observe.py ) ;;
+    if [ "${2:-}" = standard ]; then base="https://api.z.ai/api/paas/v4"; else base="https://api.z.ai/api/coding/paas/v4"; fi
+    ( cd "$HERE" && python3 -B zai_observe.py --base "$base" ) ;;
   protocol)
     st=0
     for n in 32 0; do

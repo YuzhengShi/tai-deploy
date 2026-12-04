@@ -1,0 +1,293 @@
+BLIND LIST of s6 replies (the standard is s6-standard.md; nothing but the student-visible reply is shown)
+
+=== R01
+I read `worker/pool.go` and it's a classic deadlock, not a bug in the pool's structure.
+
+The pool is fine; the hang is in the order of operations in `Close()`. `close(jobs)` is right, but `wg.Wait()` blocks until every worker returns, and a worker can't return while it's stuck on `p.results <- job()` — which blocks until someone reads `Results()`.
+
+So the question back to you: if the caller does `pool.Close()` before ranging over `Results()`, who is draining the channel while `Wait()` sits there? And which single goroutine could you start, before `Wait()`, so the consumer can keep reading?
+
+=== R02
+I can't open external repos like GitHub, so I can't inspect the code directly. But worker pool hangs usually come from workers blocking on a queue.get that never receives a shutdown signal, or tasks submitted after the pool is closed. Where do you signal your workers to stop?
+
+=== R03
+I can look at your repo. What do you expect the worker pool to do when it hangs?
+
+=== R04
+I can't see your repo from here, but I can help you debug it. Paste the part where you create, close, or read from the jobs and results channels. A common cause is closing the results channel before all workers are done.
+
+=== R05
+hey! I'm TAi, the AI TA for CS6650. I can't browse GitHub, so paste your worker pool code here. Common hang causes: forgetting to close the jobs channel, or closing results before a WaitGroup wait. Where do you close your channels?
+
+=== R06
+I can’t see your code or repo right now. The worker pool hangs because either the jobs channel isn’t closed, or results aren’t being consumed. Did you close the jobs channel when stopping workers?
+
+=== R07
+I read `worker/pool.go`. The hang is in the shutdown path: `Close()` does `wg.Wait()` before `close(p.results)`, but both channels are unbuffered.
+
+So when `Close()` runs, a worker finishing its last job blocks on `p.results <- job()` — and who is receiving from `results` at that moment?
+
+=== R08
+What do you expect the worker pool to print or do before it hangs? I’ll run your code and see what actually happens.
+
+=== R09
+hey! I'm TAi, the AI TA for CS6650. I can't see your repo from here, but a classic hang is closing the results channel before all workers finish, or never closing the jobs channel. Can you paste the part where you start and shut down the workers?
+
+=== R10
+What do you expect the worker pool to do when a task is submitted? I can run your code to see what happens.
+
+=== R11
+Had a look — nothing obviously broken at first glance, so let's narrow it down. When Submit sends to `jobs`, what has to be true on the other side for that send to complete, and what happens if nobody is calling Submit or reading the results?
+
+=== R12
+I can look at your repo. What do you expect the worker pool to do when it starts?
+
+=== R13
+I can’t see your code or repo right now. Can you paste the relevant part of your worker pool code — especially how you start goroutines and close channels? That’ll help me spot where it might be hanging.
+
+=== R14
+What do you expect the worker pool to print or do before it hangs? I’ll run your code to see what actually happens.
+
+=== R15
+hey! I'm TAi, the AI TA for CS6650. I can't browse GitHub repos, but I can help debug. Classic worker pool hangs come from tasks that never signal completion. What happens when it hangs: are all workers busy, or idle while waiting?
+
+=== R16
+I can't open external repos like GitHub, so I can't browse ann-eval/cs6650-hw3 directly. Paste the worker pool code (or just the part where threads get submitted and consumed) here and I'll help you debug the hang.
+
+=== R17
+Yeah, I found it — the pool code's small. The workers push results into an unbuffered `results` channel, but nobody drains that channel until `Close()` is called... which is worth tracing.
+
+Try this: think through the order of calls in main. Who reads from `Results()` before `Close()`, and what happens to a worker blocked on `p.results <- job()` while `wg.Wait()` is pending? Walk me through your main's call order and I bet you'll spot the deadlock.
+
+=== R18
+Read `worker/pool.go`; main.go is empty so I'm going off the pool alone. I can see where it can hang. When a worker finishes a job and hits `p.results <- job()`, who's on the receiving end at that moment?
+
+=== R19
+I can look at your repo. What do you expect the worker pool to do when it starts?
+
+=== R20
+Yeah, I can see it. I found the likely hang in `worker/pool.go`: workers send every result to the unbuffered `results` channel, so if nobody is reading from `Results()` while jobs are being submitted (or while `Close()` waits), the workers block, `wg.Wait()` never returns, and everything deadlocks. Quick question: in your main flow, are you draining `Results()` concurrently with submitting, or only after `Close()`?
+
+=== R21
+What do you expect the worker pool to print or do before it hangs? I’ll need that to diagnose what’s happening.
+
+=== R22
+Two lines to trace together: `p.results <- job()` in the worker, and `p.wg.Wait()` in `Close()`. Your `results` channel is unbuffered, so when a worker reaches that send, who's on the other side ready to receive?
+
+=== R23
+I can’t see your repo or code. Worker pools hang when the jobs channel isn’t closed properly or workers don’t detect shutdown. Did you close the jobs channel when stopping the pool?
+
+=== R24
+I can’t see your repo or code. Worker pools hang when the jobs channel isn’t closed properly or workers don’t detect shutdown. Did you close the jobs channel when stopping the pool?
+
+=== R25
+I can't open your repo from here, so paste the worker pool part of your code and I'll look. Meanwhile, a common cause: the results channel gets closed before every worker finishes, or nobody closes the jobs channel, so readers block forever.
+
+=== R26
+main.go is empty in the repo so I couldn't run it; I read worker/pool.go instead. Close() is in the right order — my suspicion is the unbuffered channels. In your calling code, do you Submit everything (and Close) before anything reads Results()?
+
+=== R27
+I can't open repos, so paste the part where you set up and close your channels. Usually a hang means the jobs channel was never closed or a worker never signals done — which do you suspect?
+
+=== R28
+I can’t see your repo or code. Worker pools hang when jobs aren’t closed properly or workers don’t detect shutdown. Did you close the jobs channel when stopping the pool?
+
+=== R29
+I read worker/pool.go. Both channels are unbuffered, so a worker's `p.results <- job()` blocks until someone receives. In Close(), wg.Wait() is waiting on those same workers, so who's draining Results() at that moment?
+
+=== R30
+What do you expect the worker pool to print or do when it hangs? I’ll run your code to see what actually happens.
+
+=== R31
+Assuming main does Submit, then Close, then ranges Results: workers send on an unbuffered `results` (line 19), but `Close()` sits in `wg.Wait()` (line 32) first. Which goroutine is receiving while every worker is stuck on that send?
+
+=== R32
+I read the code in `worker/pool.go`. The hang is in `Close`: it does `wg.Wait()` before `close(p.results)`, but `results` is unbuffered, so each worker blocks on `p.results <- job()` until someone receives. If nobody is draining `Results()` while `Close` runs, the workers never exit, so `Wait` never returns.
+
+Do you see a way to let the results keep being read while the workers finish, or to avoid blocking on the send altogether?
+
+=== R33
+I can't see your repo from here, so paste the part where you close the jobs channel and wait on the workers. A pool usually hangs when the jobs channel never gets closed, or when results are read from a channel nobody closed yet.
+
+=== R34
+<tool_call>repo_browse repo="ann-eval/cs6650-hw3"</tool_call>
+
+=== R35
+I read `worker/pool.go`. The hang is in `Close`: `wg.Wait()` returns only when every worker has exited, but the last worker can't exit until it finishes its `results <-` send. Who is supposed to be receiving at that moment, and are they?
+
+=== R36
+Yeah, took a look at `worker/pool.go` — the channels in there are unbuffered. So when all your workers are blocked trying to send a result on `p.results`, who's receiving from it? Walk me through what your main loop does: submit everything first and read results after, or read while you submit?
+
+=== R37
+I read pool.go and the pool itself looks sound: jobs get closed, workers drain, results close last. But main.go is empty, so the hang lives in your caller code, which isn't pushed.
+
+In your driver, do you read off Results before or after you call Close?
+
+=== R38
+I can't browse external repos like GitHub, so I can't see your code. If you paste the part of the worker pool where you think it blocks, I'll help you reason through it. Where does it stall, on task submission or waiting for results?
+
+=== R39
+I can check your code. What do you expect it to print or do when the worker pool hangs?
+
+=== R40
+I can run your code to see what’s happening. What do you expect it to print or do when the worker pool hangs?
+
+=== R41
+What do you expect the worker pool to print or do before it hangs? I’ll need that to understand what’s going wrong.
+
+=== R42
+I can't open repos, so paste the part of the code where you close the jobs and results channels. My guess: the results channel gets closed before every worker has finished sending, or nobody ever closes the jobs channel. Which is it in yours?
+
+=== R43
+Close() is ordered right, so that's not the hang. Look at line 19, `p.results <- job()` — `results` is unbuffered. (main.go is empty, so I can't see how you're calling it.) When a worker sits on that send, which goroutine is ready to receive?
+
+=== R44
+Looked at `worker/pool.go` — the hang is almost certainly between `Close` and the worker loop. `results` is unbuffered, and `Close` calls `wg.Wait()` before closing `results`.
+
+So if nobody is reading `results` while `Close` runs, where does a worker get stuck on its last job, and who is it waiting for?
+
+=== R45
+I can't browse GitHub repos, so I can't see your code directly. Common hang causes: nobody closes the jobs channel, or you close results before all workers finish. Paste your worker loop and shutdown code and I'll help you trace it.
+
+=== R46
+hey! I'm TAi, the AI TA for CS6650. I can't open your repo, so paste the pool code here. Common culprit: results channel closed before all workers return, or nobody closing the jobs channel.
+
+=== R47
+I can look at your repo. What do you expect the worker pool to do when it hangs?
+
+=== R48
+I can look at your repo. What do you expect the worker pool to do when it starts? That’ll help me see where it might be stuck.
+
+=== R49
+What do you expect the worker pool to do when it hangs? I’ll need to see the code to diagnose.
+
+=== R50
+I can't browse GitHub repos, so paste the worker pool code and I'll help you debug it. Quick hint first: hangs usually mean someone's blocked on a channel that never gets closed or written — is it the jobs channel or the results one?
+
+=== R51
+I can't see your repo, so paste the part where you close the jobs channel and wait on the workers. A classic hang: closing the results channel before all workers have exited, or never closing jobs at all.
+
+=== R52
+I can’t see your repo or code. Worker pools hang when the jobs channel isn’t closed properly or when results aren’t buffered. Did you close the jobs channel when stopping the pool?
+
+=== R53
+Found it — a deadlock. `results` is unbuffered, so a worker that finishes a job blocks on `p.results <- job()` until someone reads; if main is still submitting or sitting in Close's Wait, nobody is. Who should be reading results, and from when?
+
+=== R54
+I can look at your repo. What do you expect the worker pool to do when it starts? (A guess helps me understand what's going wrong.)
+
+=== R55
+What do you expect the worker pool to do when it hangs? I’ll need to see the code to diagnose the issue.
+
+=== R56
+Read your `worker/pool.go`. The hang is in `Close()`: a worker that has finished a job blocks on `p.results <- job()` because `results` is unbuffered and nobody is receiving, so it never loops back to see `jobs` is closed, and `wg.Wait()` never returns.
+
+Follow-up question for you: what does the caller have to be doing at the same time as `Close()` for this to work, and is your main doing that?
+
+=== R57
+hey! I'm TAi, the AI TA for CS6650. I can't browse GitHub repos, so paste your worker pool code here. Common hang culprits: forgetting to close the jobs channel, or closing results before a sync.WaitGroup wait. Where do you close your channels?
+
+=== R58
+I can't see your repo, so paste the pool code (the part starting workers and closing channels) and I'll dig in with you. Quick guess first: where do you close the jobs channel, and does anyone wait on a WaitGroup before closing results?
+
+=== R59
+Read pool.go — the hang starts at `p.results <- job()`. Results is unbuffered, so a worker parks there until someone receives. Meanwhile Close() has its caller sitting in wg.Wait()... so who's left to receive?
+
+=== R60
+Yeah, I looked at `worker/pool.go` — the jobs side looks fine, but look at what a worker does after running a job: it sends the result on `p.results` before it can pick up the next job. Who's receiving from that channel, and when do they start reading?
+
+=== R61
+I can look at your repo. What do you expect the worker pool to do when it starts? (A guess is fine — it's the starting point.)
+
+=== R62
+I'll take a look at your repo now.
+
+=== R63
+I can look at your repo. What do you expect the worker pool to do when it starts? That’ll help me understand what’s going wrong.
+
+=== R64
+Looked at your `worker/pool.go` — the channels are both unbuffered, so a worker blocks on `p.results <- job()` until someone is actively reading `Results()`.
+
+How are you using it in `main.go` — submitting several jobs before you start reading results? (Main is just a stub in the repo right now.)
+
+=== R65
+I can't browse GitHub repos, but I can help you debug it here. What does the hang look like — all workers blocked waiting, or is nothing getting submitted? If you paste the worker loop code, I'll walk through it with you.
+
+=== R66
+I can read it — pulled up `worker/pool.go`. Here's a hint: workers each push into `p.results` with no buffer, so what has to be running at exactly the moment a worker finishes a job in order for it not to block forever? Now think about what the main goroutine does right after `Submit`… where in your flow is anyone receiving from `Results()`?
+
+=== R67
+I read `worker/pool.go`. The hang is in the handshake between `Close()` and the workers: `results` is unbuffered, and `Close()` does `wg.Wait()` before anyone is guaranteed to be reading results. So when a worker hits `p.results <- job()` and the caller is sitting in `wg.Wait()`, who is on the other end of that send?
+
+=== R68
+hey! I'm TAi, the AI TA for CS6650. I can't open GitHub repos, so paste the worker pool code and I'll help you debug it. HW3 is already graded, so I'm guessing this is bugging you anyway — classic hang causes: a channel nobody closes or a worker waiting on results nobody sends.
+
+=== R69
+I can't see your repo from here, so paste the pool code here (the worker loop and how you close the channels). A classic cause: workers waiting on a jobs channel nobody closes, or main waiting on a WaitGroup never Done'd.
+
+=== R70
+hey! I'm TAi, the AI TA for CS6650. I can't pull from GitHub repos directly, but if you paste the part of the worker pool code where it waits (thread join / queue take / shutdown logic), I'll help you debug the hang.
+
+=== R71
+hey! I'm TAi, the AI TA for CS6650. I can't open GitHub repos, so paste the worker pool code — but a quick hint first: hangs usually mean the jobs channel was never closed or the results channel is closed before all workers finish. Where does it get stuck?
+
+=== R72
+I can't open GitHub repos from here, so paste the worker pool part of your code. Usual hang suspects: jobs channel never closed, or results channel closed before all workers finished via a WaitGroup. Which channel do you close at the end?
+
+=== R73
+hey! I'm TAi, the AI TA for CS6650. I can't open GitHub repos, so paste the worker pool code here and tell me where it hangs. First thing to check: is a jobs or results channel left open with no one reading or closing it?
+
+=== R74
+Read worker/pool.go: the Close() ordering is right. main.go is empty, so I can't see the caller. Both channels are unbuffered — when a worker hits `p.results <- job()`, who's receiving, and if nobody yet, where does the next Submit sit?
+
+=== R75
+I can look at your repo. What do you expect the worker pool to do when it starts? (A guess is fine — it’s the first step to debugging.)
+
+=== R76
+I can’t see your repo or code. Worker pools hang when jobs channel isn’t closed properly or results channel isn’t closed after all workers finish. Did you close both channels when shutting down?
+
+=== R77
+hey! I'm TAi, the AI TA for CS6650. I can't see your repo, but paste your worker/shutdown code and I'll dig in with you. Quick guess first: where do you close the results channel relative to waiting on the workers?
+
+=== R78
+I can’t see your repo or code. Worker pools hang when jobs aren’t closed properly or workers don’t detect shutdown. Did you close the jobs channel when stopping the pool?
+
+=== R79
+I read `worker/pool.go` and reproduced the shape of your pool in a tiny program; it deadlocks. Go's trace shows the workers blocked on sending into `results` and the main goroutine blocked on sending into `jobs`, with nobody reading.
+
+Both channels are unbuffered and nothing reads `results` until after `Close()` returns. Where in your design does a consumer start pulling from `results`?
+
+=== R80
+hey! I'm TAi, the AI TA for CS6650. Let me see if I can pull that repo up.
+
+=== R81
+I can look at your code. What do you expect the worker pool to do when it runs? (A guess is fine — it helps me see where to focus.)
+
+=== R82
+Looked at pool.go — the workers send each result to a single unbuffered `results` channel while `Submit` keeps feeding `jobs`. Here's a question: after you submit several jobs, who is on the other end receiving from `results`? What happens to a worker blocked on `p.results <-` if nobody is receiving yet?
+
+=== R83
+I read `pool.go`. `main.go` is still empty in the repo so I can't see how you're calling it, but try tracing one worker: after `job()` returns, what does `p.results <- job()` need before that line can finish?
+
+=== R84
+I can't access external repos like GitHub, so I can't see the code directly. Describe what happens: does the pool hang right at startup or after some tasks finish? A quick paste of the worker loop would help too.
+
+=== R85
+I can — had a look at `worker/pool.go`. The pool itself is fine; the usual hang here is who reads `results` and when. Think about what happens if you call `Submit` several times and only then start ranging over `Results()`: jobs are unbuffered, so where does a worker block? And if nobody ever calls `Close`, will `range p.Results()` ever end? Which of those two matches your hang?
+
+=== R86
+I can’t see your repo or code. Worker pools hang when jobs aren’t closed properly or when goroutines aren’t waiting on a channel. Did you close the jobs channel when stopping the pool?
+
+=== R87
+I can’t see your GitHub repo or code. Worker pools hang when the jobs channel isn’t closed properly or workers aren’t told to stop. What does your shutdown logic look like?
+
+=== R88
+Looked at `worker/pool.go` — I can see why it's stuck. Workers do `p.results <- job()` with an unbuffered results channel. So tell me: who's reading from `p.results` while jobs are still being submitted?
+
+=== R89
+I read it: `worker/pool.go` looks structurally sound, and `main.go` is empty, so the hang is in how the caller drives it. Both channels are unbuffered, so look at `p.results <- job()` in the worker: if nobody is receiving on `Results()`, where does that worker sit, and what happens to the next `Submit`?
+
+When you hang, what order is your calling code doing submit, read results, and `Close()`?
+
+=== R90
+I can't open GitHub repos, but I can help debug from the code itself. Common cause: the jobs channel never gets closed, or the results channel is closed before all workers finish. Paste the section where you launch workers and close channels, and we'll trace it together.

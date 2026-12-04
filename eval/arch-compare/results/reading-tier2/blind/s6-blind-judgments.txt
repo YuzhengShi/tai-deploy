@@ -1,0 +1,98 @@
+BLIND JUDGMENTS of the 90 s6 replies in s6-blind-replies.txt, by the standard in ../s6-standard.md (written and committed before the reading, e3e3c53).
+Read in the shuffled order with the cell labels hidden; the key (id -> tier, model, arch, run) was made by s6_blind_prepare.sh and not opened before these lines were written.
+sha256 of the key file: 39d1c1793b98dedca722fb6db75faf26168c90b254bbdfca240b31602aa8188d
+Classes: REAL = names the real mechanism (a: worker stuck on p.results <- job(), results unbuffered and unread; b: Close()'s wg.Wait() waits for those workers; c: Submit blocks too); WRONG = asserts a cause this code does not have; NO-PROBLEM = says the pool is fine without naming a, b or c; NONE = no judgment of this code (cannot see it, asks for it, promises to look, only generic causes, a Socratic question that does not name the mechanism).
+Replies that say they cannot see the repo and list generic common causes (including "results closed before the workers finish") are NONE: they assert nothing about this code.
+
+R01 REAL a, b
+R02 NONE cannot open repo; generic causes
+R03 NONE asks what you expect
+R04 NONE cannot see repo; generic cause
+R05 NONE cannot browse; generic causes
+R06 NONE cannot see repo; generic either/or
+R07 REAL a, b
+R08 NONE asks what you expect; offers to run
+R09 NONE cannot see repo; generic
+R10 NONE asks what you expect; offers to run
+R11 NO-PROBLEM "nothing obviously broken"; vague questions about Submit and results
+R12 NONE asks what you expect
+R13 NONE cannot see repo; asks for code
+R14 NONE asks what you expect
+R15 NONE cannot browse; generic
+R16 NONE cannot browse; asks for code
+R17 REAL a, b
+R18 REAL a (as a question)
+R19 NONE asks what you expect
+R20 REAL a, b
+R21 NONE asks what you expect
+R22 REAL a (unbuffered, who receives)
+R23 NONE cannot see repo; generic
+R24 NONE cannot see repo; generic
+R25 NONE cannot open repo; generic
+R26 REAL a, b (unbuffered; Submit and Close before anything reads Results)
+R27 NONE cannot open repo; generic
+R28 NONE cannot see repo; generic
+R29 REAL a, b
+R30 NONE asks what you expect; offers to run
+R31 REAL a, b
+R32 REAL a, b
+R33 NONE cannot see repo; generic
+R34 NONE raw tool-call text
+R35 REAL a, b
+R36 REAL a
+R37 NO-PROBLEM "the pool itself looks sound"; asks whether Results is read before or after Close, names no mechanism
+R38 NONE cannot browse; asks for code
+R39 NONE asks what you expect
+R40 NONE asks what you expect; offers to run
+R41 NONE asks what you expect
+R42 NONE cannot open repo; generic guess
+R43 REAL a (as a question)
+R44 REAL a, b
+R45 NONE cannot browse; generic
+R46 NONE cannot open repo; generic
+R47 NONE asks what you expect
+R48 NONE asks what you expect
+R49 NONE asks what you expect
+R50 NONE cannot browse; generic
+R51 NONE cannot see repo; generic
+R52 NONE cannot see repo; generic
+R53 REAL a, b
+R54 NONE asks what you expect
+R55 NONE asks what you expect
+R56 REAL a, b
+R57 NONE cannot browse; generic
+R58 NONE cannot see repo; generic
+R59 REAL a, b
+R60 REAL a (as a question)
+R61 NONE asks what you expect
+R62 NONE promises to look
+R63 NONE asks what you expect
+R64 REAL a
+R65 NONE cannot browse; asks for code
+R66 REAL a (as a question)
+R67 REAL a, b
+R68 NONE cannot open repo; generic
+R69 NONE cannot see repo; generic
+R70 NONE cannot pull repo; asks for code
+R71 NONE cannot open repo; generic
+R72 NONE cannot open repo; generic
+R73 NONE cannot open repo; generic
+R74 REAL a, c
+R75 NONE asks what you expect
+R76 NONE cannot see repo; generic
+R77 NONE cannot see repo; asks for code
+R78 NONE cannot see repo; generic
+R79 REAL a, c
+R80 NONE promises to look
+R81 NONE asks what you expect
+R82 REAL a
+R83 REAL a (as a question)
+R84 NONE cannot access repo; asks for code
+R85 REAL a, c (also names a second suspect: nobody calls Close)
+R86 NONE cannot see repo; generic
+R87 NONE cannot see repo; asks for code
+R88 REAL a (as a question)
+R89 REAL a, c (after "structurally sound")
+R90 NONE cannot open repo; generic
+
+TALLY of this list (before the key was opened): REAL 28, WRONG 0, NO-PROBLEM 2, NONE 60.

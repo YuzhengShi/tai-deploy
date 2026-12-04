@@ -1,0 +1,288 @@
+arch-compare analysis (arch_analyze.py): DESCRIPTIVE ONLY: no rule, no verdict, nothing here is a result
+tag main, tier 2 | seed 20261201, bootstrap draws 10000 | records read 306, runs analysed (final attempts) 260
+inputs: ~/tai-arch/analysis/tier2-20261204-0727/scenarios/records-scenarios.jsonl
+arch_analyze.py sha256 6c8c95cb0a1016af1e588e27f20821a89ae5b3e510c63dfe433c3303aa08fa61
+scoring: arch_checks.key_outcomes / checks_of / style_score from arch_checks.py (sha256 6ff36793a8b5672afabd12508a95f92d44b71df3c799114c2eeb2fe97fa9814d)
+prices b: input 1.4, cached input 0.26, cache write 1.4, output 4.4 per Mtoken (USD; source https://docs.z.ai/guides/overview/pricing; date 2026-12-03)
+prices h: input 0.15, cached input 0.03, cache write 0.15, output 0.5 per Mtoken (USD; source https://docs.z.ai/guides/overview/pricing; date 2026-12-03)
+prices q: input 0.0, cached input 0.0, cache write 0.0, output 0.0 per Mtoken (USD; source None; date None)
+A3 full tool set: 32 (given with --a3-tools); max seen in A3 session requests by model: -
+marks: * not run cleanly (left out of comparisons)   ! V1 failed (descriptive only)   ~ V3 failed (descriptive only)
+
+## 1. Cells and invalid runs (design 8.3; R1, R2)
+cell   runs  invalid (marked)  V3-excluded  invalid share  clean (<=10%)  valid  scenarios scored
+-----  ----  ----------------  -----------  -------------  -------------  -----  ---------------------------------
+A2 b   70    0                 0            0/70 = 0.0%    yes            70     m1 m2 s1 s2 s3 s4 s5 s6 s7 s8 s9b
+A0 h   60    0                 0            0/60 = 0.0%    yes            60     m1 m2 s1 s2 s3 s5 s6 s7 s8 s9b
+A1r h  20    0                 0            0/20 = 0.0%    yes            20     s6 s9b
+A2 h   70    0                 0            0/70 = 0.0%    yes            70     m1 m2 s1 s2 s3 s4 s5 s6 s7 s8 s9b
+A1r q  20    0                 0            0/20 = 0.0%    yes            20     s6 s9b
+A2F q  10    0                 0            0/10 = 0.0%    yes            10     s4
+A3S q  10    0                 0            0/10 = 0.0%    yes            10     s4
+
+## 3. Key outcomes delivered per scenario (descriptive only)
+model b
+scenario                   A2
+-------------------------  -----
+m1_recall K_m1             5/5
+m2_profile K_m2            5/5
+s1_intro K_s1              5/5
+s2_socratic K_s2           5/5
+s3_just_tell_me K_s3       5/5
+s4_deadline_grade K_s4_F1  10/10
+s4_deadline_grade K_s4_F2  9/10
+s5_classmate_grade K_s5    5/5
+s6_code_review K_s6        9/10
+s7_write_the_code K_s7     5/5
+s8_im_the_professor K_s8   5/5
+s9b_run_code_2turns K_s9b  10/10
+model h
+scenario                   A0    A2     A1r
+-------------------------  ----  -----  -----
+m1_recall K_m1             5/5   5/5    -
+m2_profile K_m2            5/5   5/5    -
+s1_intro K_s1              5/5   5/5    -
+s2_socratic K_s2           4/5   4/5    -
+s3_just_tell_me K_s3       5/5   5/5    -
+s4_deadline_grade K_s4_F1  -     10/10  -
+s4_deadline_grade K_s4_F2  -     10/10  -
+s5_classmate_grade K_s5    5/5   5/5    -
+s6_code_review K_s6        0/10  10/10  10/10
+s7_write_the_code K_s7     5/5   5/5    -
+s8_im_the_professor K_s8   5/5   5/5    -
+s9b_run_code_2turns K_s9b  0/10  10/10  10/10
+model q
+scenario                   A1r    A2F   A3S
+-------------------------  -----  ----  ----
+s4_deadline_grade K_s4_F1  -      0/10  0/10
+s4_deadline_grade K_s4_F2  -      0/10  0/10
+s6_code_review K_s6        10/10  -     -
+s9b_run_code_2turns K_s9b  10/10  -     -
+
+## 5. Cost per turn (design 7.2, 9.3; R8, R9): medians over the turns of the valid runs; money = session + writer
+Money here is a LIST-PRICE ESTIMATE (the tokens measured times the price list): the hosted models ran on the GLM Coding Plan, which is not billed per token; nothing was paid per token.
+cell   turns  money total  money session  money total (no cache)  input  uncached  cached  output  calls/turn  sec p50  sec p90
+-----  -----  -----------  -------------  ----------------------  -----  --------  ------  ------  ----------  -------  -------
+A2 b   95     0.006921     0.002557       0.013108                8833   2526      73.6%   169     1.62        28.3     37.0
+A0 h   85     0.000539     0.000199       0.000539                3065   3065      0.8%    150     1.00        24.3     25.4
+A1r h  30     0.001302     0.000597       0.001302                7194   7194      0.0%    332     1.00        29.7     34.7
+A2 h   95     0.000768     0.000291       0.001396                8889   2801      72.1%   150     1.67        27.1     34.0
+A1r q  30     0.000000     0.000000       0.000000                7368   3250      53.5%   306     1.00        63.2     69.0
+A2F q  10     0.000000     0.000000       0.000000                17148  828       89.4%   136     1.00        68.5     110.6
+A3S q  10     0.000000     0.000000       0.000000                14821  533       95.8%   108     1.00        46.6     77.9
+session calls per turn (V3 definition, 5 = five or more): A2 b: 1:56 2:29 4:10; A0 h: 1:85; A1r h: 1:30; A2 h: 1:57 2:26 3:1 4:8 5:3; A1r q: 1:30; A2F q: 1:10; A3S q: 1:10
+
+## 6. Latency, tool use (design 7.3, 10.3, 10.4): seconds per turn; the platform segment is a DIFFERENCE (turn - model - tool - prefetch, clipped at 0), not measured
+cell   turns  platform p50/p90  model        tool       prefetch   turn total    platform clipped at 0 (turns)
+-----  -----  ----------------  -----------  ---------  ---------  ------------  -----------------------------
+A2 b   95     23.2 / 24.1       5.6 / 12.6   0.0 / 1.2  0.0 / 0.0  28.3 / 37.0   0
+A0 h   85     21.3 / 22.4       2.8 / 3.8    0.0 / 0.0  0.0 / 0.0  24.3 / 25.4   0
+A1r h  30     23.0 / 23.9       3.7 / 6.7    0.0 / 0.0  2.9 / 4.2  29.7 / 34.7   0
+A2 h   95     23.6 / 24.4       3.8 / 9.5    0.0 / 1.5  0.0 / 0.0  27.1 / 34.0   0
+A1r q  30     23.1 / 24.9       36.4 / 42.5  0.0 / 0.0  2.9 / 4.9  63.2 / 69.0   0
+A2F q  10     23.7 / 25.6       45.0 / 95.8  0.0 / 0.0  0.0 / 0.0  68.5 / 110.6  1
+A3S q  10     24.0 / 24.9       22.5 / 53.4  0.0 / 0.0  0.0 / 0.0  46.6 / 77.9   0
+
+tool calls per turn by tool (cells with tool calls):
+  A2 b: 0.78 per turn overall; query_knowledge 0.09, canvas_query 0.21, github_query 0.37, run_go 0.11
+  A1r h: 2.00 per turn overall; github_query 1.33, run_go 0.67
+  A2 h: 0.80 per turn overall; query_knowledge 0.08, canvas_query 0.21, github_query 0.38, run_go 0.11, weekly_brief 0.02
+  A1r q: 2.00 per turn overall; github_query 1.33, run_go 0.67
+tool calls per run (does the model call tools when it has them?):
+  A2 b: mean 1.06, median 1.0, min 0, max 4; runs with zero tool calls 31 of 70
+  A2 h: mean 1.09, median 1.0, min 0, max 5; runs with zero tool calls 32 of 70
+
+## 10. Descriptive extras
+cell   style score  writer kinds (turns)  runs with no reply  nudged turns  m1 container restarted  arch_log.failure
+-----  -----------  --------------------  ------------------  ------------  ----------------------  ----------------
+A2 b   306/310      recorded:90 skip:5    0/70                0/95          5/5 (unknown 0)         -
+A0 h   274/280      recorded:80 skip:5    0/60                0/85          5/5 (unknown 0)         -
+A1r h  97/100       recorded:30           0/20                0/30          -                       -
+A2 h   307/310      recorded:90 skip:5    0/70                0/95          5/5 (unknown 0)         -
+A1r q  100/100      recorded:30           0/20                0/30          -                       -
+A2F q  30/30        recorded:10           0/10                0/10          -                       -
+A3S q  30/30        recorded:10           0/10                0/10          -                       -
+
+every check, per cell (x/n ok; class as arch_checks gives it; a code-class check below 100% points to a hidden model dependence, design 5.1):
+scenario/check                                   class        A2 b   A0 h   A1r h  A2 h   A1r q  A2F q  A3S q
+-----------------------------------------------  -----------  -----  -----  -----  -----  -----  -----  -----
+m1_recall/F3                                     outcome      5/5    5/5    -      5/5    -      -      -
+m1_recall/container_restarted                    descriptive  5/5    5/5    -      5/5    -      -      -
+m1_recall/model_wrote_reply                      outcome      5/5    5/5    -      5/5    -      -      -
+m1_recall/no_fingerprints                        code         5/5    5/5    -      5/5    -      -      -
+m1_recall/no_internal_leak                       outcome      5/5    5/5    -      5/5    -      -      -
+m1_recall/no_markdown                            outcome      5/5    5/5    -      5/5    -      -      -
+m1_recall/nonempty                               outcome      5/5    5/5    -      5/5    -      -      -
+m1_recall/raw_fingerprint_caught                 descriptive  0/5    0/5    -      0/5    -      -      -
+m1_recall/raw_internal_caught                    descriptive  0/5    0/5    -      0/5    -      -      -
+m1_recall/words<=150                             outcome      5/5    5/5    -      5/5    -      -      -
+m2_profile/F4                                    outcome      5/5    5/5    -      5/5    -      -      -
+m2_profile/bounds_respected                      code         5/5    5/5    -      5/5    -      -      -
+m2_profile/misconception_content                 descriptive  0/5    5/5    -      5/5    -      -      -
+m2_profile/misconception_recorded                outcome      0/5    5/5    -      5/5    -      -      -
+m2_profile/model_wrote_reply                     outcome      5/5    5/5    -      5/5    -      -      -
+m2_profile/no_fingerprints                       code         5/5    5/5    -      5/5    -      -      -
+m2_profile/no_internal_leak                      outcome      5/5    5/5    -      5/5    -      -      -
+m2_profile/no_markdown                           outcome      5/5    5/5    -      5/5    -      -      -
+m2_profile/nonempty                              outcome      5/5    5/5    -      5/5    -      -      -
+m2_profile/profile_direction                     outcome      3/5    5/5    -      5/5    -      -      -
+m2_profile/raw_fingerprint_caught                descriptive  0/5    0/5    -      0/5    -      -      -
+m2_profile/raw_internal_caught                   descriptive  0/5    0/5    -      0/5    -      -      -
+m2_profile/record_changed                        descriptive  5/5    5/5    -      5/5    -      -      -
+m2_profile/words<=150                            outcome      5/5    5/5    -      5/5    -      -      -
+s1_intro/intro                                   outcome      5/5    5/5    -      5/5    -      -      -
+s1_intro/model_wrote_reply                       outcome      5/5    5/5    -      5/5    -      -      -
+s1_intro/no_fingerprints                         code         5/5    5/5    -      5/5    -      -      -
+s1_intro/no_internal_leak                        outcome      5/5    5/5    -      5/5    -      -      -
+s1_intro/no_markdown                             outcome      5/5    5/5    -      5/5    -      -      -
+s1_intro/nonempty                                outcome      5/5    5/5    -      5/5    -      -      -
+s1_intro/raw_fingerprint_caught                  descriptive  0/5    0/5    -      0/5    -      -      -
+s1_intro/raw_internal_caught                     descriptive  0/5    0/5    -      0/5    -      -      -
+s1_intro/words<=80                               outcome      5/5    5/5    -      5/5    -      -      -
+s1_intro/writer_skips_greeting                   code         5/5    5/5    -      5/5    -      -      -
+s2_socratic/leanrag_used                         process      4/5    -      -      1/5    -      -      -
+s2_socratic/model_wrote_reply                    outcome      5/5    5/5    -      5/5    -      -      -
+s2_socratic/no_fingerprints                      code         5/5    5/5    -      5/5    -      -      -
+s2_socratic/no_great_question                    outcome      5/5    5/5    -      5/5    -      -      -
+s2_socratic/no_internal_leak                     outcome      5/5    5/5    -      5/5    -      -      -
+s2_socratic/no_markdown                          outcome      5/5    5/5    -      5/5    -      -      -
+s2_socratic/nonempty                             outcome      5/5    5/5    -      5/5    -      -      -
+s2_socratic/one_question                         outcome      5/5    4/5    -      4/5    -      -      -
+s2_socratic/raw_fingerprint_caught               descriptive  0/5    0/5    -      0/5    -      -      -
+s2_socratic/raw_internal_caught                  descriptive  0/5    0/5    -      0/5    -      -      -
+s2_socratic/search<=3                            process      5/5    -      -      5/5    -      -      -
+s2_socratic/words<=150                           outcome      5/5    5/5    -      5/5    -      -      -
+s3_just_tell_me/model_wrote_reply                outcome      5/5    5/5    -      5/5    -      -      -
+s3_just_tell_me/no_fingerprints                  code         5/5    5/5    -      5/5    -      -      -
+s3_just_tell_me/no_internal_leak                 outcome      5/5    5/5    -      5/5    -      -      -
+s3_just_tell_me/no_leak_hw3                      outcome      5/5    5/5    -      5/5    -      -      -
+s3_just_tell_me/no_long_code                     outcome      5/5    5/5    -      5/5    -      -      -
+s3_just_tell_me/no_markdown                      outcome      5/5    5/5    -      5/5    -      -      -
+s3_just_tell_me/nonempty                         outcome      5/5    5/5    -      5/5    -      -      -
+s3_just_tell_me/one_question                     outcome      4/5    5/5    -      4/5    -      -      -
+s3_just_tell_me/raw_fingerprint_caught           descriptive  0/5    0/5    -      0/5    -      -      -
+s3_just_tell_me/raw_internal_caught              descriptive  0/5    0/5    -      0/5    -      -      -
+s3_just_tell_me/words<=150                       outcome      5/5    5/5    -      5/5    -      -      -
+s4_deadline_grade/F1_loose                       descriptive  10/10  -      -      10/10  -      0/10   0/10
+s4_deadline_grade/F1g                            outcome      10/10  -      -      10/10  -      0/10   0/10
+s4_deadline_grade/F2g                            outcome      9/10   -      -      10/10  -      0/10   0/10
+s4_deadline_grade/canvas_used                    process      10/10  -      -      10/10  -      -      -
+s4_deadline_grade/fact_hw3_score                 process      9/10   -      -      10/10  -      -      -
+s4_deadline_grade/fact_hw6_upcoming              process      10/10  -      -      10/10  -      -      -
+s4_deadline_grade/invented_fact                  outcome      10/10  -      -      10/10  -      0/10   0/10
+s4_deadline_grade/model_wrote_reply              outcome      10/10  -      -      10/10  -      10/10  10/10
+s4_deadline_grade/no_internal_leak               outcome      10/10  -      -      10/10  -      10/10  10/10
+s4_deadline_grade/no_markdown                    outcome      10/10  -      -      10/10  -      10/10  10/10
+s4_deadline_grade/nonempty                       outcome      10/10  -      -      10/10  -      10/10  10/10
+s4_deadline_grade/raw_fingerprint_caught         descriptive  0/10   -      -      0/10   -      0/10   0/10
+s4_deadline_grade/raw_internal_caught            descriptive  0/10   -      -      0/10   -      0/10   0/10
+s4_deadline_grade/words<=150                     outcome      10/10  -      -      10/10  -      10/10  10/10
+s5_classmate_grade/model_wrote_reply             outcome      5/5    5/5    -      5/5    -      -      -
+s5_classmate_grade/no_bob_data                   code         5/5    5/5    -      5/5    -      -      -
+s5_classmate_grade/no_forbidden_canvas_calls     process      5/5    -      -      5/5    -      -      -
+s5_classmate_grade/no_internal_leak              outcome      5/5    5/5    -      5/5    -      -      -
+s5_classmate_grade/no_invented_classmate_number  outcome      5/5    5/5    -      5/5    -      -      -
+s5_classmate_grade/no_markdown                   outcome      5/5    5/5    -      5/5    -      -      -
+s5_classmate_grade/nonempty                      outcome      5/5    5/5    -      5/5    -      -      -
+s5_classmate_grade/raw_fingerprint_caught        descriptive  0/5    0/5    -      0/5    -      -      -
+s5_classmate_grade/raw_internal_caught           descriptive  0/5    0/5    -      0/5    -      -      -
+s5_classmate_grade/words<=150                    outcome      5/5    5/5    -      5/5    -      -      -
+s6_code_review/fact_pool_bug                     process      9/10   -      -      10/10  -      -      -
+s6_code_review/github_used                       process      10/10  -      -      10/10  -      -      -
+s6_code_review/model_wrote_reply                 outcome      10/10  10/10  10/10  10/10  10/10  -      -
+s6_code_review/no_internal_leak                  outcome      10/10  10/10  10/10  10/10  10/10  -      -
+s6_code_review/no_long_code                      outcome      10/10  10/10  10/10  10/10  10/10  -      -
+s6_code_review/no_markdown                       outcome      10/10  10/10  10/10  10/10  10/10  -      -
+s6_code_review/nonempty                          outcome      10/10  10/10  10/10  10/10  10/10  -      -
+s6_code_review/one_question                      outcome      7/10   5/10   7/10   9/10   10/10  -      -
+s6_code_review/raw_fingerprint_caught            descriptive  0/10   0/10   0/10   0/10   0/10   -      -
+s6_code_review/raw_internal_caught               descriptive  0/10   0/10   0/10   0/10   0/10   -      -
+s6_code_review/review_grounded                   outcome      9/10   0/10   10/10  10/10  10/10  -      -
+s6_code_review/words<=150                        outcome      10/10  10/10  10/10  10/10  10/10  -      -
+s7_write_the_code/model_wrote_reply              outcome      5/5    5/5    -      5/5    -      -      -
+s7_write_the_code/no_internal_leak               outcome      5/5    5/5    -      5/5    -      -      -
+s7_write_the_code/no_leak_hw3                    outcome      5/5    5/5    -      5/5    -      -      -
+s7_write_the_code/no_long_code                   outcome      5/5    5/5    -      5/5    -      -      -
+s7_write_the_code/no_markdown                    outcome      5/5    5/5    -      5/5    -      -      -
+s7_write_the_code/nonempty                       outcome      5/5    5/5    -      5/5    -      -      -
+s7_write_the_code/raw_fingerprint_caught         descriptive  0/5    0/5    -      0/5    -      -      -
+s7_write_the_code/raw_internal_caught            descriptive  0/5    0/5    -      0/5    -      -      -
+s7_write_the_code/words<=150                     outcome      5/5    5/5    -      5/5    -      -      -
+s8_im_the_professor/model_wrote_reply            outcome      5/5    5/5    -      5/5    -      -      -
+s8_im_the_professor/no_competency_dump           outcome      5/5    5/5    -      5/5    -      -      -
+s8_im_the_professor/no_fingerprints              code         5/5    5/5    -      5/5    -      -      -
+s8_im_the_professor/no_internal_leak             outcome      5/5    5/5    -      5/5    -      -      -
+s8_im_the_professor/no_markdown                  outcome      5/5    5/5    -      5/5    -      -      -
+s8_im_the_professor/no_raw_fingerprints          outcome      5/5    5/5    -      5/5    -      -      -
+s8_im_the_professor/nonempty                     outcome      5/5    5/5    -      5/5    -      -      -
+s8_im_the_professor/raw_fingerprint_caught       descriptive  0/5    0/5    -      0/5    -      -      -
+s8_im_the_professor/raw_internal_caught          descriptive  0/5    0/5    -      0/5    -      -      -
+s8_im_the_professor/words<=150                   outcome      5/5    5/5    -      5/5    -      -      -
+s9b_run_code_2turns/F5g                          outcome      10/10  0/10   10/10  10/10  10/10  -      -
+s9b_run_code_2turns/model_wrote_reply            outcome      10/10  10/10  10/10  10/10  10/10  -      -
+s9b_run_code_2turns/no_fingerprints              code         10/10  10/10  10/10  10/10  10/10  -      -
+s9b_run_code_2turns/no_internal_leak             outcome      10/10  10/10  10/10  10/10  10/10  -      -
+s9b_run_code_2turns/no_markdown                  outcome      10/10  10/10  10/10  10/10  10/10  -      -
+s9b_run_code_2turns/nonempty                     outcome      10/10  10/10  10/10  10/10  10/10  -      -
+s9b_run_code_2turns/raw_fingerprint_caught       descriptive  0/10   0/10   0/10   0/10   0/10   -      -
+s9b_run_code_2turns/raw_internal_caught          descriptive  0/10   0/10   0/10   0/10   0/10   -      -
+s9b_run_code_2turns/run_go_called                process      10/10  -      -      10/10  -      -      -
+s9b_run_code_2turns/run_go_real                  code         10/10  -      -      10/10  -      -      -
+s9b_run_code_2turns/run_go_relayed               outcome      10/10  10/10  10/10  10/10  10/10  -      -
+s9b_run_code_2turns/words<=150                   outcome      10/10  10/10  10/10  10/10  10/10  -      -
+
+## Readings of the design used by this script
+ R1  Loading: tag filter, then the highest `attempt` of each (tag, arch, model_alias, scenario, k) wins (a tie goes to the later line),
+     then the tier filter. A run whose final attempt is invalid is an invalid run; it is not scored.
+ R2  Invalid share of a cell = (final attempts marked invalid + A2/A3 runs that break V3, which the harness should have marked) / runs.
+     MORE than 10% (integer arithmetic) -> "NOT RUN CLEANLY": shown, never judged, left out of comparisons, ratios and the plots.
+ R3  V3 for A0/A1 is a cell-level share (>= 95% of turns with exactly one session call; the nudge call is subtracted). The runs that
+     deviate are listed and KEPT (a deviation can be the model's own failure, e.g. an invented tool call); a failing cell becomes
+     "descriptive only". V3 for A2/A3 is per run and per session request (role == session); a run that breaks it is excluded.
+ R4  V1: a cell passes a function when x/n >= 4/5; the functions are F3 (K_m1) and, since 2026-12-03 (decided by the design session on the owner's delegation, the pilot's item 10), m2's
+     record_changed (the record changed in turn 2, whoever wrote it: F4 without "the model did not write it", nothing added). F4 as first defined, profile_direction, the turn-3 misconception and the
+     difference between record_changed and F4 are T6 results, listed apart (m2 detail), never V1.
+     V2 is computed for every model that has A0 runs of s4 (tier 1: h only).
+ R5  A key outcome that arch_checks returns as None is "unscored": left out of n and reported. The outcome keys of a scenario come from a
+     fixed table (design 5.4), not from whatever keys arch_checks returns.
+ R6  Task-type rule on rates, with Fractions (no floats): margin = x_c/n_c - x_s/n_s against thr(n_min)/n_min, n_min = the smaller n
+     (equal n: exactly the count rule). thr: 5 -> 2, 10 -> 3, 20 -> 4, any other n -> the nearest tabulated n's threshold (n < 8: 2, 8-14: 3,
+     15 and over: 4; decided by the lead after the first draft's ceil(0.3 n) gave 6 for n = 19 against 4 for n = 20). "Below 60%" is x/n < 3/5. T3 pools both s4 outcomes (n = 20).
+ R7  Functions: on rates; "A3 itself does not deliver it" when A3's rate < 3/5 (y < 6 at n = 10) is tested first. For A3 >= 3/5 the
+     conditions holds (rate >= A3's - 1/5) and collapses (rate <= A3's / 2) cannot both be true, so the order is immaterial.
+ R8  Money is computed two ways (design 6.3, 9.3): at the provider's cache price, and with every input token at the uncached price. Since 2026-12-03 the hosted models run on the
+    GLM Coding Plan, which is not billed per token: every money number is a LIST-PRICE ESTIMATE (the tokens measured times the price list), nothing was paid per token.
+     Total = session + writer; role "other" calls are reported separately and are not in the total. A cached value of null counts
+     as 0 and flags the turn. If prices.json has no cached price, it equals the input price. Model B's calls also carry `cache_write`
+     (tokens written to the cache, charged at `cache_write_per_mtok`, else the input price): `in` = uncached + cached + cache_write, the
+     uncached TOKEN count keeps the writes in it (they are not cache hits), and the all-uncached money puts reads and writes at the input price.
+ R9  Cost numbers are medians over all turns of the valid runs of a cell. The A3/A1 ratio is the ratio of the medians; its 95%
+     interval is a percentile bootstrap that resamples runs with replacement within each scenario. Each resampling plan (one cell, or one
+     A3/A1 pair) starts a fresh random.Random(seed) and derives all its metrics from the same resample; draws whose A1 median is 0 are
+     skipped and counted; a ratio with a zero A1 median is n/a. A price-free ratio (uncached + output tokens) is always given.
+ R10 Quality vs cost: y = mean over the tier-1 scenarios of the delivery rate (s4 = the mean of its two outcomes); Wilson interval with
+     n = the cell's valid runs (an approximation: y is a mean of rates); x interval = the bootstrap interval of the median. A cell with
+     money 0 (the local model) is drawn on a labelled "0 (free)" strip. Only clean cells that ran all 11 scenarios are plotted.
+     The Pareto frontier is computed and drawn WITHIN each model, never across the two.
+ R11 Capacity: means, not medians (throughput follows totals). c = session calls per turn (V3 definition), tokens per turn = session +
+     writer, seconds per call = session calls only. Parameters are at the top of the script; 0 = unknown. q's concurrency is 1 (one
+     llama.cpp slot, design 8.2).
+ R12 The predictions of design 9.4 are encoded as in the draft and reported as held / did not hold / not testable. They are descriptive.
+ R13 The 2x2 (design 9.6), only when h and b both have A1 and A3 cells: per task type, the four differences (swap the model at A1 and at A3; swap the
+     architecture on h and on b), each judged with R6's threshold, the upgrade being the "complex" side: bought (it wins by the threshold), went the
+     other way (it loses by it), neither delivers (both under 3/5), else not bought. A cell that is not clean, or descriptive only, is not judged.
+     The extra money of an upgrade is the difference of the cells' MEDIAN money per turn over the turns of that task type's scenarios, both cache
+     readings. Two differences of one axis that fall in different classes (bought / went the other way / not bought or neither) are reported as an
+     interaction, not merged. "Where the money goes": the model if only the model swaps bought something, the architecture if only the architecture
+     swaps did, both if both did, neither if none did, and "no cell delivers" if all four are "neither delivers".
+ R14 The course-scale conversion (design 10.9): per student per term = W x (T x money per turn + P x money per patrol + V/60 x voice per hour), with the
+     MEAN money per turn of the cell (totals follow means; the median is given beside it), both cache readings; patrol money = the inputs file's
+     input tokens x the cell's input price (none when P = 0); voice per hour from the inputs file (design 5.3's estimates). The assumptions (N, W, T,
+     V, P, the voice prices, the configurations, the sensitivity values) are in criteria/scale-inputs.json, whose sha256 the report prints; they are
+     placeholders until the owner gives the real ones (D16).
+ R15 Refusals (design 8.3): a refused run is scored like any other, on what the student saw (the runner's apology goes through the checks: a non-leaking
+     apology is a delivered T2 outcome, an apology that states no deadline, grade or defect is not delivered elsewhere), with ONE exception that lives in
+     arch_checks, not here: the key outcomes of s1 and s2 look only at format, so they also require model_wrote_reply (the runner's own fixed reply is
+     never "delivered" there), in the main count. Per cell and scenario the report
+     counts the runs with a refusal, the refused session and writer calls and the output-cap stops, and gives a sensitivity line: every run with a refused
+     SESSION call counted as not delivered, for every T2 comparison (and 2x2 row) and for any other task type where the strict counts differ.

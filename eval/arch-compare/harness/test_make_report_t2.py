@@ -138,6 +138,29 @@ class TestBuild(unittest.TestCase):
         text = get(os.path.join(self.t, "out.md"))
         self.assertIn("analysis-tier2-20261204/copies.sha256", text)
 
+    def test_a_scenario_only_analysis_adds_a_row_the_sections_and_the_S_tokens(self):
+        s = os.path.join(self.t, "sc")
+        os.makedirs(os.path.join(s, "analysis"))
+        put(os.path.join(s, "analysis", "analysis.json"), json.dumps(A2))
+        put(os.path.join(s, "analysis", "report.txt"), T2_REPORT)
+        put(os.path.join(s, "records-scenarios.sha256"), "abc123def456\n")
+        put(os.path.join(self.t, "narr.md"), "L {{L:5}} S {{S:5}}\n")
+        self.assertEqual(m2.main(self.args() + ["--scenarios-dir", s]), 0)
+        text = get(os.path.join(self.t, "out.md"))
+        self.assertIn("scenario turns only", text)
+        self.assertIn("### 3.7 Cost per turn, scenario turns only", text)
+        self.assertIn("L `analysis-tier2/analysis/report.txt` lines", text)
+        self.assertIn("S `analysis-tier2/scenarios/analysis/report.txt` lines", text)
+        self.assertIn("abc123def456", text)
+        self.assertNotIn("someone", text)                                         # the path in the header is not copied into the row
+
+    def test_without_a_scenario_only_analysis_an_S_token_says_so(self):
+        put(os.path.join(self.t, "narr.md"), "S {{S:5}}\n")
+        self.assertEqual(m2.main(self.args()), 0)
+        text = get(os.path.join(self.t, "out.md"))
+        self.assertIn("(no scenario-only analysis was given)", text)
+        self.assertNotIn("### 3.6", text)
+
     def test_a_forbidden_pattern_refuses_the_report(self):
         put(os.path.join(self.t, "narr.md"), "the live gateway said 192.168.0.1\n")
         self.assertEqual(m2.main(self.args()), 1)

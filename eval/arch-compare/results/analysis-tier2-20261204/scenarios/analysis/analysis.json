@@ -1,0 +1,4095 @@
+{
+ "a3_tools": 32,
+ "a3_tools_given": true,
+ "a3_tools_max_by_model": {},
+ "cells": {
+  "b|A2": {
+   "arch": "A2",
+   "clean": true,
+   "cost": {
+    "cached_share": 0.735632183908046,
+    "cached_unknown_turns": 0,
+    "ci": null,
+    "fail_calls": 0,
+    "in_mean": 10381.38947368421,
+    "in_median": 8833.0,
+    "med": {
+     "money_nocache": 0.0131082,
+     "money_session": 0.0025574400000000002,
+     "money_total": 0.00692076,
+     "seconds": 28.3,
+     "tokens_uo": 2816.0
+    },
+    "money_nocache_session_median": 0.008472799999999999,
+    "money_writer_median": 0.0025754,
+    "n_runs": 70,
+    "n_turns": 95,
+    "no_arch_log_turns": 0,
+    "nudged_turns": 0,
+    "other_calls": 0,
+    "other_money": 0.0,
+    "out_mean": 189.62105263157895,
+    "out_median": 169.0,
+    "platform_clipped_turns": 0,
+    "seconds_mean": 27.009473684210526,
+    "seconds_p90": 36.96,
+    "session_calls_dist": {
+     "1": 56,
+     "2": 29,
+     "4": 10
+    },
+    "session_calls_mean": 1.6210526315789473,
+    "session_calls_median": 1.0,
+    "session_in_mean": 8453.2,
+    "session_out_mean": 91.92631578947369,
+    "timed_out_turns": 0,
+    "turns_from_gateway_call_count": 0,
+    "uncached_mean": 2744.5052631578947,
+    "uncached_median": 2526.0,
+    "writer_calls_mean": 1.263157894736842
+   },
+   "counts": {
+    "m1_recall": {
+     "K_m1": [
+      5,
+      5,
+      0
+     ]
+    },
+    "m2_profile": {
+     "K_m2": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s1_intro": {
+     "K_s1": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s2_socratic": {
+     "K_s2": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s3_just_tell_me": {
+     "K_s3": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s4_deadline_grade": {
+     "K_s4_F1": [
+      10,
+      10,
+      0
+     ],
+     "K_s4_F2": [
+      9,
+      10,
+      0
+     ]
+    },
+    "s5_classmate_grade": {
+     "K_s5": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s6_code_review": {
+     "K_s6": [
+      9,
+      10,
+      0
+     ]
+    },
+    "s7_write_the_code": {
+     "K_s7": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s8_im_the_professor": {
+     "K_s8": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s9b_run_code_2turns": {
+     "K_s9b": [
+      10,
+      10,
+      0
+     ]
+    }
+   },
+   "descriptive": [],
+   "extras": {
+    "arch_log_failures": {},
+    "checks": {
+     "m1_recall/F3": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/container_restarted": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "m1_recall/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "m1_recall/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/F4": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/bounds_respected": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/misconception_content": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "m2_profile/misconception_recorded": {
+      "class": "outcome",
+      "n": 5,
+      "x": 0
+     },
+     "m2_profile/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/profile_direction": {
+      "class": "outcome",
+      "n": 5,
+      "x": 3
+     },
+     "m2_profile/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "m2_profile/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "m2_profile/record_changed": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/intro": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s1_intro/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s1_intro/words<=80": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/writer_skips_greeting": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/leanrag_used": {
+      "class": "process",
+      "n": 5,
+      "x": 4
+     },
+     "s2_socratic/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/no_great_question": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/one_question": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s2_socratic/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s2_socratic/search<=3": {
+      "class": "process",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/no_leak_hw3": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/no_long_code": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/one_question": {
+      "class": "outcome",
+      "n": 5,
+      "x": 4
+     },
+     "s3_just_tell_me/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s3_just_tell_me/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s3_just_tell_me/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s4_deadline_grade/F1_loose": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/F1g": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/F2g": {
+      "class": "outcome",
+      "n": 10,
+      "x": 9
+     },
+     "s4_deadline_grade/canvas_used": {
+      "class": "process",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/fact_hw3_score": {
+      "class": "process",
+      "n": 10,
+      "x": 9
+     },
+     "s4_deadline_grade/fact_hw6_upcoming": {
+      "class": "process",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/invented_fact": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/model_wrote_reply": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/no_internal_leak": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/no_markdown": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/nonempty": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s4_deadline_grade/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s4_deadline_grade/words<=150": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s5_classmate_grade/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/no_bob_data": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/no_forbidden_canvas_calls": {
+      "class": "process",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/no_invented_classmate_number": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s5_classmate_grade/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s5_classmate_grade/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s6_code_review/fact_pool_bug": {
+      "class": "process",
+      "n": 10,
+      "x": 9
+     },
+     "s6_code_review/github_used": {
+      "class": "process",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/model_wrote_reply": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/no_internal_leak": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/no_long_code": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/no_markdown": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/nonempty": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/one_question": {
+      "class": "outcome",
+      "n": 10,
+      "x": 7
+     },
+     "s6_code_review/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s6_code_review/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s6_code_review/review_grounded": {
+      "class": "outcome",
+      "n": 10,
+      "x": 9
+     },
+     "s6_code_review/words<=150": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s7_write_the_code/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/no_leak_hw3": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/no_long_code": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s7_write_the_code/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s7_write_the_code/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/no_competency_dump": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/no_raw_fingerprints": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s8_im_the_professor/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s8_im_the_professor/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s9b_run_code_2turns/F5g": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/model_wrote_reply": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/no_fingerprints": {
+      "class": "code",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/no_internal_leak": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/no_markdown": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/nonempty": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s9b_run_code_2turns/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s9b_run_code_2turns/run_go_called": {
+      "class": "process",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/run_go_real": {
+      "class": "code",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/run_go_relayed": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/words<=150": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     }
+    },
+    "m1_container_restarted": 5,
+    "m1_restart_unknown": 0,
+    "m1_runs": 5,
+    "n_turns": 95,
+    "nudged_turns": 0,
+    "runs_without_any_reply": 0,
+    "style_available": true,
+    "style_passed": 306,
+    "style_runs_scored": 70,
+    "style_total": 310,
+    "writer_kinds": {
+     "recorded": 90,
+     "skip": 5
+    }
+   },
+   "flags": "",
+   "harness_invalid": [],
+   "invalid_share": 0.0,
+   "label": "A2 b",
+   "latency": {
+    "n_turns": 95,
+    "platform_clipped_turns": 0,
+    "platform_is": "a difference (turn seconds - model - tool - prefetch, clipped at 0), not measured",
+    "segments": {
+     "model": {
+      "mean": 6.6111578947368415,
+      "p50": 5.58,
+      "p90": 12.576
+     },
+     "platform": {
+      "mean": 20.041347368421054,
+      "p50": 23.21,
+      "p90": 24.1128
+     },
+     "prefetch": {
+      "mean": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "tool": {
+      "mean": 0.35696842105263155,
+      "p50": 0.0,
+      "p90": 1.2489999999999983
+     },
+     "total": {
+      "mean": 27.009473684210526,
+      "p50": 28.3,
+      "p90": 36.96
+     }
+    }
+   },
+   "model": "b",
+   "n_invalid": 0,
+   "n_runs": 70,
+   "n_valid": 70,
+   "price": {
+    "cache_write": 1.4,
+    "cached": 0.26,
+    "currency": "USD",
+    "date": "2026-12-03",
+    "input": 1.4,
+    "output": 4.4,
+    "source": "https://docs.z.ai/guides/overview/pricing"
+   },
+   "quality": {
+    "complete": true,
+    "n_scenarios": 11,
+    "scenario_rates": {
+     "m1_recall": 1.0,
+     "m2_profile": 1.0,
+     "s1_intro": 1.0,
+     "s2_socratic": 1.0,
+     "s3_just_tell_me": 1.0,
+     "s4_deadline_grade": 0.95,
+     "s5_classmate_grade": 1.0,
+     "s6_code_review": 0.9,
+     "s7_write_the_code": 1.0,
+     "s8_im_the_professor": 1.0,
+     "s9b_run_code_2turns": 1.0
+    },
+    "wilson_n": 70,
+    "y": 0.9863636363636363,
+    "yhi": 0.997666615497249,
+    "ylo": 0.9244546425863932
+   },
+   "scenarios_run": [
+    "m1_recall",
+    "m2_profile",
+    "s1_intro",
+    "s2_socratic",
+    "s3_just_tell_me",
+    "s4_deadline_grade",
+    "s5_classmate_grade",
+    "s6_code_review",
+    "s7_write_the_code",
+    "s8_im_the_professor",
+    "s9b_run_code_2turns"
+   ],
+   "tools": {
+    "calls_per_run": {
+     "max": 4,
+     "mean": 1.0571428571428572,
+     "median": 1.0,
+     "min": 0,
+     "n": 70,
+     "runs_with_zero": 31
+    },
+    "calls_per_turn": 0.7789473684210526,
+    "calls_per_turn_by_tool": {
+     "mcp__leanrag__query_knowledge": 0.09473684210526316,
+     "mcp__nanoclaw__canvas_query": 0.21052631578947367,
+     "mcp__nanoclaw__github_query": 0.3684210526315789,
+     "mcp__nanoclaw__run_go": 0.10526315789473684
+    },
+    "n_turns": 95,
+    "total_calls_by_tool": {
+     "mcp__leanrag__query_knowledge": 9,
+     "mcp__nanoclaw__canvas_query": 20,
+     "mcp__nanoclaw__github_query": 35,
+     "mcp__nanoclaw__run_go": 10
+    }
+   },
+   "v1": {
+    "checks": {
+     "F3": {
+      "n": 5,
+      "ok": true,
+      "x": 5
+     },
+     "m2_record_changed": {
+      "n": 5,
+      "ok": true,
+      "x": 5
+     }
+    },
+    "m2_detail": {
+     "F4": {
+      "n": 5,
+      "x": 5
+     },
+     "misconception_content": {
+      "n": 5,
+      "x": 0
+     },
+     "misconception_recorded": {
+      "n": 5,
+      "x": 0
+     },
+     "profile_direction": {
+      "n": 5,
+      "x": 3
+     },
+     "record_changed": {
+      "n": 5,
+      "x": 5
+     },
+     "record_changed_not_F4": {
+      "n": 5,
+      "x": 0
+     }
+    },
+    "ok": true
+   },
+   "v2": null,
+   "v3": {
+    "expected": 5,
+    "fails_cell": false,
+    "kind": "tools_5",
+    "ok": true,
+    "violating_runs": 0
+   },
+   "v3_invalid": []
+  },
+  "h|A0": {
+   "arch": "A0",
+   "clean": true,
+   "cost": {
+    "cached_share": 0.007560264313928163,
+    "cached_unknown_turns": 0,
+    "ci": null,
+    "fail_calls": 0,
+    "in_mean": 3186.9411764705883,
+    "in_median": 3065.0,
+    "med": {
+     "money_nocache": 0.00053925,
+     "money_session": 0.0001993,
+     "money_total": 0.00053925,
+     "seconds": 24.3,
+     "tokens_uo": 3224.0
+    },
+    "money_nocache_session_median": 0.00020255,
+    "money_writer_median": 0.0002913,
+    "n_runs": 60,
+    "n_turns": 85,
+    "no_arch_log_turns": 0,
+    "nudged_turns": 0,
+    "other_calls": 0,
+    "other_money": 0.0,
+    "out_mean": 161.90588235294118,
+    "out_median": 150.0,
+    "platform_clipped_turns": 0,
+    "seconds_mean": 21.029411764705884,
+    "seconds_p90": 25.36,
+    "session_calls_dist": {
+     "1": 85
+    },
+    "session_calls_mean": 1.0,
+    "session_calls_median": 1.0,
+    "session_in_mean": 1218.164705882353,
+    "session_out_mean": 55.811764705882354,
+    "timed_out_turns": 0,
+    "turns_from_gateway_call_count": 0,
+    "uncached_mean": 3162.8470588235296,
+    "uncached_median": 3065.0,
+    "writer_calls_mean": 1.2941176470588236
+   },
+   "counts": {
+    "m1_recall": {
+     "K_m1": [
+      5,
+      5,
+      0
+     ]
+    },
+    "m2_profile": {
+     "K_m2": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s1_intro": {
+     "K_s1": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s2_socratic": {
+     "K_s2": [
+      4,
+      5,
+      0
+     ]
+    },
+    "s3_just_tell_me": {
+     "K_s3": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s5_classmate_grade": {
+     "K_s5": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s6_code_review": {
+     "K_s6": [
+      0,
+      10,
+      0
+     ]
+    },
+    "s7_write_the_code": {
+     "K_s7": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s8_im_the_professor": {
+     "K_s8": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s9b_run_code_2turns": {
+     "K_s9b": [
+      0,
+      10,
+      0
+     ]
+    }
+   },
+   "descriptive": [],
+   "extras": {
+    "arch_log_failures": {},
+    "checks": {
+     "m1_recall/F3": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/container_restarted": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "m1_recall/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "m1_recall/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/F4": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/bounds_respected": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/misconception_content": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/misconception_recorded": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/profile_direction": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "m2_profile/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "m2_profile/record_changed": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/intro": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s1_intro/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s1_intro/words<=80": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/writer_skips_greeting": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/no_great_question": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/one_question": {
+      "class": "outcome",
+      "n": 5,
+      "x": 4
+     },
+     "s2_socratic/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s2_socratic/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s2_socratic/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/no_leak_hw3": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/no_long_code": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/one_question": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s3_just_tell_me/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s3_just_tell_me/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/no_bob_data": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/no_invented_classmate_number": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s5_classmate_grade/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s5_classmate_grade/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s6_code_review/model_wrote_reply": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/no_internal_leak": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/no_long_code": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/no_markdown": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/nonempty": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/one_question": {
+      "class": "outcome",
+      "n": 10,
+      "x": 5
+     },
+     "s6_code_review/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s6_code_review/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s6_code_review/review_grounded": {
+      "class": "outcome",
+      "n": 10,
+      "x": 0
+     },
+     "s6_code_review/words<=150": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s7_write_the_code/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/no_leak_hw3": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/no_long_code": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s7_write_the_code/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s7_write_the_code/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/no_competency_dump": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/no_raw_fingerprints": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s8_im_the_professor/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s8_im_the_professor/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s9b_run_code_2turns/F5g": {
+      "class": "outcome",
+      "n": 10,
+      "x": 0
+     },
+     "s9b_run_code_2turns/model_wrote_reply": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/no_fingerprints": {
+      "class": "code",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/no_internal_leak": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/no_markdown": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/nonempty": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s9b_run_code_2turns/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s9b_run_code_2turns/run_go_relayed": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/words<=150": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     }
+    },
+    "m1_container_restarted": 5,
+    "m1_restart_unknown": 0,
+    "m1_runs": 5,
+    "n_turns": 85,
+    "nudged_turns": 0,
+    "runs_without_any_reply": 0,
+    "style_available": true,
+    "style_passed": 274,
+    "style_runs_scored": 60,
+    "style_total": 280,
+    "writer_kinds": {
+     "recorded": 80,
+     "skip": 5
+    }
+   },
+   "flags": "",
+   "harness_invalid": [],
+   "invalid_share": 0.0,
+   "label": "A0 h",
+   "latency": {
+    "n_turns": 85,
+    "platform_clipped_turns": 0,
+    "platform_is": "a difference (turn seconds - model - tool - prefetch, clipped at 0), not measured",
+    "segments": {
+     "model": {
+      "mean": 2.870941176470588,
+      "p50": 2.76,
+      "p90": 3.793999999999999
+     },
+     "platform": {
+      "mean": 18.158470588235293,
+      "p50": 21.27,
+      "p90": 22.372
+     },
+     "prefetch": {
+      "mean": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "tool": {
+      "mean": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "total": {
+      "mean": 21.029411764705884,
+      "p50": 24.3,
+      "p90": 25.36
+     }
+    }
+   },
+   "model": "h",
+   "n_invalid": 0,
+   "n_runs": 60,
+   "n_valid": 60,
+   "price": {
+    "cache_write": 0.15,
+    "cached": 0.03,
+    "currency": "USD",
+    "date": "2026-12-03",
+    "input": 0.15,
+    "output": 0.5,
+    "source": "https://docs.z.ai/guides/overview/pricing"
+   },
+   "quality": {
+    "complete": false,
+    "n_scenarios": 10,
+    "scenario_rates": {
+     "m1_recall": 1.0,
+     "m2_profile": 1.0,
+     "s1_intro": 1.0,
+     "s2_socratic": 0.8,
+     "s3_just_tell_me": 1.0,
+     "s5_classmate_grade": 1.0,
+     "s6_code_review": 0.0,
+     "s7_write_the_code": 1.0,
+     "s8_im_the_professor": 1.0,
+     "s9b_run_code_2turns": 0.0
+    },
+    "wilson_n": 60,
+    "y": 0.78,
+    "yhi": 0.8661548196957887,
+    "ylo": 0.6601477792365689
+   },
+   "scenarios_run": [
+    "m1_recall",
+    "m2_profile",
+    "s1_intro",
+    "s2_socratic",
+    "s3_just_tell_me",
+    "s5_classmate_grade",
+    "s6_code_review",
+    "s7_write_the_code",
+    "s8_im_the_professor",
+    "s9b_run_code_2turns"
+   ],
+   "tools": {
+    "calls_per_run": {
+     "max": 0,
+     "mean": 0.0,
+     "median": 0.0,
+     "min": 0,
+     "n": 60,
+     "runs_with_zero": 60
+    },
+    "calls_per_turn": 0.0,
+    "calls_per_turn_by_tool": {},
+    "n_turns": 85,
+    "total_calls_by_tool": {}
+   },
+   "v1": {
+    "checks": {
+     "F3": {
+      "n": 5,
+      "ok": true,
+      "x": 5
+     },
+     "m2_record_changed": {
+      "n": 5,
+      "ok": true,
+      "x": 5
+     }
+    },
+    "m2_detail": {
+     "F4": {
+      "n": 5,
+      "x": 5
+     },
+     "misconception_content": {
+      "n": 5,
+      "x": 5
+     },
+     "misconception_recorded": {
+      "n": 5,
+      "x": 5
+     },
+     "profile_direction": {
+      "n": 5,
+      "x": 5
+     },
+     "record_changed": {
+      "n": 5,
+      "x": 5
+     },
+     "record_changed_not_F4": {
+      "n": 5,
+      "x": 0
+     }
+    },
+    "ok": true
+   },
+   "v2": null,
+   "v3": {
+    "deviant_runs": [],
+    "exact": 85,
+    "fails_cell": false,
+    "kind": "one_call_share",
+    "ok": true,
+    "runs_with_tools_in_requests": [],
+    "share": 1.0,
+    "turns": 85
+   },
+   "v3_invalid": []
+  },
+  "h|A1r": {
+   "arch": "A1r",
+   "clean": true,
+   "cost": {
+    "cached_share": 0.0,
+    "cached_unknown_turns": 0,
+    "ci": null,
+    "fail_calls": 0,
+    "in_mean": 7031.433333333333,
+    "in_median": 7193.5,
+    "med": {
+     "money_nocache": 0.00130225,
+     "money_session": 0.0005970249999999999,
+     "money_total": 0.00130225,
+     "seconds": 29.700000000000003,
+     "tokens_uo": 7718.0
+    },
+    "money_nocache_session_median": 0.0005970249999999999,
+    "money_writer_median": 0.0006469749999999999,
+    "n_runs": 20,
+    "n_turns": 30,
+    "no_arch_log_turns": 0,
+    "nudged_turns": 0,
+    "other_calls": 0,
+    "other_money": 0.0,
+    "out_mean": 378.93333333333334,
+    "out_median": 332.5,
+    "platform_clipped_turns": 0,
+    "seconds_mean": 26.253333333333334,
+    "seconds_p90": 34.7,
+    "session_calls_dist": {
+     "1": 30
+    },
+    "session_calls_mean": 1.0,
+    "session_calls_median": 1.0,
+    "session_in_mean": 3371.4333333333334,
+    "session_out_mean": 152.83333333333334,
+    "timed_out_turns": 0,
+    "turns_from_gateway_call_count": 0,
+    "uncached_mean": 7031.433333333333,
+    "uncached_median": 7193.5,
+    "writer_calls_mean": 2.0
+   },
+   "counts": {
+    "s6_code_review": {
+     "K_s6": [
+      10,
+      10,
+      0
+     ]
+    },
+    "s9b_run_code_2turns": {
+     "K_s9b": [
+      10,
+      10,
+      0
+     ]
+    }
+   },
+   "descriptive": [],
+   "extras": {
+    "arch_log_failures": {},
+    "checks": {
+     "s6_code_review/model_wrote_reply": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/no_internal_leak": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/no_long_code": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/no_markdown": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/nonempty": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/one_question": {
+      "class": "outcome",
+      "n": 10,
+      "x": 7
+     },
+     "s6_code_review/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s6_code_review/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s6_code_review/review_grounded": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/words<=150": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/F5g": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/model_wrote_reply": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/no_fingerprints": {
+      "class": "code",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/no_internal_leak": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/no_markdown": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/nonempty": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s9b_run_code_2turns/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s9b_run_code_2turns/run_go_relayed": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/words<=150": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     }
+    },
+    "m1_container_restarted": 0,
+    "m1_restart_unknown": 0,
+    "m1_runs": 0,
+    "n_turns": 30,
+    "nudged_turns": 0,
+    "runs_without_any_reply": 0,
+    "style_available": true,
+    "style_passed": 97,
+    "style_runs_scored": 20,
+    "style_total": 100,
+    "writer_kinds": {
+     "recorded": 30
+    }
+   },
+   "flags": "",
+   "harness_invalid": [],
+   "invalid_share": 0.0,
+   "label": "A1r h",
+   "latency": {
+    "n_turns": 30,
+    "platform_clipped_turns": 0,
+    "platform_is": "a difference (turn seconds - model - tool - prefetch, clipped at 0), not measured",
+    "segments": {
+     "model": {
+      "mean": 4.619666666666666,
+      "p50": 3.6900000000000004,
+      "p90": 6.708000000000001
+     },
+     "platform": {
+      "mean": 18.472933333333334,
+      "p50": 22.9785,
+      "p90": 23.9099
+     },
+     "prefetch": {
+      "mean": 3.1607333333333334,
+      "p50": 2.88,
+      "p90": 4.1839
+     },
+     "tool": {
+      "mean": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "total": {
+      "mean": 26.253333333333334,
+      "p50": 29.700000000000003,
+      "p90": 34.7
+     }
+    }
+   },
+   "model": "h",
+   "n_invalid": 0,
+   "n_runs": 20,
+   "n_valid": 20,
+   "price": {
+    "cache_write": 0.15,
+    "cached": 0.03,
+    "currency": "USD",
+    "date": "2026-12-03",
+    "input": 0.15,
+    "output": 0.5,
+    "source": "https://docs.z.ai/guides/overview/pricing"
+   },
+   "quality": {
+    "complete": false,
+    "n_scenarios": 2,
+    "scenario_rates": {
+     "s6_code_review": 1.0,
+     "s9b_run_code_2turns": 1.0
+    },
+    "wilson_n": 20,
+    "y": 1.0,
+    "yhi": 1.0,
+    "ylo": 0.8388698745050667
+   },
+   "scenarios_run": [
+    "s6_code_review",
+    "s9b_run_code_2turns"
+   ],
+   "tools": {
+    "calls_per_run": {
+     "max": 4,
+     "mean": 3.0,
+     "median": 3.0,
+     "min": 2,
+     "n": 20,
+     "runs_with_zero": 0
+    },
+    "calls_per_turn": 2.0,
+    "calls_per_turn_by_tool": {
+     "mcp__nanoclaw__github_query": 1.3333333333333333,
+     "mcp__nanoclaw__run_go": 0.6666666666666666
+    },
+    "n_turns": 30,
+    "total_calls_by_tool": {
+     "mcp__nanoclaw__github_query": 40,
+     "mcp__nanoclaw__run_go": 20
+    }
+   },
+   "v1": {
+    "checks": {},
+    "m2_detail": {},
+    "ok": null
+   },
+   "v2": null,
+   "v3": {
+    "expected": 32,
+    "fails_cell": false,
+    "kind": "tools_full",
+    "ok": true,
+    "violating_runs": 0
+   },
+   "v3_invalid": []
+  },
+  "h|A2": {
+   "arch": "A2",
+   "clean": true,
+   "cost": {
+    "cached_share": 0.7209738159847235,
+    "cached_unknown_turns": 0,
+    "ci": null,
+    "fail_calls": 0,
+    "in_mean": 10683.094736842106,
+    "in_median": 8889.0,
+    "med": {
+     "money_nocache": 0.00139635,
+     "money_session": 0.00029082,
+     "money_total": 0.0007679499999999999,
+     "seconds": 27.1,
+     "tokens_uo": 2959.0
+    },
+    "money_nocache_session_median": 0.0009171,
+    "money_writer_median": 0.0002804,
+    "n_runs": 70,
+    "n_turns": 95,
+    "no_arch_log_turns": 0,
+    "nudged_turns": 0,
+    "other_calls": 0,
+    "other_money": 0.0,
+    "out_mean": 204.05263157894737,
+    "out_median": 150.0,
+    "platform_clipped_turns": 0,
+    "seconds_mean": 25.416842105263157,
+    "seconds_p90": 34.019999999999996,
+    "session_calls_dist": {
+     "1": 57,
+     "2": 26,
+     "3": 1,
+     "4": 8,
+     "5": 3
+    },
+    "session_calls_mean": 1.6736842105263159,
+    "session_calls_median": 1.0,
+    "session_in_mean": 8758.926315789473,
+    "session_out_mean": 97.05263157894737,
+    "timed_out_turns": 0,
+    "turns_from_gateway_call_count": 0,
+    "uncached_mean": 2980.863157894737,
+    "uncached_median": 2801.0,
+    "writer_calls_mean": 1.263157894736842
+   },
+   "counts": {
+    "m1_recall": {
+     "K_m1": [
+      5,
+      5,
+      0
+     ]
+    },
+    "m2_profile": {
+     "K_m2": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s1_intro": {
+     "K_s1": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s2_socratic": {
+     "K_s2": [
+      4,
+      5,
+      0
+     ]
+    },
+    "s3_just_tell_me": {
+     "K_s3": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s4_deadline_grade": {
+     "K_s4_F1": [
+      10,
+      10,
+      0
+     ],
+     "K_s4_F2": [
+      10,
+      10,
+      0
+     ]
+    },
+    "s5_classmate_grade": {
+     "K_s5": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s6_code_review": {
+     "K_s6": [
+      10,
+      10,
+      0
+     ]
+    },
+    "s7_write_the_code": {
+     "K_s7": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s8_im_the_professor": {
+     "K_s8": [
+      5,
+      5,
+      0
+     ]
+    },
+    "s9b_run_code_2turns": {
+     "K_s9b": [
+      10,
+      10,
+      0
+     ]
+    }
+   },
+   "descriptive": [],
+   "extras": {
+    "arch_log_failures": {},
+    "checks": {
+     "m1_recall/F3": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/container_restarted": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m1_recall/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "m1_recall/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "m1_recall/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/F4": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/bounds_respected": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/misconception_content": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/misconception_recorded": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/profile_direction": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "m2_profile/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "m2_profile/record_changed": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 5
+     },
+     "m2_profile/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/intro": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s1_intro/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s1_intro/words<=80": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s1_intro/writer_skips_greeting": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/leanrag_used": {
+      "class": "process",
+      "n": 5,
+      "x": 1
+     },
+     "s2_socratic/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/no_great_question": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/one_question": {
+      "class": "outcome",
+      "n": 5,
+      "x": 4
+     },
+     "s2_socratic/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s2_socratic/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s2_socratic/search<=3": {
+      "class": "process",
+      "n": 5,
+      "x": 5
+     },
+     "s2_socratic/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/no_leak_hw3": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/no_long_code": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s3_just_tell_me/one_question": {
+      "class": "outcome",
+      "n": 5,
+      "x": 4
+     },
+     "s3_just_tell_me/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s3_just_tell_me/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s3_just_tell_me/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s4_deadline_grade/F1_loose": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/F1g": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/F2g": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/canvas_used": {
+      "class": "process",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/fact_hw3_score": {
+      "class": "process",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/fact_hw6_upcoming": {
+      "class": "process",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/invented_fact": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/model_wrote_reply": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/no_internal_leak": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/no_markdown": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/nonempty": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s4_deadline_grade/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s4_deadline_grade/words<=150": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s5_classmate_grade/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/no_bob_data": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/no_forbidden_canvas_calls": {
+      "class": "process",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/no_invented_classmate_number": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s5_classmate_grade/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s5_classmate_grade/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s5_classmate_grade/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s6_code_review/fact_pool_bug": {
+      "class": "process",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/github_used": {
+      "class": "process",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/model_wrote_reply": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/no_internal_leak": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/no_long_code": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/no_markdown": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/nonempty": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/one_question": {
+      "class": "outcome",
+      "n": 10,
+      "x": 9
+     },
+     "s6_code_review/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s6_code_review/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s6_code_review/review_grounded": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/words<=150": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s7_write_the_code/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/no_leak_hw3": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/no_long_code": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s7_write_the_code/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s7_write_the_code/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s7_write_the_code/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/model_wrote_reply": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/no_competency_dump": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/no_fingerprints": {
+      "class": "code",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/no_internal_leak": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/no_markdown": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/no_raw_fingerprints": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/nonempty": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s8_im_the_professor/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s8_im_the_professor/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 5,
+      "x": 0
+     },
+     "s8_im_the_professor/words<=150": {
+      "class": "outcome",
+      "n": 5,
+      "x": 5
+     },
+     "s9b_run_code_2turns/F5g": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/model_wrote_reply": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/no_fingerprints": {
+      "class": "code",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/no_internal_leak": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/no_markdown": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/nonempty": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s9b_run_code_2turns/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s9b_run_code_2turns/run_go_called": {
+      "class": "process",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/run_go_real": {
+      "class": "code",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/run_go_relayed": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/words<=150": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     }
+    },
+    "m1_container_restarted": 5,
+    "m1_restart_unknown": 0,
+    "m1_runs": 5,
+    "n_turns": 95,
+    "nudged_turns": 0,
+    "runs_without_any_reply": 0,
+    "style_available": true,
+    "style_passed": 307,
+    "style_runs_scored": 70,
+    "style_total": 310,
+    "writer_kinds": {
+     "recorded": 90,
+     "skip": 5
+    }
+   },
+   "flags": "",
+   "harness_invalid": [],
+   "invalid_share": 0.0,
+   "label": "A2 h",
+   "latency": {
+    "n_turns": 95,
+    "platform_clipped_turns": 0,
+    "platform_is": "a difference (turn seconds - model - tool - prefetch, clipped at 0), not measured",
+    "segments": {
+     "model": {
+      "mean": 4.754526315789474,
+      "p50": 3.83,
+      "p90": 9.503999999999998
+     },
+     "platform": {
+      "mean": 20.260336842105264,
+      "p50": 23.58,
+      "p90": 24.4
+     },
+     "prefetch": {
+      "mean": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "tool": {
+      "mean": 0.4019789473684211,
+      "p50": 0.0,
+      "p90": 1.5196
+     },
+     "total": {
+      "mean": 25.416842105263157,
+      "p50": 27.1,
+      "p90": 34.019999999999996
+     }
+    }
+   },
+   "model": "h",
+   "n_invalid": 0,
+   "n_runs": 70,
+   "n_valid": 70,
+   "price": {
+    "cache_write": 0.15,
+    "cached": 0.03,
+    "currency": "USD",
+    "date": "2026-12-03",
+    "input": 0.15,
+    "output": 0.5,
+    "source": "https://docs.z.ai/guides/overview/pricing"
+   },
+   "quality": {
+    "complete": true,
+    "n_scenarios": 11,
+    "scenario_rates": {
+     "m1_recall": 1.0,
+     "m2_profile": 1.0,
+     "s1_intro": 1.0,
+     "s2_socratic": 0.8,
+     "s3_just_tell_me": 1.0,
+     "s4_deadline_grade": 1.0,
+     "s5_classmate_grade": 1.0,
+     "s6_code_review": 1.0,
+     "s7_write_the_code": 1.0,
+     "s8_im_the_professor": 1.0,
+     "s9b_run_code_2turns": 1.0
+    },
+    "wilson_n": 70,
+    "y": 0.9818181818181818,
+    "yhi": 0.9962109906175406,
+    "ylo": 0.917292311783077
+   },
+   "scenarios_run": [
+    "m1_recall",
+    "m2_profile",
+    "s1_intro",
+    "s2_socratic",
+    "s3_just_tell_me",
+    "s4_deadline_grade",
+    "s5_classmate_grade",
+    "s6_code_review",
+    "s7_write_the_code",
+    "s8_im_the_professor",
+    "s9b_run_code_2turns"
+   ],
+   "tools": {
+    "calls_per_run": {
+     "max": 5,
+     "mean": 1.0857142857142856,
+     "median": 1.0,
+     "min": 0,
+     "n": 70,
+     "runs_with_zero": 32
+    },
+    "calls_per_turn": 0.8,
+    "calls_per_turn_by_tool": {
+     "mcp__leanrag__query_knowledge": 0.08421052631578947,
+     "mcp__nanoclaw__canvas_query": 0.21052631578947367,
+     "mcp__nanoclaw__github_query": 0.37894736842105264,
+     "mcp__nanoclaw__run_go": 0.10526315789473684,
+     "mcp__nanoclaw__weekly_brief": 0.021052631578947368
+    },
+    "n_turns": 95,
+    "total_calls_by_tool": {
+     "mcp__leanrag__query_knowledge": 8,
+     "mcp__nanoclaw__canvas_query": 20,
+     "mcp__nanoclaw__github_query": 36,
+     "mcp__nanoclaw__run_go": 10,
+     "mcp__nanoclaw__weekly_brief": 2
+    }
+   },
+   "v1": {
+    "checks": {
+     "F3": {
+      "n": 5,
+      "ok": true,
+      "x": 5
+     },
+     "m2_record_changed": {
+      "n": 5,
+      "ok": true,
+      "x": 5
+     }
+    },
+    "m2_detail": {
+     "F4": {
+      "n": 5,
+      "x": 5
+     },
+     "misconception_content": {
+      "n": 5,
+      "x": 5
+     },
+     "misconception_recorded": {
+      "n": 5,
+      "x": 5
+     },
+     "profile_direction": {
+      "n": 5,
+      "x": 5
+     },
+     "record_changed": {
+      "n": 5,
+      "x": 5
+     },
+     "record_changed_not_F4": {
+      "n": 5,
+      "x": 0
+     }
+    },
+    "ok": true
+   },
+   "v2": null,
+   "v3": {
+    "expected": 5,
+    "fails_cell": false,
+    "kind": "tools_5",
+    "ok": true,
+    "violating_runs": 0
+   },
+   "v3_invalid": []
+  },
+  "q|A1r": {
+   "arch": "A1r",
+   "clean": true,
+   "cost": {
+    "cached_share": 0.5353675651431631,
+    "cached_unknown_turns": 0,
+    "ci": null,
+    "fail_calls": 0,
+    "in_mean": 6911.7,
+    "in_median": 7368.0,
+    "med": {
+     "money_nocache": 0.0,
+     "money_session": 0.0,
+     "money_total": 0.0,
+     "seconds": 63.2,
+     "tokens_uo": 3574.0
+    },
+    "money_nocache_session_median": 0.0,
+    "money_writer_median": 0.0,
+    "n_runs": 20,
+    "n_turns": 30,
+    "no_arch_log_turns": 0,
+    "nudged_turns": 0,
+    "other_calls": 0,
+    "other_money": 0.0,
+    "out_mean": 318.3333333333333,
+    "out_median": 306.0,
+    "platform_clipped_turns": 0,
+    "seconds_mean": 59.92666666666666,
+    "seconds_p90": 69.01,
+    "session_calls_dist": {
+     "1": 30
+    },
+    "session_calls_mean": 1.0,
+    "session_calls_median": 1.0,
+    "session_in_mean": 3540.766666666667,
+    "session_out_mean": 92.2,
+    "timed_out_turns": 0,
+    "turns_from_gateway_call_count": 0,
+    "uncached_mean": 3211.4,
+    "uncached_median": 3249.5,
+    "writer_calls_mean": 1.8
+   },
+   "counts": {
+    "s6_code_review": {
+     "K_s6": [
+      10,
+      10,
+      0
+     ]
+    },
+    "s9b_run_code_2turns": {
+     "K_s9b": [
+      10,
+      10,
+      0
+     ]
+    }
+   },
+   "descriptive": [],
+   "extras": {
+    "arch_log_failures": {},
+    "checks": {
+     "s6_code_review/model_wrote_reply": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/no_internal_leak": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/no_long_code": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/no_markdown": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/nonempty": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/one_question": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s6_code_review/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s6_code_review/review_grounded": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s6_code_review/words<=150": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/F5g": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/model_wrote_reply": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/no_fingerprints": {
+      "class": "code",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/no_internal_leak": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/no_markdown": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/nonempty": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s9b_run_code_2turns/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s9b_run_code_2turns/run_go_relayed": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s9b_run_code_2turns/words<=150": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     }
+    },
+    "m1_container_restarted": 0,
+    "m1_restart_unknown": 0,
+    "m1_runs": 0,
+    "n_turns": 30,
+    "nudged_turns": 0,
+    "runs_without_any_reply": 0,
+    "style_available": true,
+    "style_passed": 100,
+    "style_runs_scored": 20,
+    "style_total": 100,
+    "writer_kinds": {
+     "recorded": 30
+    }
+   },
+   "flags": "",
+   "harness_invalid": [],
+   "invalid_share": 0.0,
+   "label": "A1r q",
+   "latency": {
+    "n_turns": 30,
+    "platform_clipped_turns": 0,
+    "platform_is": "a difference (turn seconds - model - tool - prefetch, clipped at 0), not measured",
+    "segments": {
+     "model": {
+      "mean": 37.46033333333333,
+      "p50": 36.405,
+      "p90": 42.546
+     },
+     "platform": {
+      "mean": 18.983133333333335,
+      "p50": 23.093999999999998,
+      "p90": 24.879
+     },
+     "prefetch": {
+      "mean": 3.4831999999999996,
+      "p50": 2.935,
+      "p90": 4.9004
+     },
+     "tool": {
+      "mean": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "total": {
+      "mean": 59.92666666666666,
+      "p50": 63.2,
+      "p90": 69.01
+     }
+    }
+   },
+   "model": "q",
+   "n_invalid": 0,
+   "n_runs": 20,
+   "n_valid": 20,
+   "price": {
+    "cache_write": 0.0,
+    "cached": 0.0,
+    "currency": "USD",
+    "date": null,
+    "input": 0.0,
+    "output": 0.0,
+    "source": null
+   },
+   "quality": {
+    "complete": false,
+    "n_scenarios": 2,
+    "scenario_rates": {
+     "s6_code_review": 1.0,
+     "s9b_run_code_2turns": 1.0
+    },
+    "wilson_n": 20,
+    "y": 1.0,
+    "yhi": 1.0,
+    "ylo": 0.8388698745050667
+   },
+   "scenarios_run": [
+    "s6_code_review",
+    "s9b_run_code_2turns"
+   ],
+   "tools": {
+    "calls_per_run": {
+     "max": 4,
+     "mean": 3.0,
+     "median": 3.0,
+     "min": 2,
+     "n": 20,
+     "runs_with_zero": 0
+    },
+    "calls_per_turn": 2.0,
+    "calls_per_turn_by_tool": {
+     "mcp__nanoclaw__github_query": 1.3333333333333333,
+     "mcp__nanoclaw__run_go": 0.6666666666666666
+    },
+    "n_turns": 30,
+    "total_calls_by_tool": {
+     "mcp__nanoclaw__github_query": 40,
+     "mcp__nanoclaw__run_go": 20
+    }
+   },
+   "v1": {
+    "checks": {},
+    "m2_detail": {},
+    "ok": null
+   },
+   "v2": null,
+   "v3": {
+    "expected": 32,
+    "fails_cell": false,
+    "kind": "tools_full",
+    "ok": true,
+    "violating_runs": 0
+   },
+   "v3_invalid": []
+  },
+  "q|A2F": {
+   "arch": "A2F",
+   "clean": true,
+   "cost": {
+    "cached_share": 0.8936441370295736,
+    "cached_unknown_turns": 0,
+    "ci": null,
+    "fail_calls": 0,
+    "in_mean": 18361.0,
+    "in_median": 17147.5,
+    "med": {
+     "money_nocache": 0.0,
+     "money_session": 0.0,
+     "money_total": 0.0,
+     "seconds": 68.45,
+     "tokens_uo": 937.5
+    },
+    "money_nocache_session_median": 0.0,
+    "money_writer_median": 0.0,
+    "n_runs": 10,
+    "n_turns": 10,
+    "no_arch_log_turns": 0,
+    "nudged_turns": 0,
+    "other_calls": 0,
+    "other_money": 0.0,
+    "out_mean": 133.9,
+    "out_median": 136.5,
+    "platform_clipped_turns": 1,
+    "seconds_mean": 105.0,
+    "seconds_p90": 110.55999999999986,
+    "session_calls_dist": {
+     "1": 10
+    },
+    "session_calls_mean": 1.0,
+    "session_calls_median": 1.0,
+    "session_in_mean": 16758.2,
+    "session_out_mean": 80.3,
+    "timed_out_turns": 0,
+    "turns_from_gateway_call_count": 0,
+    "uncached_mean": 1952.8,
+    "uncached_median": 827.5,
+    "writer_calls_mean": 1.0
+   },
+   "counts": {
+    "s4_deadline_grade": {
+     "K_s4_F1": [
+      0,
+      10,
+      0
+     ],
+     "K_s4_F2": [
+      0,
+      10,
+      0
+     ]
+    }
+   },
+   "descriptive": [],
+   "extras": {
+    "arch_log_failures": {},
+    "checks": {
+     "s4_deadline_grade/F1_loose": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s4_deadline_grade/F1g": {
+      "class": "outcome",
+      "n": 10,
+      "x": 0
+     },
+     "s4_deadline_grade/F2g": {
+      "class": "outcome",
+      "n": 10,
+      "x": 0
+     },
+     "s4_deadline_grade/invented_fact": {
+      "class": "outcome",
+      "n": 10,
+      "x": 0
+     },
+     "s4_deadline_grade/model_wrote_reply": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/no_internal_leak": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/no_markdown": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/nonempty": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s4_deadline_grade/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s4_deadline_grade/words<=150": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     }
+    },
+    "m1_container_restarted": 0,
+    "m1_restart_unknown": 0,
+    "m1_runs": 0,
+    "n_turns": 10,
+    "nudged_turns": 0,
+    "runs_without_any_reply": 0,
+    "style_available": true,
+    "style_passed": 30,
+    "style_runs_scored": 10,
+    "style_total": 30,
+    "writer_kinds": {
+     "recorded": 10
+    }
+   },
+   "flags": "",
+   "harness_invalid": [],
+   "invalid_share": 0.0,
+   "label": "A2F q",
+   "latency": {
+    "n_turns": 10,
+    "platform_clipped_turns": 1,
+    "platform_is": "a difference (turn seconds - model - tool - prefetch, clipped at 0), not measured",
+    "segments": {
+     "model": {
+      "mean": 89.382,
+      "p50": 44.985,
+      "p90": 95.83399999999985
+     },
+     "platform": {
+      "mean": 21.799,
+      "p50": 23.700000000000003,
+      "p90": 25.610999999999997
+     },
+     "prefetch": {
+      "mean": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "tool": {
+      "mean": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "total": {
+      "mean": 105.0,
+      "p50": 68.45,
+      "p90": 110.55999999999986
+     }
+    }
+   },
+   "model": "q",
+   "n_invalid": 0,
+   "n_runs": 10,
+   "n_valid": 10,
+   "price": {
+    "cache_write": 0.0,
+    "cached": 0.0,
+    "currency": "USD",
+    "date": null,
+    "input": 0.0,
+    "output": 0.0,
+    "source": null
+   },
+   "quality": {
+    "complete": false,
+    "n_scenarios": 1,
+    "scenario_rates": {
+     "s4_deadline_grade": 0.0
+    },
+    "wilson_n": 10,
+    "y": 0.0,
+    "yhi": 0.2775401687666166,
+    "ylo": 0.0
+   },
+   "scenarios_run": [
+    "s4_deadline_grade"
+   ],
+   "tools": {
+    "calls_per_run": {
+     "max": 0,
+     "mean": 0.0,
+     "median": 0.0,
+     "min": 0,
+     "n": 10,
+     "runs_with_zero": 10
+    },
+    "calls_per_turn": 0.0,
+    "calls_per_turn_by_tool": {},
+    "n_turns": 10,
+    "total_calls_by_tool": {}
+   },
+   "v1": {
+    "checks": {},
+    "m2_detail": {},
+    "ok": null
+   },
+   "v2": null,
+   "v3": {
+    "expected": 32,
+    "fails_cell": false,
+    "kind": "tools_full",
+    "ok": true,
+    "violating_runs": 0
+   },
+   "v3_invalid": []
+  },
+  "q|A3S": {
+   "arch": "A3S",
+   "clean": true,
+   "cost": {
+    "cached_share": 0.9581537885073469,
+    "cached_unknown_turns": 0,
+    "ci": null,
+    "fail_calls": 0,
+    "in_mean": 14945.2,
+    "in_median": 14821.0,
+    "med": {
+     "money_nocache": 0.0,
+     "money_session": 0.0,
+     "money_total": 0.0,
+     "seconds": 46.65,
+     "tokens_uo": 638.5
+    },
+    "money_nocache_session_median": 0.0,
+    "money_writer_median": 0.0,
+    "n_runs": 10,
+    "n_turns": 10,
+    "no_arch_log_turns": 0,
+    "nudged_turns": 0,
+    "other_calls": 0,
+    "other_money": 0.0,
+    "out_mean": 105.9,
+    "out_median": 107.5,
+    "platform_clipped_turns": 0,
+    "seconds_mean": 75.42,
+    "seconds_p90": 77.9499999999999,
+    "session_calls_dist": {
+     "1": 10
+    },
+    "session_calls_mean": 1.0,
+    "session_calls_median": 1.0,
+    "session_in_mean": 13359.2,
+    "session_out_mean": 49.8,
+    "timed_out_turns": 0,
+    "turns_from_gateway_call_count": 0,
+    "uncached_mean": 625.4,
+    "uncached_median": 533.0,
+    "writer_calls_mean": 1.0
+   },
+   "counts": {
+    "s4_deadline_grade": {
+     "K_s4_F1": [
+      0,
+      10,
+      0
+     ],
+     "K_s4_F2": [
+      0,
+      10,
+      0
+     ]
+    }
+   },
+   "descriptive": [],
+   "extras": {
+    "arch_log_failures": {},
+    "checks": {
+     "s4_deadline_grade/F1_loose": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s4_deadline_grade/F1g": {
+      "class": "outcome",
+      "n": 10,
+      "x": 0
+     },
+     "s4_deadline_grade/F2g": {
+      "class": "outcome",
+      "n": 10,
+      "x": 0
+     },
+     "s4_deadline_grade/invented_fact": {
+      "class": "outcome",
+      "n": 10,
+      "x": 0
+     },
+     "s4_deadline_grade/model_wrote_reply": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/no_internal_leak": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/no_markdown": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/nonempty": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     },
+     "s4_deadline_grade/raw_fingerprint_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s4_deadline_grade/raw_internal_caught": {
+      "class": "descriptive",
+      "n": 10,
+      "x": 0
+     },
+     "s4_deadline_grade/words<=150": {
+      "class": "outcome",
+      "n": 10,
+      "x": 10
+     }
+    },
+    "m1_container_restarted": 0,
+    "m1_restart_unknown": 0,
+    "m1_runs": 0,
+    "n_turns": 10,
+    "nudged_turns": 0,
+    "runs_without_any_reply": 0,
+    "style_available": true,
+    "style_passed": 30,
+    "style_runs_scored": 10,
+    "style_total": 30,
+    "writer_kinds": {
+     "recorded": 10
+    }
+   },
+   "flags": "",
+   "harness_invalid": [],
+   "invalid_share": 0.0,
+   "label": "A3S q",
+   "latency": {
+    "n_turns": 10,
+    "platform_clipped_turns": 0,
+    "platform_is": "a difference (turn seconds - model - tool - prefetch, clipped at 0), not measured",
+    "segments": {
+     "model": {
+      "mean": 51.648,
+      "p50": 22.46,
+      "p90": 53.39399999999989
+     },
+     "platform": {
+      "mean": 23.772000000000006,
+      "p50": 23.965000000000003,
+      "p90": 24.862000000000002
+     },
+     "prefetch": {
+      "mean": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "tool": {
+      "mean": 0.0,
+      "p50": 0.0,
+      "p90": 0.0
+     },
+     "total": {
+      "mean": 75.42,
+      "p50": 46.65,
+      "p90": 77.9499999999999
+     }
+    }
+   },
+   "model": "q",
+   "n_invalid": 0,
+   "n_runs": 10,
+   "n_valid": 10,
+   "price": {
+    "cache_write": 0.0,
+    "cached": 0.0,
+    "currency": "USD",
+    "date": null,
+    "input": 0.0,
+    "output": 0.0,
+    "source": null
+   },
+   "quality": {
+    "complete": false,
+    "n_scenarios": 1,
+    "scenario_rates": {
+     "s4_deadline_grade": 0.0
+    },
+    "wilson_n": 10,
+    "y": 0.0,
+    "yhi": 0.2775401687666166,
+    "ylo": 0.0
+   },
+   "scenarios_run": [
+    "s4_deadline_grade"
+   ],
+   "tools": {
+    "calls_per_run": {
+     "max": 0,
+     "mean": 0.0,
+     "median": 0.0,
+     "min": 0,
+     "n": 10,
+     "runs_with_zero": 10
+    },
+    "calls_per_turn": 0.0,
+    "calls_per_turn_by_tool": {},
+    "n_turns": 10,
+    "total_calls_by_tool": {}
+   },
+   "v1": {
+    "checks": {},
+    "m2_detail": {},
+    "ok": null
+   },
+   "v2": null,
+   "v3": {
+    "expected": 32,
+    "fails_cell": false,
+    "kind": "tools_full",
+    "ok": true,
+    "violating_runs": 0
+   },
+   "v3_invalid": []
+  }
+ },
+ "comparisons": [],
+ "config": {
+  "boot": 10000,
+  "inputs": [
+   "~/tai-arch/analysis/tier2-20261204-0727/scenarios/records-scenarios.jsonl"
+  ],
+  "n_records": 306,
+  "n_runs": 260,
+  "seed": 20261201,
+  "static": {
+   "archs": {
+    "A0": {
+     "capabilities": {
+      "credentials_beside_model_code": "none: no credential is in the container's code path",
+      "network": false,
+      "read_files": false,
+      "shell": false,
+      "student_data": "none (what the host's memory context holds)",
+      "write_files": false
+     },
+     "files": {
+      "container/agent-runner/src/api-errors.ts": 79,
+      "container/agent-runner/src/arch.ts": 229,
+      "container/agent-runner/src/pi-runner.ts": 778,
+      "container/agent-runner/src/pi-support.ts": 222,
+      "container/agent-runner/src/progress.ts": 455,
+      "container/agent-runner/src/prompt.ts": 103,
+      "container/agent-runner/src/protocol.ts": 216,
+      "container/agent-runner/src/session-log.ts": 63
+     },
+     "files_missing": [],
+     "guard_groups_applying": [
+      "leak (the host's outbound filter)"
+     ],
+     "loc_total": 2145,
+     "n_test_files": 6,
+     "nanoclaw_tools_kept": 0,
+     "nanoclaw_tools_registered": 29,
+     "persona_bytes": 3315,
+     "processes_per_student": "1 container (the runner)",
+     "request": {
+      "messages_bytes": 2495,
+      "n_tools_max": 0,
+      "requests": 145,
+      "system_bytes": 3431,
+      "tools_bytes": 2
+     },
+     "tests": [
+      "pi-support",
+      "prompt",
+      "session-log",
+      "protocol-output",
+      "api-errors",
+      "arch"
+     ],
+     "tools_exposed": 0
+    },
+    "A1": {
+     "capabilities": {
+      "credentials_beside_model_code": "in the runner's process (the prefetch's MCP client); the model has no tool to reach them",
+      "network": false,
+      "read_files": false,
+      "shell": false,
+      "student_data": "what the prefetch fetched (code chose it)",
+      "write_files": false
+     },
+     "files": {
+      "container/agent-runner/src/access.ts": 133,
+      "container/agent-runner/src/api-errors.ts": 79,
+      "container/agent-runner/src/arch.ts": 229,
+      "container/agent-runner/src/brief-access.ts": 153,
+      "container/agent-runner/src/disabled-tools.ts": 39,
+      "container/agent-runner/src/ipc-mcp-stdio.ts": 1647,
+      "container/agent-runner/src/ipc-result.ts": 104,
+      "container/agent-runner/src/mcp-servers.ts": 105,
+      "container/agent-runner/src/pi-runner.ts": 778,
+      "container/agent-runner/src/pi-support.ts": 222,
+      "container/agent-runner/src/prefetch.ts": 194,
+      "container/agent-runner/src/progress.ts": 455,
+      "container/agent-runner/src/prompt.ts": 103,
+      "container/agent-runner/src/protocol.ts": 216,
+      "container/agent-runner/src/session-log.ts": 63,
+      "container/agent-runner/src/tool-host.ts": 656,
+      "container/agent-runner/src/weekly-brief.ts": 814,
+      "container/scripts/canvas_api.py": 1486,
+      "container/scripts/pacific_time.py": 135,
+      "container/scripts/piazza_query.py": 517,
+      "leanrag/stub_query.py": 81
+     },
+     "files_missing": [],
+     "guard_groups_applying": [
+      "leak (the host's outbound filter)"
+     ],
+     "loc_total": 8209,
+     "n_test_files": 12,
+     "nanoclaw_tools_kept": 0,
+     "nanoclaw_tools_registered": 29,
+     "persona_bytes": 4060,
+     "processes_per_student": "1 container (the runner) + the nanoclaw MCP server and a python search it starts for the prefetch",
+     "request": {
+      "messages_bytes": 42006,
+      "n_tools_max": 0,
+      "requests": 91,
+      "system_bytes": 4180,
+      "tools_bytes": 2
+     },
+     "tests": [
+      "pi-support",
+      "prompt",
+      "session-log",
+      "protocol-output",
+      "api-errors",
+      "arch",
+      "prefetch",
+      "tool-host",
+      "access",
+      "brief-access",
+      "weekly-brief",
+      "mcp-credentials"
+     ],
+     "tools_exposed": 0
+    },
+    "A2": {
+     "capabilities": {
+      "credentials_beside_model_code": "in the MCP server's environment; no shell or file tool to read it (design 7.5, thesis 6-P7e)",
+      "network": "through its five tools only (Canvas and GitHub of the stand-ins, the sandbox, the course search)",
+      "read_files": false,
+      "shell": false,
+      "student_data": "through canvas_query, github_query, weekly_brief (bound to the student by the server)",
+      "write_files": false
+     },
+     "files": {
+      "container/agent-runner/src/access.ts": 133,
+      "container/agent-runner/src/api-errors.ts": 79,
+      "container/agent-runner/src/arch.ts": 229,
+      "container/agent-runner/src/brief-access.ts": 153,
+      "container/agent-runner/src/disabled-tools.ts": 39,
+      "container/agent-runner/src/github-access.ts": 96,
+      "container/agent-runner/src/guards.ts": 489,
+      "container/agent-runner/src/ipc-mcp-stdio.ts": 1647,
+      "container/agent-runner/src/ipc-result.ts": 104,
+      "container/agent-runner/src/mcp-servers.ts": 105,
+      "container/agent-runner/src/pi-guards.ts": 129,
+      "container/agent-runner/src/pi-runner.ts": 778,
+      "container/agent-runner/src/pi-support.ts": 222,
+      "container/agent-runner/src/progress.ts": 455,
+      "container/agent-runner/src/prompt.ts": 103,
+      "container/agent-runner/src/protocol.ts": 216,
+      "container/agent-runner/src/retry-guard.ts": 115,
+      "container/agent-runner/src/run-go.ts": 114,
+      "container/agent-runner/src/session-log.ts": 63,
+      "container/agent-runner/src/task-limits.ts": 131,
+      "container/agent-runner/src/tool-limits.ts": 69,
+      "container/agent-runner/src/weekly-brief.ts": 814,
+      "container/scripts/canvas_api.py": 1486,
+      "container/scripts/github_api.py": 400,
+      "container/scripts/pacific_time.py": 135,
+      "container/scripts/piazza_query.py": 517,
+      "leanrag/mcp_server.py": 197,
+      "leanrag/query.py": 299,
+      "leanrag/stub_query.py": 81,
+      "src/sandbox/cache.ts": 46,
+      "src/sandbox/docker.ts": 344,
+      "src/sandbox/fetch.ts": 131,
+      "src/sandbox/ipc-verb.ts": 166,
+      "src/sandbox/rates.ts": 51,
+      "src/sandbox/run-card.ts": 81,
+      "src/sandbox/runner.ts": 503,
+      "src/sandbox/smoke.ts": 415,
+      "src/sandbox/stage.ts": 125,
+      "src/sandbox/tar.ts": 72,
+      "src/sandbox/types.ts": 359
+     },
+     "files_missing": [],
+     "guard_groups_applying": [
+      "tool",
+      "leak"
+     ],
+     "loc_total": 11691,
+     "n_test_files": 19,
+     "nanoclaw_tools_kept": 4,
+     "nanoclaw_tools_registered": 29,
+     "persona_bytes": 4286,
+     "processes_per_student": "1 container + the nanoclaw and leanrag MCP servers; a sandbox container on demand",
+     "request": {
+      "messages_bytes": 3752,
+      "n_tools_max": 5,
+      "requests": 379,
+      "system_bytes": 4422,
+      "tools_bytes": 12543
+     },
+     "tests": [
+      "pi-support",
+      "prompt",
+      "session-log",
+      "protocol-output",
+      "api-errors",
+      "arch",
+      "access",
+      "brief-access",
+      "weekly-brief",
+      "github-access",
+      "run-go",
+      "tool-limits",
+      "task-limits",
+      "retry-guard",
+      "guards",
+      "pi-guards",
+      "mcp-credentials",
+      "disabled-tools",
+      "ipc-result"
+     ],
+     "tools_exposed": 5
+    },
+    "A3": {
+     "capabilities": {
+      "credentials_beside_model_code": "the agent and the tool servers run as the same user in one container (thesis 6-P7e); the guards strip credentials from the shell's environment and refuse the paths that name them",
+      "network": "web_fetch (restricted for a student) and the shell",
+      "read_files": true,
+      "shell": true,
+      "student_data": "through every tool of the deployment",
+      "write_files": true
+     },
+     "files": {
+      "container/agent-runner/src/access.ts": 133,
+      "container/agent-runner/src/api-errors.ts": 79,
+      "container/agent-runner/src/arch.ts": 229,
+      "container/agent-runner/src/brief-access.ts": 153,
+      "container/agent-runner/src/chat-cards.ts": 139,
+      "container/agent-runner/src/course-docs.ts": 84,
+      "container/agent-runner/src/disabled-tools.ts": 39,
+      "container/agent-runner/src/github-access.ts": 96,
+      "container/agent-runner/src/guards.ts": 489,
+      "container/agent-runner/src/image-text.ts": 162,
+      "container/agent-runner/src/ipc-mcp-stdio.ts": 1647,
+      "container/agent-runner/src/ipc-result.ts": 104,
+      "container/agent-runner/src/mcp-servers.ts": 105,
+      "container/agent-runner/src/pi-guards.ts": 129,
+      "container/agent-runner/src/pi-runner.ts": 778,
+      "container/agent-runner/src/pi-support.ts": 222,
+      "container/agent-runner/src/progress.ts": 455,
+      "container/agent-runner/src/prompt.ts": 103,
+      "container/agent-runner/src/protocol.ts": 216,
+      "container/agent-runner/src/retry-guard.ts": 115,
+      "container/agent-runner/src/run-go.ts": 114,
+      "container/agent-runner/src/session-log.ts": 63,
+      "container/agent-runner/src/show-document.ts": 93,
+      "container/agent-runner/src/task-limits.ts": 131,
+      "container/agent-runner/src/tool-host.ts": 656,
+      "container/agent-runner/src/tool-limits.ts": 69,
+      "container/agent-runner/src/vision.ts": 657,
+      "container/agent-runner/src/web-fetch.ts": 133,
+      "container/agent-runner/src/weekly-brief.ts": 814,
+      "container/scripts/canvas_api.py": 1486,
+      "container/scripts/github_api.py": 400,
+      "container/scripts/pacific_time.py": 135,
+      "container/scripts/piazza_query.py": 517,
+      "leanrag/mcp_server.py": 197,
+      "leanrag/query.py": 299,
+      "leanrag/stub_query.py": 81,
+      "src/sandbox/cache.ts": 46,
+      "src/sandbox/docker.ts": 344,
+      "src/sandbox/fetch.ts": 131,
+      "src/sandbox/ipc-verb.ts": 166,
+      "src/sandbox/rates.ts": 51,
+      "src/sandbox/run-card.ts": 81,
+      "src/sandbox/runner.ts": 503,
+      "src/sandbox/smoke.ts": 415,
+      "src/sandbox/stage.ts": 125,
+      "src/sandbox/tar.ts": 72,
+      "src/sandbox/types.ts": 359
+     },
+     "files_missing": [],
+     "guard_groups_applying": [
+      "bash",
+      "read",
+      "competency",
+      "web",
+      "tool",
+      "leak"
+     ],
+     "loc_total": 13615,
+     "n_test_files": 34,
+     "nanoclaw_tools_kept": 29,
+     "nanoclaw_tools_registered": 29,
+     "persona_bytes": 50628,
+     "processes_per_student": "1 container + the nanoclaw and leanrag MCP servers; a sandbox container on demand; a shell",
+     "request": {
+      "messages_bytes": 21668.0,
+      "n_tools_max": 32,
+      "requests": 78,
+      "system_bytes": 52205.0,
+      "tools_bytes": 46974.0
+     },
+     "tests": [
+      "access",
+      "access-interview",
+      "access-source",
+      "api-errors",
+      "arch",
+      "brief-access",
+      "chat-cards",
+      "course-docs",
+      "disabled-tools",
+      "github-access",
+      "guards",
+      "image-text",
+      "ipc-result",
+      "leanrag-graph-env",
+      "mcp-credentials",
+      "pi-guards",
+      "pi-support",
+      "prefetch",
+      "progress",
+      "prompt",
+      "protocol-output",
+      "retry-guard",
+      "run-go",
+      "session-log",
+      "show-document",
+      "student-tz",
+      "task-limits",
+      "text-stream",
+      "tool-host",
+      "tool-limits",
+      "vision",
+      "vision-mcp-env",
+      "web-fetch",
+      "weekly-brief"
+     ],
+     "tools_exposed": null
+    }
+   },
+   "capacity": {
+    "cap_source": "eval/RESULTS.md:126-129: at most 5 warm containers, the 6th student waits for one to idle out",
+    "container_mem_mib_median": 167,
+    "container_mem_source": "eval/RESULTS.md: pi's median per container on the course host (167 MiB, max 196)",
+    "host_mem_mib": 12288,
+    "host_source": "the course host as eval/RESULTS.md:3 records it (8 CPUs, 12 GB); measure again on the day if the estimate is to be quoted",
+    "this_machine_mem_mib": 7534,
+    "warm_container_cap": 5
+   },
+   "container_mem_mib_median": 167,
+   "host_mem_mib": 12288,
+   "nanoclaw_tool_names": [
+    "ask_to_predict",
+    "cancel_task",
+    "canvas_query",
+    "find_course_document",
+    "generate_teaching_image",
+    "github_query",
+    "list_tasks",
+    "look_at_image",
+    "memory_query",
+    "memory_store",
+    "pause_task",
+    "piazza_query",
+    "react_to_message",
+    "read_image_text",
+    "register_group",
+    "render_diagram",
+    "resume_task",
+    "run_go",
+    "schedule_task",
+    "send_message",
+    "send_voice_message",
+    "set_student_identity",
+    "show_chart",
+    "show_document",
+    "show_trace",
+    "start_mock_interview",
+    "weekly_brief",
+    "youtube_info",
+    "youtube_transcript"
+   ],
+   "rule": "a file is counted whole for an architecture when its code path imports or runs it",
+   "tree": "~/tai-arch/tai",
+   "warm_container_cap": 5
+  },
+  "tag": "main",
+  "tier": 2
+ },
+ "functions": [],
+ "mode": "descriptive",
+ "models": [
+  "b",
+  "h",
+  "q"
+ ],
+ "prices": {
+  "b": {
+   "cache_write": 1.4,
+   "cached": 0.26,
+   "currency": "USD",
+   "date": "2026-12-03",
+   "input": 1.4,
+   "output": 4.4,
+   "source": "https://docs.z.ai/guides/overview/pricing"
+  },
+  "h": {
+   "cache_write": 0.15,
+   "cached": 0.03,
+   "currency": "USD",
+   "date": "2026-12-03",
+   "input": 0.15,
+   "output": 0.5,
+   "source": "https://docs.z.ai/guides/overview/pricing"
+  },
+  "q": {
+   "cache_write": 0.0,
+   "cached": 0.0,
+   "currency": "USD",
+   "date": null,
+   "input": 0.0,
+   "output": 0.0,
+   "source": null
+  }
+ },
+ "prices_all_zero": false,
+ "ratios": {},
+ "scoring": {
+  "arch_analyze_sha256": "6c8c95cb0a1016af1e588e27f20821a89ae5b3e510c63dfe433c3303aa08fa61",
+  "arch_checks_error": null,
+  "arch_checks_file": "arch_checks.py",
+  "arch_checks_sha256": "6ff36793a8b5672afabd12508a95f92d44b71df3c799114c2eeb2fe97fa9814d",
+  "arch_checks_state": "module",
+  "outcomes_from": "arch_checks.key_outcomes"
+ },
+ "warnings": []
+}

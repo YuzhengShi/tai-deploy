@@ -5,6 +5,7 @@
 #   analyze_tier2.sh [--boot N]     arch_static.py (what each architecture is made of; the docker stats of the tier-2 runs) -> static.json
 #                                   arch_analyze.py results-t2/arch-main.jsonl --tag main --tier 2 with the frozen defaults (seed 20261201, 10,000 bootstrap draws unless --boot says otherwise:
 #                                   --boot is for a quick look, never for the numbers of the report) and the frozen price list
+#                                   the same call on the records without the long sessions' run attempts -> scenarios/ (scenario turns only: the tier-1 cells have no long session in their medians)
 #                                   reconcile_calls.py of every model alias in the file (the records against the gateway log; reads only)
 #                                   long_session_curve.py of the file with the gateway log (money and seconds of the long sessions, turn by turn, every model of the file)
 #                                   the sha256 of the records file the analysis read, and copies of the gate files and of the blocks' reconciliations (+ their sha256) in gates/
@@ -31,6 +32,28 @@ STATIC=()
 [ -s "$OUT/static.json" ] && STATIC=(--static "$OUT/static.json")
 ( cd "$H" && python3 -B arch_analyze.py "$RES2/arch-main.jsonl" --tag main --tier 2 --prices "$W/prices.json" --a3-tools 32 "${STATIC[@]}" --boot "$BOOT" --out "$OUT/analysis" --json "$OUT/analysis.json" --quiet ) > "$OUT/analyze.log" 2>&1 \
   && echo "analysis written: $OUT/analysis (report.txt and the csv and svg files)" || { echo "arch_analyze.py failed: see $OUT/analyze.log"; tail -n 8 "$OUT/analyze.log"; }
+# the same call on the scenario turns only: the long sessions' run attempts (scenario long_session) are left out of a copy of the records, because the cells of tier 1 have scenario turns only while the tier-2 cells that ran a
+# long session carry its 30 turns in their medians (cost, seconds, calls per turn); the cells that ran only the long session are absent from this analysis. Outputs in scenarios/ (records-scenarios.sha256: the sha256 of the filtered copy)
+mkdir -p "$OUT/scenarios"
+python3 -B - "$RES2/arch-main.jsonl" "$OUT/scenarios/records-scenarios.jsonl" <<'PY'
+import json, sys
+n_in = n_out = n_drop = 0
+with open(sys.argv[1], encoding="utf-8") as f, open(sys.argv[2], "w", encoding="utf-8", newline="\n") as g:
+    for line in f:
+        if not line.strip():
+            continue
+        n_in += 1
+        r = json.loads(line)
+        if r.get("kind") != "env" and r.get("scenario") == "long_session":
+            n_drop += 1
+            continue
+        g.write(line if line.endswith("\n") else line + "\n")
+        n_out += 1
+print("scenario-only records: %d lines read, %d long_session run attempts left out, %d lines written" % (n_in, n_drop, n_out))
+PY
+sha256sum "$OUT/scenarios/records-scenarios.jsonl" | cut -c1-64 > "$OUT/scenarios/records-scenarios.sha256"
+( cd "$H" && python3 -B arch_analyze.py "$OUT/scenarios/records-scenarios.jsonl" --tag main --tier 2 --prices "$W/prices.json" --a3-tools 32 "${STATIC[@]}" --boot "$BOOT" --out "$OUT/scenarios/analysis" --json "$OUT/scenarios/analysis.json" --quiet ) > "$OUT/scenarios/analyze.log" 2>&1 \
+  && echo "scenario-only analysis written: $OUT/scenarios/analysis" || { echo "arch_analyze.py failed on the scenario-only records: see $OUT/scenarios/analyze.log"; tail -n 8 "$OUT/scenarios/analyze.log"; }
 for m in $(python3 -B - "$RES2/arch-main.jsonl" <<'PY'
 import json, sys
 seen = []

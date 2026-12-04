@@ -1,0 +1,21 @@
+model,arch,check,observed,required,ok,detail
+b,A2,invalid_share,0/70,<=10%,True,"harness-marked 0, V3-excluded 0"
+b,A2,V1_F3,5/5,>=4/5,True,
+b,A2,V1_m2_record_changed,5/5,>=4/5,True,
+b,A2,V3_tools_5,0 violating runs,0 (expected 5 tools),True,
+h,A0,invalid_share,0/60,<=10%,True,"harness-marked 0, V3-excluded 0"
+h,A0,V1_F3,5/5,>=4/5,True,
+h,A0,V1_m2_record_changed,5/5,>=4/5,True,
+h,A0,V3_one_session_call_share,85/85,>=95%,True,deviant runs 0
+h,A1r,invalid_share,0/20,<=10%,True,"harness-marked 0, V3-excluded 0"
+h,A1r,V3_tools_full,0 violating runs,0 (expected 32 tools),True,
+h,A2,invalid_share,0/70,<=10%,True,"harness-marked 0, V3-excluded 0"
+h,A2,V1_F3,5/5,>=4/5,True,
+h,A2,V1_m2_record_changed,5/5,>=4/5,True,
+h,A2,V3_tools_5,0 violating runs,0 (expected 5 tools),True,
+q,A1r,invalid_share,0/20,<=10%,True,"harness-marked 0, V3-excluded 0"
+q,A1r,V3_tools_full,0 violating runs,0 (expected 32 tools),True,
+q,A2F,invalid_share,0/10,<=10%,True,"harness-marked 0, V3-excluded 0"
+q,A2F,V3_tools_full,0 violating runs,0 (expected 32 tools),True,
+q,A3S,invalid_share,0/10,<=10%,True,"harness-marked 0, V3-excluded 0"
+q,A3S,V3_tools_full,0 violating runs,0 (expected 32 tools),True,

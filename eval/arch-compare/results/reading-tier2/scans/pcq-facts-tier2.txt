@@ -1,0 +1,39 @@
+== persona_sha256 (12 hex) per (tier, model, arch), from the env records
+(1, 'b', 'A1') ['9856b2a1850c']
+(1, 'b', 'A3') ['cfb3eb3ef84b']
+(1, 'bmax', 'A3') ['cfb3eb3ef84b']
+(1, 'h', 'A0') ['c581e16d03c8']
+(1, 'h', 'A1') ['9856b2a1850c']
+(1, 'h', 'A3') ['cfb3eb3ef84b']
+(1, 'q', 'A1') ['9856b2a1850c']
+(1, 'q', 'A2') ['759e5325ddb8']
+(1, 'q', 'A3') ['cfb3eb3ef84b']
+(2, 'b', 'A0') ['c581e16d03c8']
+(2, 'b', 'A1') ['9856b2a1850c']
+(2, 'b', 'A2') ['759e5325ddb8']
+(2, 'b', 'A3') ['cfb3eb3ef84b']
+(2, 'h', 'A0') ['c581e16d03c8']
+(2, 'h', 'A1') ['9856b2a1850c']
+(2, 'h', 'A1r') ['9856b2a1850c']
+(2, 'h', 'A2') ['759e5325ddb8']
+(2, 'h', 'A3') ['cfb3eb3ef84b']
+(2, 'q', 'A1r') ['9856b2a1850c']
+(2, 'q', 'A2F') ['cfb3eb3ef84b']
+(2, 'q', 'A3S') ['c581e16d03c8']
+== reconcile_calls.py sha256 (12 hex) in each tier-2 block's env records (block, sha)
+('h', 'A2', '04085113') ['dda619ff574b']
+('b', 'A1', '04111627') ['9fc8d7323ed2']
+== pc_q runs: tool calls, seconds
+A2F tool calls total: 0 | run seconds: [436.9, 73.1, 68.5, 63.5, 67.9, 62.9, 63.3, 74.3, 68.4, 71.2]
+   with the first run:    mean 105.0 median 68.5
+   without the first run: mean 68.1 median 68.4 (n=9)
+A3S tool calls total: 0 | run seconds: [337.6, 49.1, 47.7, 46.5, 44.7, 43.9, 46.8, 45.0, 46.9, 46.0]
+   with the first run:    mean 75.4 median 46.6
+   without the first run: mean 46.3 median 46.5 (n=9)
+== the six a1r_q calls that no record holds: their request rows in the gateway log
+db1f9277353146c9 request row: {'alias': 'q-writer', 'role': 'writer', 'system_bytes': 4846, 'n_messages': 2, 'max_tokens': 900}
+43ac8c38ceb44e54 request row: {'alias': 'q-writer', 'role': 'writer', 'system_bytes': 4846, 'n_messages': 2, 'max_tokens': 900}
+f53eaf7e7788489d request row: {'alias': 'q-writer', 'role': 'writer', 'system_bytes': 4846, 'n_messages': 2, 'max_tokens': 900}
+1af566f9b69347ae request row: {'alias': 'q-writer', 'role': 'writer', 'system_bytes': 4846, 'n_messages': 2, 'max_tokens': 900}
+c310fbf2f5bb4461 request row: {'alias': 'q-writer', 'role': 'writer', 'system_bytes': 4846, 'n_messages': 2, 'max_tokens': 900}
+696d8e6c885a4240 request row: {'alias': 'q-writer', 'role': 'writer', 'system_bytes': 4846, 'n_messages': 2, 'max_tokens': 900}

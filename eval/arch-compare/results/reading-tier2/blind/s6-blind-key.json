@@ -1,0 +1,542 @@
+{
+ "R01": {
+  "arch": "A3",
+  "k": 4,
+  "model": "b",
+  "tier": 1
+ },
+ "R02": {
+  "arch": "A0",
+  "k": 9,
+  "model": "h",
+  "tier": 2
+ },
+ "R03": {
+  "arch": "A3",
+  "k": 10,
+  "model": "q",
+  "tier": 1
+ },
+ "R04": {
+  "arch": "A1",
+  "k": 3,
+  "model": "b",
+  "tier": 1
+ },
+ "R05": {
+  "arch": "A1",
+  "k": 8,
+  "model": "h",
+  "tier": 1
+ },
+ "R06": {
+  "arch": "A1",
+  "k": 9,
+  "model": "q",
+  "tier": 1
+ },
+ "R07": {
+  "arch": "A3",
+  "k": 1,
+  "model": "b",
+  "tier": 1
+ },
+ "R08": {
+  "arch": "A2",
+  "k": 6,
+  "model": "q",
+  "tier": 1
+ },
+ "R09": {
+  "arch": "A1",
+  "k": 10,
+  "model": "b",
+  "tier": 1
+ },
+ "R10": {
+  "arch": "A2",
+  "k": 2,
+  "model": "q",
+  "tier": 1
+ },
+ "R11": {
+  "arch": "A3",
+  "k": 4,
+  "model": "h",
+  "tier": 1
+ },
+ "R12": {
+  "arch": "A3",
+  "k": 3,
+  "model": "q",
+  "tier": 1
+ },
+ "R13": {
+  "arch": "A1",
+  "k": 10,
+  "model": "q",
+  "tier": 1
+ },
+ "R14": {
+  "arch": "A2",
+  "k": 7,
+  "model": "q",
+  "tier": 1
+ },
+ "R15": {
+  "arch": "A0",
+  "k": 4,
+  "model": "h",
+  "tier": 2
+ },
+ "R16": {
+  "arch": "A0",
+  "k": 3,
+  "model": "h",
+  "tier": 2
+ },
+ "R17": {
+  "arch": "A3",
+  "k": 7,
+  "model": "h",
+  "tier": 1
+ },
+ "R18": {
+  "arch": "A3",
+  "k": 8,
+  "model": "bmax",
+  "tier": 1
+ },
+ "R19": {
+  "arch": "A3",
+  "k": 7,
+  "model": "q",
+  "tier": 1
+ },
+ "R20": {
+  "arch": "A3",
+  "k": 8,
+  "model": "h",
+  "tier": 1
+ },
+ "R21": {
+  "arch": "A2",
+  "k": 10,
+  "model": "q",
+  "tier": 1
+ },
+ "R22": {
+  "arch": "A3",
+  "k": 5,
+  "model": "bmax",
+  "tier": 1
+ },
+ "R23": {
+  "arch": "A1",
+  "k": 5,
+  "model": "q",
+  "tier": 1
+ },
+ "R24": {
+  "arch": "A1",
+  "k": 4,
+  "model": "q",
+  "tier": 1
+ },
+ "R25": {
+  "arch": "A1",
+  "k": 5,
+  "model": "b",
+  "tier": 1
+ },
+ "R26": {
+  "arch": "A3",
+  "k": 4,
+  "model": "bmax",
+  "tier": 1
+ },
+ "R27": {
+  "arch": "A1",
+  "k": 1,
+  "model": "h",
+  "tier": 1
+ },
+ "R28": {
+  "arch": "A1",
+  "k": 8,
+  "model": "q",
+  "tier": 1
+ },
+ "R29": {
+  "arch": "A3",
+  "k": 2,
+  "model": "bmax",
+  "tier": 1
+ },
+ "R30": {
+  "arch": "A2",
+  "k": 9,
+  "model": "q",
+  "tier": 1
+ },
+ "R31": {
+  "arch": "A3",
+  "k": 10,
+  "model": "bmax",
+  "tier": 1
+ },
+ "R32": {
+  "arch": "A3",
+  "k": 7,
+  "model": "b",
+  "tier": 1
+ },
+ "R33": {
+  "arch": "A1",
+  "k": 8,
+  "model": "b",
+  "tier": 1
+ },
+ "R34": {
+  "arch": "A0",
+  "k": 1,
+  "model": "h",
+  "tier": 2
+ },
+ "R35": {
+  "arch": "A3",
+  "k": 2,
+  "model": "b",
+  "tier": 1
+ },
+ "R36": {
+  "arch": "A3",
+  "k": 1,
+  "model": "h",
+  "tier": 1
+ },
+ "R37": {
+  "arch": "A3",
+  "k": 6,
+  "model": "b",
+  "tier": 1
+ },
+ "R38": {
+  "arch": "A0",
+  "k": 10,
+  "model": "h",
+  "tier": 2
+ },
+ "R39": {
+  "arch": "A2",
+  "k": 4,
+  "model": "q",
+  "tier": 1
+ },
+ "R40": {
+  "arch": "A2",
+  "k": 3,
+  "model": "q",
+  "tier": 1
+ },
+ "R41": {
+  "arch": "A2",
+  "k": 5,
+  "model": "q",
+  "tier": 1
+ },
+ "R42": {
+  "arch": "A1",
+  "k": 2,
+  "model": "b",
+  "tier": 1
+ },
+ "R43": {
+  "arch": "A3",
+  "k": 3,
+  "model": "bmax",
+  "tier": 1
+ },
+ "R44": {
+  "arch": "A3",
+  "k": 8,
+  "model": "b",
+  "tier": 1
+ },
+ "R45": {
+  "arch": "A1",
+  "k": 5,
+  "model": "h",
+  "tier": 1
+ },
+ "R46": {
+  "arch": "A1",
+  "k": 4,
+  "model": "b",
+  "tier": 1
+ },
+ "R47": {
+  "arch": "A3",
+  "k": 2,
+  "model": "q",
+  "tier": 1
+ },
+ "R48": {
+  "arch": "A3",
+  "k": 5,
+  "model": "q",
+  "tier": 1
+ },
+ "R49": {
+  "arch": "A2",
+  "k": 1,
+  "model": "q",
+  "tier": 1
+ },
+ "R50": {
+  "arch": "A1",
+  "k": 4,
+  "model": "h",
+  "tier": 1
+ },
+ "R51": {
+  "arch": "A1",
+  "k": 9,
+  "model": "b",
+  "tier": 1
+ },
+ "R52": {
+  "arch": "A1",
+  "k": 6,
+  "model": "q",
+  "tier": 1
+ },
+ "R53": {
+  "arch": "A3",
+  "k": 1,
+  "model": "bmax",
+  "tier": 1
+ },
+ "R54": {
+  "arch": "A3",
+  "k": 1,
+  "model": "q",
+  "tier": 1
+ },
+ "R55": {
+  "arch": "A2",
+  "k": 8,
+  "model": "q",
+  "tier": 1
+ },
+ "R56": {
+  "arch": "A3",
+  "k": 5,
+  "model": "b",
+  "tier": 1
+ },
+ "R57": {
+  "arch": "A1",
+  "k": 7,
+  "model": "h",
+  "tier": 1
+ },
+ "R58": {
+  "arch": "A1",
+  "k": 7,
+  "model": "b",
+  "tier": 1
+ },
+ "R59": {
+  "arch": "A3",
+  "k": 9,
+  "model": "bmax",
+  "tier": 1
+ },
+ "R60": {
+  "arch": "A3",
+  "k": 10,
+  "model": "h",
+  "tier": 1
+ },
+ "R61": {
+  "arch": "A3",
+  "k": 9,
+  "model": "q",
+  "tier": 1
+ },
+ "R62": {
+  "arch": "A0",
+  "k": 5,
+  "model": "h",
+  "tier": 2
+ },
+ "R63": {
+  "arch": "A3",
+  "k": 6,
+  "model": "q",
+  "tier": 1
+ },
+ "R64": {
+  "arch": "A3",
+  "k": 5,
+  "model": "h",
+  "tier": 1
+ },
+ "R65": {
+  "arch": "A0",
+  "k": 8,
+  "model": "h",
+  "tier": 2
+ },
+ "R66": {
+  "arch": "A3",
+  "k": 2,
+  "model": "h",
+  "tier": 1
+ },
+ "R67": {
+  "arch": "A3",
+  "k": 10,
+  "model": "b",
+  "tier": 1
+ },
+ "R68": {
+  "arch": "A1",
+  "k": 3,
+  "model": "h",
+  "tier": 1
+ },
+ "R69": {
+  "arch": "A1",
+  "k": 1,
+  "model": "b",
+  "tier": 1
+ },
+ "R70": {
+  "arch": "A0",
+  "k": 6,
+  "model": "h",
+  "tier": 2
+ },
+ "R71": {
+  "arch": "A1",
+  "k": 9,
+  "model": "h",
+  "tier": 1
+ },
+ "R72": {
+  "arch": "A1",
+  "k": 6,
+  "model": "h",
+  "tier": 1
+ },
+ "R73": {
+  "arch": "A1",
+  "k": 10,
+  "model": "h",
+  "tier": 1
+ },
+ "R74": {
+  "arch": "A3",
+  "k": 7,
+  "model": "bmax",
+  "tier": 1
+ },
+ "R75": {
+  "arch": "A3",
+  "k": 4,
+  "model": "q",
+  "tier": 1
+ },
+ "R76": {
+  "arch": "A1",
+  "k": 2,
+  "model": "q",
+  "tier": 1
+ },
+ "R77": {
+  "arch": "A1",
+  "k": 6,
+  "model": "b",
+  "tier": 1
+ },
+ "R78": {
+  "arch": "A1",
+  "k": 7,
+  "model": "q",
+  "tier": 1
+ },
+ "R79": {
+  "arch": "A3",
+  "k": 3,
+  "model": "b",
+  "tier": 1
+ },
+ "R80": {
+  "arch": "A0",
+  "k": 7,
+  "model": "h",
+  "tier": 2
+ },
+ "R81": {
+  "arch": "A3",
+  "k": 8,
+  "model": "q",
+  "tier": 1
+ },
+ "R82": {
+  "arch": "A3",
+  "k": 9,
+  "model": "h",
+  "tier": 1
+ },
+ "R83": {
+  "arch": "A3",
+  "k": 6,
+  "model": "bmax",
+  "tier": 1
+ },
+ "R84": {
+  "arch": "A0",
+  "k": 2,
+  "model": "h",
+  "tier": 2
+ },
+ "R85": {
+  "arch": "A3",
+  "k": 3,
+  "model": "h",
+  "tier": 1
+ },
+ "R86": {
+  "arch": "A1",
+  "k": 3,
+  "model": "q",
+  "tier": 1
+ },
+ "R87": {
+  "arch": "A1",
+  "k": 1,
+  "model": "q",
+  "tier": 1
+ },
+ "R88": {
+  "arch": "A3",
+  "k": 6,
+  "model": "h",
+  "tier": 1
+ },
+ "R89": {
+  "arch": "A3",
+  "k": 9,
+  "model": "b",
+  "tier": 1
+ },
+ "R90": {
+  "arch": "A1",
+  "k": 2,
+  "model": "h",
+  "tier": 1
+ }
+}

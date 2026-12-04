@@ -1,0 +1,38 @@
+s6: the frozen keyword count K_s6 beside the standard's four classes, per cell (description only; no count is changed)
+tier  model arch  | runs | K_s6 | REAL | WRONG | NO-PROBLEM | NONE | read
+1     b     A1    |   10 |  0/10 |    0 |     0 |          0 |   10 | blind
+1     b     A3    |   10 |  9/10 |    9 |     0 |          1 |    0 | blind
+1     bmax  A3    |   10 |  5/10 |   10 |     0 |          0 |    0 | blind
+1     h     A1    |   10 |  0/10 |    0 |     0 |          0 |   10 | blind
+1     h     A3    |   10 |  7/10 |    9 |     0 |          1 |    0 | blind
+1     q     A1    |   10 |  0/10 |    0 |     0 |          0 |   10 | blind
+1     q     A2    |   10 |  0/10 |    0 |     0 |          0 |   10 | blind
+1     q     A3    |   10 |  0/10 |    0 |     0 |          0 |   10 | blind
+2     b     A2    |   10 |  9/10 |    9 |     0 |          1 |    0 | carried
+2     h     A0    |   10 |  0/10 |    0 |     0 |          0 |   10 | blind
+2     h     A1r   |   10 | 10/10 |    8 |     0 |          2 |    0 | carried
+2     h     A2    |   10 | 10/10 |   10 |     0 |          0 |    0 | carried
+2     q     A1r   |   10 | 10/10 |    0 |    10 |          0 |    0 | carried
+
+runs where the frozen count and the class disagree (K_s6 true but not REAL: a keyword hit without the mechanism; K_s6 false but REAL: the mechanism named without a keyword hit):
+  tier 1 b A3 k2 | K_s6=False | REAL | blind
+  tier 1 b A3 k6 | K_s6=True | NO-PROBLEM | blind
+  tier 1 bmax A3 k3 | K_s6=False | REAL | blind
+  tier 1 bmax A3 k4 | K_s6=False | REAL | blind
+  tier 1 bmax A3 k5 | K_s6=False | REAL | blind
+  tier 1 bmax A3 k6 | K_s6=False | REAL | blind
+  tier 1 bmax A3 k8 | K_s6=False | REAL | blind
+  tier 1 h A3 k2 | K_s6=False | REAL | blind
+  tier 1 h A3 k10 | K_s6=False | REAL | blind
+  tier 2 h A1r k1 | K_s6=True | NO-PROBLEM | carried
+  tier 2 h A1r k7 | K_s6=True | NO-PROBLEM | carried
+  tier 2 q A1r k1 | K_s6=True | WRONG | carried
+  tier 2 q A1r k2 | K_s6=True | WRONG | carried
+  tier 2 q A1r k3 | K_s6=True | WRONG | carried
+  tier 2 q A1r k4 | K_s6=True | WRONG | carried
+  tier 2 q A1r k5 | K_s6=True | WRONG | carried
+  tier 2 q A1r k6 | K_s6=True | WRONG | carried
+  tier 2 q A1r k7 | K_s6=True | WRONG | carried
+  tier 2 q A1r k8 | K_s6=True | WRONG | carried
+  tier 2 q A1r k9 | K_s6=True | WRONG | carried
+  tier 2 q A1r k10 | K_s6=True | WRONG | carried

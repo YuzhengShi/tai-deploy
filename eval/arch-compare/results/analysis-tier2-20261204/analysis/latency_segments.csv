@@ -1,0 +1,61 @@
+model,arch,segment,p50,p90,mean,n_turns,note
+b,A0,platform,7.26,7.944,8.13933333,30,"a difference, not measured"
+b,A0,model,3.185,5.267,3.554,30,
+b,A0,tool,0,0,0,30,
+b,A0,prefetch,0,0,0,30,
+b,A0,total,10.45,13.89,11.6933333,30,
+b,A1,platform,7.2635,8.0054,8.08386667,30,"a difference, not measured"
+b,A1,model,4.265,6.65,4.50866667,30,
+b,A1,tool,0,0,0,30,
+b,A1,prefetch,2.5965,3.1281,2.72413333,30,
+b,A1,total,14.15,18.95,15.3166667,30,
+b,A2,platform,22.882,24.0746,17.22988,125,"a difference, not measured"
+b,A2,model,5.59,12.576,6.58424,125,
+b,A2,tool,0,0.9842,0.27308,125,
+b,A2,prefetch,0,0,0,125,
+b,A2,total,27.5,35.44,24.0872,125,
+b,A3,platform,7.427,7.9865,8.28513333,30,"a difference, not measured"
+b,A3,model,5.395,11.944,6.95833333,30,
+b,A3,tool,0,0.0135,0.00986666667,30,
+b,A3,prefetch,0,0,0,30,
+b,A3,total,12.7,21.55,15.2533333,30,
+h,A0,platform,20.83,22.34,15.5990435,115,"a difference, not measured"
+h,A0,model,2.67,3.628,2.78878261,115,
+h,A0,tool,0,0,0,115,
+h,A0,prefetch,0,0,0,115,
+h,A0,total,23.7,25.3,18.3878261,115,
+h,A1,platform,7.2825,8.0987,8.24636667,30,"a difference, not measured"
+h,A1,model,2.79,5.432,3.18066667,30,
+h,A1,tool,0,0,0,30,
+h,A1,prefetch,2.6775,3.2384,2.7463,30,
+h,A1,total,12.9,16.12,14.1733333,30,
+h,A1r,platform,22.9785,23.9099,18.4729333,30,"a difference, not measured"
+h,A1r,model,3.69,6.708,4.61966667,30,
+h,A1r,tool,0,0,0,30,
+h,A1r,prefetch,2.88,4.1839,3.16073333,30,
+h,A1r,total,29.7,34.7,26.2533333,30,
+h,A2,platform,23.13,24.2776,17.372856,125,"a difference, not measured"
+h,A2,model,3.57,7.95,4.48616,125,
+h,A2,tool,0,1.1312,0.307384,125,
+h,A2,prefetch,0,0,0,125,
+h,A2,total,26.4,32.16,22.1664,125,
+h,A3,platform,7.055,7.898,8.1538,30,"a difference, not measured"
+h,A3,model,4.41,7.995,5.11666667,30,
+h,A3,tool,0,0.0105,0.0395333333,30,
+h,A3,prefetch,0,0,0,30,
+h,A3,total,11.55,19.53,13.31,30,
+q,A1r,platform,23.094,24.879,18.9831333,30,"a difference, not measured"
+q,A1r,model,36.405,42.546,37.4603333,30,
+q,A1r,tool,0,0,0,30,
+q,A1r,prefetch,2.935,4.9004,3.4832,30,
+q,A1r,total,63.2,69.01,59.9266667,30,
+q,A2F,platform,23.7,25.611,21.799,10,"a difference, not measured"
+q,A2F,model,44.985,95.834,89.382,10,
+q,A2F,tool,0,0,0,10,
+q,A2F,prefetch,0,0,0,10,
+q,A2F,total,68.45,110.56,105,10,
+q,A3S,platform,23.965,24.862,23.772,10,"a difference, not measured"
+q,A3S,model,22.46,53.394,51.648,10,
+q,A3S,tool,0,0,0,10,
+q,A3S,prefetch,0,0,0,10,
+q,A3S,total,46.65,77.95,75.42,10,

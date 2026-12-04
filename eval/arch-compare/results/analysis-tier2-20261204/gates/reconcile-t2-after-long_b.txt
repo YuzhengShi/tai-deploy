@@ -1,0 +1,17 @@
+RECONCILIATION OF THE RECORDS WITH THE GATEWAY LOG (reads only; money = LIST-PRICE ESTIMATE, the Coding Plan is not billed per token)
+
+model b: 75 run attempts; records hold 561 calls; the gateway log holds 561 calls of b and b-writer in the window (the calls include 1 resend(s))
+  DUPLICATE 0 call_id(s) recorded more than once (surplus 0 calls)
+  MISSED 0 call(s) of the log that no record holds
+  CROSS-RUN 0 writer call(s) recorded in a run's first turn that started before its first session call: they belong to the run before it
+  CROSS-TURN 0 writer call(s) recorded in a turn after the first that started before that turn's first session call: they belong to the turn before (0 of them the turn before holds too: duplicates)
+  NOT IN LOG 0 recorded call(s) the gateway log does not hold
+  RESENT 1 turn(s) with identical session requests (1 resend(s) in all); each resend is a call of its own and is in the call counts
+    A1 long_session k1 turn 26: 2 identical requests (5646 bytes of messages) at +0.0, +305.1 s; calls: fail 303 s, ok 3 s
+  OVERLAP 0 session call(s) started while another call of the model was running (a hosted model runs them in parallel: nothing waits); 0 of them lay wholly inside the other call
+  PER CELL (records - truth): calls, input tokens, cached, output tokens, list-price $; the call counts include resends
+    b   A0   records   55 calls | truth   55 calls (of which 0 resent) | net +0 calls, +0 in, +0 cached, +0 out, +0.000000 $
+    b   A1   records  111 calls | truth  111 calls (of which 1 resent) | net +0 calls, +0 in, +0 cached, +0 out, +0.000000 $
+    b   A2   records  332 calls | truth  332 calls (of which 0 resent) | net +0 calls, +0 in, +0 cached, +0 out, +0.000000 $
+    b   A3   records   63 calls | truth   63 calls (of which 0 resent) | net +0 calls, +0 in, +0 cached, +0 out, +0.000000 $
+  NET of the model: +0 calls, +0 in, +0 cached, +0 out, +0.000000 $

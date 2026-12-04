@@ -1,0 +1,12 @@
+# The analysis of the tier-2 runs
+
+Produced on 2026-12-04 at 06:52 UTC by `stack/analyze_tier2.sh` (one command: `arch_static.py`, `arch_analyze.py --tier 2` at its frozen defaults, `reconcile_calls.py` per model, `long_session_curve.py`, the records' sha256) after the last tier-2 block had finished and with no request running. Tier 2 was not frozen: the analysis is descriptive, it applies no rule and gives no verdict.
+
+- Input: the tier-2 file `arch-main.jsonl`, 315 lines (269 run attempts and 46 environment records), sha256 `1878fbc6bd89e0db36539e8eea543a6e6c960e749f26a121dae6974ab82bd3b4` (`records.sha256`). The counted tier-1 file is never read by this analysis.
+- `analysis/`: the analysis's own outputs (`report.txt`, `analysis.json`, the CSVs and charts); `analysis.json` and `static.json` are also here at the top level.
+- `reconcile-h.txt`, `reconcile-b.txt`, `reconcile-q.txt`: the records against the gateway log, per model, made with `reconcile_calls.py` as it stands after the alias fix of criteria section 11 (2026-12-04 UTC 03:20). They sit beside the analysis and do not replace its numbers.
+- `long-session.txt`: the long sessions turn by turn (money, seconds, calls, context), every call counted once in the turn it belongs to.
+- `gates/`: for each hosted block `gate-t2-after-<step>.txt` (what `count2.sh` saved when the block ended: attempts, model calls, tokens, the list-price estimate; the counted segment is cumulative per model) and `reconcile-t2-after-<step>.txt` (the block's reconciliation, made when the block ended; long_h's first one was made with the script before the alias fix and is kept as `reconcile-t2-after-long_h.polluted.txt`, the file under the original name is the fixed script's output for the same records); for the two blocks on the local model `q-block-<step>.txt` (their numbers were printed to the chain's log, not saved: cut from it).
+- `chain/`: the scheduling scripts (`chain_t2.sh`, `count2_block.sh`, `launch_chain2.sh`; the second launcher restarted the rest of the chain after a0h's first start was refused, see criteria section 11) and the chain's log `chain_t2.log`. They are not part of any gate and run nothing themselves.
+- Home-directory paths in the copies are shortened to `~/`, and the scratchpad and repository paths in `chain/` to `<scratchpad>` and `<repo>`; nothing else differs from the originals. `copies.sha256` lists the sha256 of every committed file in this directory (so they differ from the originals').
+- Money is a list-price estimate; the Coding Plan is not billed per token.

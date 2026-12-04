@@ -1,0 +1,21 @@
+RECONCILIATION OF THE RECORDS WITH THE GATEWAY LOG (reads only; money = LIST-PRICE ESTIMATE, the Coding Plan is not billed per token)
+
+model q: 20 run attempts; records hold 84 calls; the gateway log holds 90 calls of q and q-writer in the window (the calls include 0 resend(s))
+  DUPLICATE 0 call_id(s) recorded more than once (surplus 0 calls)
+  MISSED 6 call(s) of the log that no record holds
+    db1f9277353146c9 writer in 1882, out 96, ts 1796362537.751: belongs to A1r s6_code_review k7 turn 1
+    43ac8c38ceb44e54 writer in 1925, out 95, ts 1796362773.219: belongs to A1r s6_code_review k9 turn 1
+    f53eaf7e7788489d writer in 1538, out 68, ts 1796362997.409: belongs to A1r s9b_run_code_2turns k1 turn 1
+    1af566f9b69347ae writer in 1542, out 65, ts 1796363283.248: belongs to A1r s9b_run_code_2turns k2 turn 2
+    c310fbf2f5bb4461 writer in 1535, out 67, ts 1796363791.892: belongs to A1r s9b_run_code_2turns k5 turn 1
+    696d8e6c885a4240 writer in 1565, out 70, ts 1796364081.060: belongs to A1r s9b_run_code_2turns k6 turn 2
+  CROSS-RUN 0 writer call(s) recorded in a run's first turn that started before its first session call: they belong to the run before it
+  CROSS-TURN 0 writer call(s) recorded in a turn after the first that started before that turn's first session call: they belong to the turn before (0 of them the turn before holds too: duplicates)
+  NOT IN LOG 0 recorded call(s) the gateway log does not hold
+  RESENT 0 turn(s) with identical session requests (0 resend(s) in all); each resend is a call of its own and is in the call counts
+  OVERLAP 0 session call(s) started while another call was running; the model has ONE slot, so 0 of them waited (queue seconds below; a resend's wait is its own: 0 call(s), 0.0 s)
+  STUDENT WAIT per cell, the analysis's runs (final attempts, valid): mean seconds per turn, the mean queue seconds, and the mean less the queue
+    q   A1r    30 turns | mean 59.9 s | mean queue 0.00 s (0 turns queued) | mean less queue 59.9 s
+  PER CELL (records - truth): calls, input tokens, cached, output tokens, list-price $; the call counts include resends
+    q   A1r  records   84 calls | truth   90 calls (of which 0 resent) | net -6 calls, -9987 in, -8353 cached, -461 out, +0.000000 $
+  NET of the model: -6 calls, -9987 in, -8353 cached, -461 out, +0.000000 $

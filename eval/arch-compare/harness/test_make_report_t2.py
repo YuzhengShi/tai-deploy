@@ -131,6 +131,13 @@ class TestBuild(unittest.TestCase):
         self.assertEqual(len(rows), 7)
         self.assertTrue(os.path.exists(os.path.join(self.t, "out-keys-x.csv")))
 
+    def test_the_committed_copies_row_appears_only_with_a_date(self):
+        self.assertEqual(m2.main(self.args()), 0)
+        self.assertNotIn("committed copies", get(os.path.join(self.t, "out.md")))
+        self.assertEqual(m2.main(self.args() + ["--date", "20261204"]), 0)
+        text = get(os.path.join(self.t, "out.md"))
+        self.assertIn("analysis-tier2-20261204/copies.sha256", text)
+
     def test_a_forbidden_pattern_refuses_the_report(self):
         put(os.path.join(self.t, "narr.md"), "the live gateway said 192.168.0.1\n")
         self.assertEqual(m2.main(self.args()), 1)

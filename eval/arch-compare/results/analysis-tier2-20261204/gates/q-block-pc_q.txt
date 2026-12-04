@@ -1,0 +1,23 @@
+COUNTED SEGMENT: model q
+attempts 40 (valid 40, invalid 0, halted 0) between 2026-12-04T05:20:53Z and 2026-12-04T06:50:20Z UTC (89 minutes)
+cells: A1r q 20, A2F q 10, A3S q 10
+MODEL CALLS SENT: 126 (answered 126, failed 0); session 52, writer 74, other 0
+tokens: input 540413 (cached 418289), output 11948 (output includes thinking)
+gateway log, same aliases and window: 132 calls (cross-check of the run records)
+list-price estimate: $0.00 (the Coding Plan is not billed per token)
+model q: 40 run attempts; records hold 126 calls; the gateway log holds 132 calls of q and q-writer in the window (the calls include 2 resend(s))
+  DUPLICATE 0 call_id(s) recorded more than once (surplus 0 calls)
+  MISSED 6 call(s) of the log that no record holds
+  CROSS-RUN 0 writer call(s) recorded in a run's first turn that started before its first session call: they belong to the run before it
+  CROSS-TURN 0 writer call(s) recorded in a turn after the first that started before that turn's first session call: they belong to the turn before (0 of them the turn before holds too: duplicates)
+  NOT IN LOG 0 recorded call(s) the gateway log does not hold
+  RESENT 2 turn(s) with identical session requests (2 resend(s) in all); each resend is a call of its own and is in the call counts
+  OVERLAP 2 session call(s) started while another call was running; the model has ONE slot, so 2 of them waited (queue seconds below; a resend's wait is its own: 2 call(s), 95.6 s)
+  STUDENT WAIT per cell, the analysis's runs (final attempts, valid): mean seconds per turn, the mean queue seconds, and the mean less the queue
+    q   A1r    30 turns | mean 59.9 s | mean queue 0.00 s (0 turns queued) | mean less queue 59.9 s
+    q   A2F    10 turns | mean 105.0 s | mean queue 0.00 s (0 turns queued) | mean less queue 105.0 s
+    q   A3S    10 turns | mean 75.4 s | mean queue 0.00 s (0 turns queued) | mean less queue 75.4 s
+    q   A1r  records   84 calls | truth   90 calls (of which 0 resent) | net -6 calls, -9987 in, -8353 cached, -461 out, +0.000000 $
+    q   A2F  records   21 calls | truth   21 calls (of which 1 resent) | net +0 calls, +0 in, +0 cached, +0 out, +0.000000 $
+    q   A3S  records   21 calls | truth   21 calls (of which 1 resent) | net +0 calls, +0 in, +0 cached, +0 out, +0.000000 $
+  NET of the model: -6 calls, -9987 in, -8353 cached, -461 out, +0.000000 $

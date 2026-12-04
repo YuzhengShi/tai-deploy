@@ -1,0 +1,9 @@
+COUNTED SEGMENT: model b
+attempts 70 (valid 70, invalid 0, halted 0) between 2026-12-04T01:44:56Z and 2026-12-04T02:39:06Z UTC (54 minutes)
+cells: A2 b 70
+MODEL CALLS SENT: 274 (answered 274, failed 0); session 154, writer 120, other 0
+tokens: input 986232 (cached 725504), output 18014 (output includes thinking)
+gateway log, same aliases and window: 274 calls (cross-check of the run records)
+list-price estimate: $0.63 (the Coding Plan is not billed per token)
+
+NOTE: tier 2 (criteria section 11). The owner has NOT confirmed that he looked at the plan's usage page; the next block starts after the pause without waiting for him, and if he says stop, it stops.

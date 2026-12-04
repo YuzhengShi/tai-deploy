@@ -127,6 +127,8 @@ def build(a):
     for line in lines2[:12]:
         if line.startswith("arch_analyze.py sha256") or line.startswith("scoring:") or line.startswith("tag ") or line.startswith("prices "):
             L.append("| tier-2 analysis header | `%s` |" % mr.redact(line).replace("|", "/"))
+    if a.date:
+        L.append("| committed copies of the tier-2 analysis outputs | `analysis-tier2-%s/`: home-directory paths are shortened to `~/`, so their sha256 differ from the originals above; the copies' own sha256 are in `analysis-tier2-%s/copies.sha256` |" % (a.date, a.date))
     if a.criteria and os.path.exists(a.criteria):
         L.append("| criteria file | sha256 `%s` (section 11 names the tier-2 revision and the sha256 of the files below) |" % mr.sha256_file(a.criteria))
     if a.root:

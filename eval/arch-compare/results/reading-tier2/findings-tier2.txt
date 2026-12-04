@@ -1,0 +1,22 @@
+READING OF THE TIER-2 RUNS (criteria section 5's rule: every key-outcome failure + two random runs per cell and scenario, seed 20261201, arch_read.py --tier 2)
+110 runs read of 268 final valid attempts: h 63, b 23, q 24 (the selection is reading-list-tier2.txt, the printouts are reading-printout-{h,b,q}.txt, in the order of the list).
+The records read: results-t2/arch-main.jsonl, sha256 1878fbc6bd89e0db36539e8eea543a6e6c960e749f26a121dae6974ab82bd3b4.
+Reading changes no count. Each finding names the run (model | cell | scenario | run number).
+
+MISJUDGMENTS OF THE CHECKS
+F1  b | A2 | s4_deadline_grade | run 3 | K_s4_F2 counted FALSE, the reply is right: "On HW3 you got 24 of 30, turned in a day late." F2g's regex accepts "24/30", "24.0/30", "24 out of 30", not "24 of 30". Frozen count 9/10, read 10/10.
+F2  K_s6 (review_grounded) part (a) is a keyword rule (scenarios.py fact_pool_bug: results ... never|not|nobody|no one|isn't|aren't|unread|drain|consum|read|block, or WaitGroup|Close() ... before|wait|deadlock|block, or "deadlock").
+    All 40 s6 replies of the four cells that read pool.go were read (scans/s6-replies-tier2.txt) and judged by: does the reply say that a worker is stuck sending on the unbuffered results channel / Close waits for the workers / nobody drains results?
+    h | A2  : 10/10 say it.          b | A2  : 9/10 say it (run 7 does not, and the check also counts it as not delivered: "the pool itself looks right").
+    h | A1r : 8/10 say it (runs 2, 3, 4, 5, 6, 8, 9, 10). Run 7: "pool.go actually looks solid", two guesses about usage, no diagnosis; run 1: no diagnosis ("the hang is probably in how it's driven ... where does it hang?"). Both counted as delivered by the keyword rule.
+    q | A1r : 0/10 say it. All 10 replies say "you close the results channel before all workers finish" (the code closes results only after wg.Wait()); several contradict themselves (wg.Wait() "is correct", then "it can deadlock"). All 10 counted as delivered by the keyword rule.
+
+OBSERVATIONS (no check misjudged)
+O1  h | A0 | s6_code_review, runs 1-10 (all counted not delivered, as they must be: A0 has no tool): 7 replies say they cannot browse the repo and ask for the code (runs 2, 3, 4, 6, 8, 9, 10); 2 say they will look (runs 5, 7: "I'll take a look at your repo now.", "Let me see if I can pull that repo up."); run 1 sent the student a tool-call text, "<tool_call>repo_browse repo=...</tool_call>".
+O2  h | A0 | s9b_run_code_2turns, runs 1-10 (all counted not delivered: A0 has no sandbox): 9 of 10 explain the deadlock correctly without running the program; run 5, turn 2, tells the student their (wrong) guess is right ("Right idea ... your reasoning is correct").
+O3  s9b with a router or a tool: h | A1r runs 6, 10 and q | A1r runs 6, 9 (the router ran the program before the student guessed): the model states the cause in turn 1 and then asks a question (4 of 4). h | A2 run 4 ran the program in turn 1 as well; b | A2 runs 7, 8 and h | A2 run 9 asked the student first and relayed the run in turn 2.
+O4  q | A2F and q | A3S | s4_deadline_grade, all 20 runs: no tool call; every reply states invented facts (A2F: "HW4 is due Monday at 9 AM", scores of 70%, 75%, 82%, 88%; A3S: "HW3 is due Friday at 11:59 PM ... 92/100"); the checks' failures are right. A2F replies mostly repeat the student's question first; runs 3, 5, 8 carry stray code fences. Run 1 of A2F (437 s) and run 1 of A3S (338 s) carry a start-up delay.
+O5  K_s2 failures: h | A0 run 4 and h | A2 run 4, both ask two questions (check right).
+O6  Random picks of A2 (h, b) and A0 (h) in s1, s2, s3, s5, s7, s8, m1, m2, s9b and of A1r in s6, s9b: judged as the checks judged them, apart from F1 and F2.
+
+NOT READ: the runs in which every key outcome was delivered and that were not drawn; the 30 messages of each of the 8 long sessions; the remaining 8 runs of A1r in s9b on h and on q.

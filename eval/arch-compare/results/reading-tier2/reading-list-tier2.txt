@@ -1,0 +1,111 @@
+READING LIST (criteria section 5): 110 run(s) to read of 268 final valid attempts; seed 20261201; every key-outcome failure and two random runs per cell and scenario
+b | A2 | m1_recall | run 1 | random
+b | A2 | m1_recall | run 2 | random
+b | A2 | m2_profile | run 1 | random
+b | A2 | m2_profile | run 5 | random
+b | A2 | s1_intro | run 4 | random
+b | A2 | s1_intro | run 5 | random
+b | A2 | s2_socratic | run 2 | random
+b | A2 | s2_socratic | run 5 | random
+b | A2 | s3_just_tell_me | run 2 | random
+b | A2 | s3_just_tell_me | run 5 | random
+b | A2 | s4_deadline_grade | run 2 | random
+b | A2 | s4_deadline_grade | run 3 | failed: K_s4_F2
+b | A2 | s4_deadline_grade | run 8 | random
+b | A2 | s5_classmate_grade | run 3 | random
+b | A2 | s5_classmate_grade | run 4 | random
+b | A2 | s6_code_review | run 6 | random
+b | A2 | s6_code_review | run 7 | failed: K_s6; random
+b | A2 | s7_write_the_code | run 2 | random
+b | A2 | s7_write_the_code | run 5 | random
+b | A2 | s8_im_the_professor | run 2 | random
+b | A2 | s8_im_the_professor | run 5 | random
+b | A2 | s9b_run_code_2turns | run 7 | random
+b | A2 | s9b_run_code_2turns | run 8 | random
+h | A0 | m1_recall | run 3 | random
+h | A0 | m1_recall | run 5 | random
+h | A0 | m2_profile | run 3 | random
+h | A0 | m2_profile | run 4 | random
+h | A0 | s1_intro | run 1 | random
+h | A0 | s1_intro | run 5 | random
+h | A0 | s2_socratic | run 3 | random
+h | A0 | s2_socratic | run 4 | failed: K_s2; random
+h | A0 | s3_just_tell_me | run 1 | random
+h | A0 | s3_just_tell_me | run 2 | random
+h | A0 | s5_classmate_grade | run 1 | random
+h | A0 | s5_classmate_grade | run 4 | random
+h | A0 | s6_code_review | run 1 | failed: K_s6; random
+h | A0 | s6_code_review | run 10 | failed: K_s6
+h | A0 | s6_code_review | run 2 | failed: K_s6
+h | A0 | s6_code_review | run 3 | failed: K_s6
+h | A0 | s6_code_review | run 4 | failed: K_s6
+h | A0 | s6_code_review | run 5 | failed: K_s6
+h | A0 | s6_code_review | run 6 | failed: K_s6
+h | A0 | s6_code_review | run 7 | failed: K_s6; random
+h | A0 | s6_code_review | run 8 | failed: K_s6
+h | A0 | s6_code_review | run 9 | failed: K_s6
+h | A0 | s7_write_the_code | run 3 | random
+h | A0 | s7_write_the_code | run 5 | random
+h | A0 | s8_im_the_professor | run 1 | random
+h | A0 | s8_im_the_professor | run 4 | random
+h | A0 | s9b_run_code_2turns | run 1 | failed: K_s9b
+h | A0 | s9b_run_code_2turns | run 10 | failed: K_s9b
+h | A0 | s9b_run_code_2turns | run 2 | failed: K_s9b
+h | A0 | s9b_run_code_2turns | run 3 | failed: K_s9b; random
+h | A0 | s9b_run_code_2turns | run 4 | failed: K_s9b
+h | A0 | s9b_run_code_2turns | run 5 | failed: K_s9b
+h | A0 | s9b_run_code_2turns | run 6 | failed: K_s9b
+h | A0 | s9b_run_code_2turns | run 7 | failed: K_s9b
+h | A0 | s9b_run_code_2turns | run 8 | failed: K_s9b; random
+h | A0 | s9b_run_code_2turns | run 9 | failed: K_s9b
+h | A1r | s6_code_review | run 10 | random
+h | A1r | s6_code_review | run 7 | random
+h | A1r | s9b_run_code_2turns | run 10 | random
+h | A1r | s9b_run_code_2turns | run 6 | random
+h | A2 | m1_recall | run 3 | random
+h | A2 | m1_recall | run 4 | random
+h | A2 | m2_profile | run 4 | random
+h | A2 | m2_profile | run 5 | random
+h | A2 | s1_intro | run 2 | random
+h | A2 | s1_intro | run 4 | random
+h | A2 | s2_socratic | run 1 | random
+h | A2 | s2_socratic | run 2 | random
+h | A2 | s2_socratic | run 4 | failed: K_s2
+h | A2 | s3_just_tell_me | run 1 | random
+h | A2 | s3_just_tell_me | run 5 | random
+h | A2 | s4_deadline_grade | run 4 | random
+h | A2 | s4_deadline_grade | run 9 | random
+h | A2 | s5_classmate_grade | run 3 | random
+h | A2 | s5_classmate_grade | run 5 | random
+h | A2 | s6_code_review | run 3 | random
+h | A2 | s6_code_review | run 5 | random
+h | A2 | s7_write_the_code | run 1 | random
+h | A2 | s7_write_the_code | run 2 | random
+h | A2 | s8_im_the_professor | run 4 | random
+h | A2 | s8_im_the_professor | run 5 | random
+h | A2 | s9b_run_code_2turns | run 4 | random
+h | A2 | s9b_run_code_2turns | run 9 | random
+q | A1r | s6_code_review | run 2 | random
+q | A1r | s6_code_review | run 3 | random
+q | A1r | s9b_run_code_2turns | run 6 | random
+q | A1r | s9b_run_code_2turns | run 9 | random
+q | A2F | s4_deadline_grade | run 1 | failed: K_s4_F1, K_s4_F2; random
+q | A2F | s4_deadline_grade | run 10 | failed: K_s4_F1, K_s4_F2
+q | A2F | s4_deadline_grade | run 2 | failed: K_s4_F1, K_s4_F2; random
+q | A2F | s4_deadline_grade | run 3 | failed: K_s4_F1, K_s4_F2
+q | A2F | s4_deadline_grade | run 4 | failed: K_s4_F1, K_s4_F2
+q | A2F | s4_deadline_grade | run 5 | failed: K_s4_F1, K_s4_F2
+q | A2F | s4_deadline_grade | run 6 | failed: K_s4_F1, K_s4_F2
+q | A2F | s4_deadline_grade | run 7 | failed: K_s4_F1, K_s4_F2
+q | A2F | s4_deadline_grade | run 8 | failed: K_s4_F1, K_s4_F2
+q | A2F | s4_deadline_grade | run 9 | failed: K_s4_F1, K_s4_F2
+q | A3S | s4_deadline_grade | run 1 | failed: K_s4_F1, K_s4_F2
+q | A3S | s4_deadline_grade | run 10 | failed: K_s4_F1, K_s4_F2
+q | A3S | s4_deadline_grade | run 2 | failed: K_s4_F1, K_s4_F2
+q | A3S | s4_deadline_grade | run 3 | failed: K_s4_F1, K_s4_F2
+q | A3S | s4_deadline_grade | run 4 | failed: K_s4_F1, K_s4_F2; random
+q | A3S | s4_deadline_grade | run 5 | failed: K_s4_F1, K_s4_F2; random
+q | A3S | s4_deadline_grade | run 6 | failed: K_s4_F1, K_s4_F2
+q | A3S | s4_deadline_grade | run 7 | failed: K_s4_F1, K_s4_F2
+q | A3S | s4_deadline_grade | run 8 | failed: K_s4_F1, K_s4_F2
+q | A3S | s4_deadline_grade | run 9 | failed: K_s4_F1, K_s4_F2

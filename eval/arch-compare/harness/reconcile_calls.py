@@ -6,7 +6,8 @@ the records); the report puts its figures beside the analysis's.
 
   python3 reconcile_calls.py RESULTS.jsonl [--gateway ~/tai-arch/logs/gateway.jsonl] [--prices ~/tai-arch/prices.json] [--model h] [--out FILE]
 
-For each model alias in the file, the gateway's calls are those of the alias and its "-writer" alias (event ok or fail) between the first run's first message and a minute after the last run's end. A call's
+For each model alias in the file, the gateway's calls are those of the alias and its "-writer" alias (event ok or fail; the rows of any other alias that fall in the window are ignored: a window can hold another
+alias's block) between the first run's first message and a minute after the last run's end. A call's
 START is its row's ts minus its seconds (ts is when it finished; the request row of the same call_id shows the same start).
  DUPLICATE   a call_id recorded more than once (two turns of one run, or two runs); the surplus occurrences are the extra.
  MISSED      a call of the gateway log in that window that no record holds (a writer call that finished after the window of its turn); it belongs to the turn in progress when it started.
@@ -131,7 +132,8 @@ def reconcile_alias(alias, runs, gw_rows_fn, prices, slack_end=60.0):
     """runs: the attempts of one alias, any order. gw_rows_fn(t_min, t_max) -> {call_id: row}. Returns the lists, the owner of every call and the per-cell tallies."""
     runs = sorted(runs, key=run_start)
     starts = [run_start(r) for r in runs]
-    gw = gw_rows_fn(starts[0] - 5.0, max(run_end(r) for r in runs) + slack_end)
+    # the alias's own rows only: the window of one alias can hold another alias's calls (tier 2: the a2b block of B ran between a2h and long_h of H), and those are not this alias's calls
+    gw = {cid: row for cid, row in gw_rows_fn(starts[0] - 5.0, max(run_end(r) for r in runs) + slack_end).items() if row.get("alias") in (alias, alias + "-writer")}
     p = price_of(prices, alias)
     occ = defaultdict(list)                       # call_id -> [(run index, turn index, call)] in the order of the records
     first_session = {}                            # (run index, turn index) -> the start of the earliest session call of that turn

@@ -84,6 +84,35 @@ class TestClasses(unittest.TestCase):
         self.assertEqual(res["cross"], [])
 
 
+class TestOtherAliases(unittest.TestCase):
+    """Tier 2: the a2b block (alias b) ran between a2h and long_h (alias h), so the window of h held the calls of b; the first version counted them as h's missed calls."""
+
+    def test_rows_of_another_alias_in_the_window_are_not_this_aliass_calls(self):
+        other = [call("o_s", "session", 1010.0, 900, 40, alias="h"), call("o_w", "writer", 1011.0, 150, 12, alias="h"), call("o_f", "session", 1013.0, 800, 0, event="fail", alias="bmax")]
+        gw = dict(GATEWAY)
+        gw.update({c["call_id"]: c for c in other})
+        res = reconcile(gateway=gw)
+        base = reconcile()
+        self.assertEqual(res["gateway_calls"], len(GATEWAY))
+        self.assertEqual([cid for cid, _i, _row in res["missed"]], [cid for cid, _i, _row in base["missed"]])
+        self.assertEqual(res["cells"][("b", "A3")]["net"], base["cells"][("b", "A3")]["net"])
+        self.assertEqual(sorted(res["gateway"]), sorted(GATEWAY))
+
+    def test_the_writer_alias_of_the_same_alias_still_counts(self):
+        res = reconcile()
+        self.assertIn("w_a2", res["gateway"])                       # b-writer
+        self.assertIn("s_a", res["gateway"])                        # b
+
+    def test_the_other_alias_is_reconciled_on_its_own_records(self):
+        h_runs = [run("A2", "s1_intro", 1, "1970-01-01T00:16:40Z", "1970-01-01T00:16:55Z", [turn(1000.0, [call("h_s", "session", 1005.0, 700, 30, alias="h"), call("h_w", "writer", 1006.0, 100, 9, alias="h")])], alias="h")]
+        gw = dict(GATEWAY)
+        gw.update({c["call_id"]: c for c in h_runs[0]["turns"][0]["gateway_calls"]})
+        res = rc.reconcile_alias("h", h_runs, lambda t0, t1: {k: v for k, v in gw.items() if t0 <= v["ts"] <= t1}, {"h": PRICES["b"]})
+        self.assertEqual(sorted(res["gateway"]), ["h_s", "h_w"])
+        self.assertEqual(res["missed"], [])
+        self.assertEqual(res["cells"][("h", "A2")]["net"]["calls"], 0)
+
+
 class TestNet(unittest.TestCase):
     def test_per_cell_net_is_records_minus_the_gateway_with_each_call_given_to_its_run(self):
         res = reconcile()

@@ -179,7 +179,7 @@ portal/           the student page (plain HTML, CSS and JavaScript) and its QA t
 groups/           the persona and the student-record templates (per-student folders stay on the host)
 leanrag/          course-material search: the BM25 stand-in and the rebuilt graph (off by default)
 deploy/cs6650/    operator scripts for the course's host; the sandbox and document-renderer images; the local voice service
-eval/             evaluation harnesses and results, including the weak-model experiment
+eval/             evaluation harnesses and results, including the weak-model experiment and the architecture comparison
 docs/             design documents (index: docs/README.md)
 voice/, terraform/, systemd/
                   spring 2026: the Nova Sonic voice server and the AWS deployment
@@ -201,6 +201,7 @@ The thesis reports these checks. Each one used the author's own calls and accoun
 | Fall evaluation and the move from Claude Code to pi | [eval/RESULTS.md](eval/RESULTS.md) | All 86 guard checks came out as designed under pi. pi's first model request is 55.6 KB, against 139 KB for Claude Code. On a real model, with 4 runs per scenario, pi passed 46/56 and 32/36 checks where Claude Code passed 42/56 and 30/36. |
 | Course-material retrieval: the rebuilt LeanRAG graph versus BM25 | [docs/LEANRAG.md](docs/LEANRAG.md), [eval/leanrag/](eval/leanrag/) | No win for the graph on either set of 20 questions: 13 answered against BM25's 14, then 11 against 13. BM25 remains the default. |
 | Weak-model experiment: a far weaker model behind every model call | [eval/weak-model/](eval/weak-model/) | Both rounds inconclusive by criteria fixed before the runs. In round 2, a local 4B model never once called a tool and invented deadlines and grades. |
+| Architecture comparison: TAi against three simpler designs assembled from its own parts (the model alone, a fixed pipeline, a loop with five tools) | [eval/arch-compare/](eval/arch-compare/) | Criteria were frozen before 570 main runs on two hosted GLM models and a quantized 4B model on a laptop. On both GLM models TAi cleared the frozen margin over the pipeline in two of seven kinds of task, the code review and the deadlock scenario, which need the student's code read or run. Its median list-price cost per turn came to 2.764x the pipeline's with GLM-5.3-Flash, and with GLM-5.4 3.229x, cached input priced as cached. On the local model neither TAi nor the five-tool loop called a tool, so only the pipeline returned the student's own deadline and grade. The runs postdate the tag: TAi at `thesis-2026-12` plus an 8-file overlay; the design comes from `TAI_ARCH` or a `/workspace/global/ARCH` file, and with neither set TAi behaves as before. |
 | Local voice: speech recognition and synthesis on the host versus the hosted services | [docs/LOCAL_VOICE.md](docs/LOCAL_VOICE.md), [docs/VOICE_SELFBUILT.md](docs/VOICE_SELFBUILT.md), [eval/voice-local/](eval/voice-local/) | Local recognition caught 222 of 274 course terms (81.0%), hosted recognition 237 (86.5%). In one listener's blind ratings, naturalness was 2.0 for the local voice and 4.0 for the hosted one. |
 
 <table>

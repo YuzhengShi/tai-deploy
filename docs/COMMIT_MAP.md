@@ -148,3 +148,26 @@ On 2026-11-23, eight commits made after the tag on the live release's own branch
 | `1b75de2` | `3447c20` | 2026-11-22 | docs: the openai/ 404 described as observed (a path the coding endpoint does not have), not as a Responses... |
 | `5f8ce95` | `345b6f6` | 2026-11-22 | docs: a voice call's code run under runsc, tried once after the switch to GLM (13.9 s) |
 | `125338f` | `e0a8e07` | 2026-11-23 | docs: why GLM answers slower than DeepSeek did (measured 2026-11-23): slower calls, and requests sent toget... |
+
+On 2026-12-08, the architecture comparison (`eval/arch-compare/`) was added: 57 commits dated 2026-11-27 to 2026-12-06, on a branch that starts at `2fb9f43`. One script, `eval/arch-compare/harness/make_report.py`, listed an internal host name among the words a report must not contain. That name became `lab-gpu` in the 18 commits that hold the script, from `babc1e6` on, and nothing else was touched: messages and dates are unchanged, the 39 earlier commits keep their ids, and no record quotes a checksum of that script. The experiment's records mention four of the old ids below (`af56801`, `df6d0c4`, `e3e3c53`, `9f78552`).
+
+| Old id | Published id | Date | Subject |
+|---|---|---|---|
+| `babc1e6` | `c987b9f` | 2026-12-03 | arch-compare: make_report.py (the results report from the frozen analysis's outputs: its sections em... |
+| `9cb611f` | `337796b` | 2026-12-03 | arch-compare: the reading of the records (criteria section 5) for the hosted cells: the six reading... |
+| `adcbf24` | `4566732` | 2026-12-04 | arch-compare: the reading of the records (criteria section 5) for the cells of the local model (131... |
+| `5264dc5` | `9cbfd23` | 2026-12-04 | arch-compare: the tier-1 results report (results-tier1-20261203.md, a per-cell CSV and a per-key CSV... |
+| `ae0158b` | `eaa7992` | 2026-12-04 | arch-compare: the tier-1 report after the design session's check of the Q block: a note before the r... |
+| `68f4fb4` | `ddd541d` | 2026-12-04 | arch-compare: the tier-1 report after the second check of the design session: H4 explained (it diffe... |
+| `af56801` | `0120f60` | 2026-12-04 | arch-compare: criteria section 11, the tier-2 revision (cells and counts a2h 70, a2b 70, long_h/long... |
+| `d1da6e3` | `39f241d` | 2026-12-04 | arch-compare: criteria section 11, the author cancelled the tier-2 time window and the usage pauses... |
+| `6c9270c` | `78a17a2` | 2026-12-04 | arch-compare: reconcile_calls.py filters the gateway rows by alias (the long_h reconciliation counte... |
+| `36aea18` | `4a10d53` | 2026-12-04 | arch-compare: criteria section 11, a0h started with --resume (count2.sh's "already holds runs of the... |
+| `df6d0c4` | `f493244` | 2026-12-04 | arch-compare: the tier-2 results report (results-tier2-20261204.md, a per-cell CSV and a per-key CSV... |
+| `0c40ef8` | `0e07c4f` | 2026-12-04 | arch-compare: the tier-2 report after the design session's check of the pc_q and reconciliation stat... |
+| `e3e3c53` | `e2e1af8` | 2026-12-04 | arch-compare: the standard for reading all s6 replies of both tiers, written before the blind readin... |
+| `9f78552` | `c908be0` | 2026-12-04 | arch-compare: the blind reading of 90 s6 replies, before the key was opened (the shuffled list with... |
+| `05a9d41` | `cd7611b` | 2026-12-04 | arch-compare: s6 read by one standard across both tiers (the design session's request): the key and... |
+| `1b8f861` | `55f8801` | 2026-12-04 | arch-compare: the tier-2 report after the design session's check of 05a9d41: (1) the summary compare... |
+| `ddf2dc7` | `03e7278` | 2026-12-04 | arch-compare: an addendum beside the tier-1 report for s6 (results-tier1-addendum-s6-20261204.md, th... |
+| `d721cf4` | `95cdcdc` | 2026-12-06 | arch-compare: the tier-2 report, summary item 1: A2 is "five tools plus its own short persona, 4,286... |

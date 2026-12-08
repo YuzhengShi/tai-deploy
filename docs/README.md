@@ -76,6 +76,7 @@ The dates are in 2026. The [main README](../README.md) gives the overview, and t
 |---|---|
 | [../eval/RESULTS.md](../eval/RESULTS.md) | The fall evaluation: guard hooks, resume, scheduling, the models on TAi's own flow, and the switch to pi |
 | [../eval/weak-model/](../eval/weak-model/) | The weak-model experiment: criteria frozen before the runs, two rounds, all records |
+| [../eval/arch-compare/](../eval/arch-compare/) | The architecture comparison: criteria frozen before the counted runs, the runner and its scratch stack, the analysis, the reports and per-cell counts (the raw run records and the design document that its files cite are not included) |
 | [../eval/leanrag/](../eval/leanrag/) | The retrieval test's question sets, scripts and results |
 | [../eval/voice-lab/](../eval/voice-lab/), [../eval/voice-local/](../eval/voice-local/) | The voice lab's and the local voice service's test sets, protocols, scripts and results |
 

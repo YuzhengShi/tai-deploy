@@ -51,6 +51,7 @@ TAi 的主要工作是让学生先把这些话说出口。学生在网页上发�
 - **秋季评测和换用 pi 的检查**：[eval/RESULTS.md](eval/RESULTS.md)。
 - **课程材料检索**：重建的 LeanRAG 图谱对 BM25，两组各 20 个问题都没有赢，见 [docs/LEANRAG.md](docs/LEANRAG.md)。
 - **弱模型实验**：所有模型调用换成弱得多的模型，判据在计数运行前冻结，两轮按判据都是"不确定"，见 [eval/weak-model/](eval/weak-model/)（原始记录是中文）。
+- **架构对比**：拿 TAi 自身的部件拼出三种更简单的设计（只有模型、固定流水线、带五个工具的循环）跟 TAi 比，判据在计数运行之前冻结。两个托管 GLM 模型上，TAi 按冻结的差距领先流水线的只有代码评审和死锁两类任务，也就是得读或得跑学生代码的那两类；按标价估，TAi 每轮费用的中位数是流水线的 2.764 倍（GLM-5.3-Flash）和 3.229 倍（GLM-5.4）。见 [eval/arch-compare/](eval/arch-compare/)；这批运行晚于标签，用的是 `thesis-2026-12` 的 TAi 加 8 个文件的覆盖层，设计由 `TAI_ARCH` 或 `/workspace/global/ARCH` 文件选定，两者都没有时 TAi 和原来一样。
 - **本地语音**：[docs/LOCAL_VOICE.md](docs/LOCAL_VOICE.md)。
 
 所有检查都只用了作者自己的通话和账号，或合成学生，没有用学生数据。
